@@ -540,6 +540,7 @@ static void switch_clicked(lv_event_t * e)
 {
     ptdl_widget_t * w = lv_event_get_user_data(e);
     wui_t * u = w->ui;
+    if(ptdl_screen_off) return;                /* a tap on the dark display must never switch anything */
     if(ptdl_ha_state() != PTDL_HA_ONLINE) return;
     ptdl_ha_activate(w->entity);
     lv_label_set_text(u->value, "...");

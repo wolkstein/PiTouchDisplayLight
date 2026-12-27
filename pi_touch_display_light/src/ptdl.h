@@ -56,6 +56,7 @@ typedef struct {
 } ptdl_info_t;
 
 extern ptdl_info_t ptdl_info;
+extern bool ptdl_screen_off;     /* display is switched off; touches only wake it */
 
 /* One Home Assistant entity as far as the panel needs it */
 typedef struct {

@@ -20,6 +20,7 @@
 #endif
 
 ptdl_info_t ptdl_info;
+bool ptdl_screen_off;
 static volatile sig_atomic_t stop_flag;
 
 static void on_signal(int sig) { stop_flag = sig; alarm(4); }      /* see on_alarm */
@@ -165,7 +166,6 @@ static bool find_touch(char * out, size_t out_len, char * name, size_t name_len)
 typedef struct { int fd; uint32_t conn_id; } drm_head_t;
 static int power_fd = -1;
 static uint32_t power_conn, power_prop;
-static bool screen_is_off;
 
 static void power_init(lv_display_t * disp)
 {
@@ -188,7 +188,7 @@ static bool screen_power(lv_display_t * disp, bool on)
         ptdl_log("Display: switching %s failed (%s)", on ? "on" : "off", strerror(errno));
         return false;
     }
-    screen_is_off = !on;
+    ptdl_screen_off = !on;
     /* While the display is off nothing may be drawn: a page flip on a disabled output fails.
      * Pausing the refresh timer is not enough, every invalidation resumes it. */
     lv_display_enable_invalidation(disp, on);
@@ -248,7 +248,7 @@ static int run_drm(void)
     while(!stop_flag) {
         if(off_after && power_fd >= 0) {
             bool idle = lv_display_get_inactive_time(disp) >= off_after;
-            if(idle != screen_is_off && !screen_power(disp, !idle)) power_fd = -1;     /* give up after a failure */
+            if(idle != ptdl_screen_off && !screen_power(disp, !idle)) power_fd = -1;     /* give up after a failure */
         }
         if(!ptdl_info.hardware_test) {
             ptdl_ha_poll();
@@ -257,7 +257,7 @@ static int run_drm(void)
                 reload_panel();
                 off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
                 lv_display_trigger_activity(disp);      /* show the result, also when the display was off */
-                if(screen_is_off) screen_power(disp, true);
+                if(ptdl_screen_off) screen_power(disp, true);
             }
         }
         uint32_t t = lv_timer_handler();
@@ -270,7 +270,7 @@ static int run_drm(void)
             next_beat += now < 600000 ? 60000 : 600000;
         }
     }
-    if(screen_is_off) screen_power(disp, true);
+    if(ptdl_screen_off) screen_power(disp, true);
     ptdl_log("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
     return 0;
 }
