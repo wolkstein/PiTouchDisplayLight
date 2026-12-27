@@ -104,6 +104,17 @@ static void list_dir(const char * dir)
     ptdl_log("  %s: %s", dir, line[0] ? line : "(empty)");
 }
 
+/* The editor saved a new layout: build the panel again in place */
+static void reload_panel(void)
+{
+    ptdl_reload_requested = false;
+    int tab = ptdl_ui_active_tab();
+    ptdl_ui_destroy();
+    ptdl_config_reload_panel();
+    ptdl_ha_reset();
+    ptdl_ui_create(tab);
+}
+
 #ifdef PTDL_WITH_DRM
 #define BIT_SET(arr, bit) ((arr[(bit) / (8 * sizeof(long))] >> ((bit) % (8 * sizeof(long)))) & 1)
 
@@ -220,17 +231,26 @@ static int run_drm(void)
     else ptdl_log("WARNING: no touch device found, display runs without input");
 
     if(ptdl_info.hardware_test) { ptdl_log("Showing the hardware test screen"); ptdl_test_create(); }
-    else { ptdl_ha_init(); ptdl_ui_create(0); }
+    else { ptdl_ha_init(); ptdl_ui_create(0); ptdl_web_init(); }
     ptdl_log("Panel is running");
     uint32_t next_beat = 60000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
     unsigned long loops = 0;
-    if(off_after && !ptdl_info.hardware_test) power_init(disp);
+    if(!ptdl_info.hardware_test) power_init(disp);
     while(!stop_flag) {
         if(off_after && power_fd >= 0) {
             bool idle = lv_display_get_inactive_time(disp) >= off_after;
             if(idle != screen_is_off && !screen_power(disp, !idle)) power_fd = -1;     /* give up after a failure */
         }
-        if(!ptdl_info.hardware_test) ptdl_ha_poll();
+        if(!ptdl_info.hardware_test) {
+            ptdl_ha_poll();
+            ptdl_web_poll();
+            if(ptdl_reload_requested) {
+                reload_panel();
+                off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
+                lv_display_trigger_activity(disp);      /* show the result, also when the display was off */
+                if(screen_is_off) screen_power(disp, true);
+            }
+        }
         uint32_t t = lv_timer_handler();
         if(t == LV_NO_TIMER_READY || t > 100) t = LV_DEF_REFR_PERIOD;
         usleep(t * 1000);
@@ -250,7 +270,7 @@ static int run_drm(void)
 /* Development mode: renders the UI into a PNG without any hardware */
 static void snap_flush(lv_display_t * d, const lv_area_t * a, uint8_t * px) { lv_display_flush_ready(d); }
 
-static int run_snapshot(const char * out, int w, int h, bool demo, int tab)
+static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int run_s)
 {
     size_t size = (size_t)w * h * 4;
     uint8_t * buf = calloc(1, size);
@@ -266,6 +286,14 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab)
         ptdl_ui_create(tab);
         if(demo) ptdl_ha_demo();
         else for(int i = 0; i < 100; i++) { ptdl_ha_poll(); usleep(20000); }   /* give a real server two seconds */
+        if(run_s) ptdl_web_init();
+        for(uint32_t end = ptdl_uptime_ms() + (uint32_t)run_s * 1000; ptdl_uptime_ms() < end && !stop_flag;) {   /* development: serve the editor */
+            if(!demo) ptdl_ha_poll();
+            ptdl_web_poll();
+            if(ptdl_reload_requested) { reload_panel(); if(demo) ptdl_ha_demo(); }
+            lv_timer_handler();
+            usleep(20000);
+        }
     }
     for(int i = 0; i < 5; i++) { lv_timer_handler(); usleep(20000); }
     lv_refr_now(disp);
@@ -278,7 +306,7 @@ int main(int argc, char ** argv)
 {
     const char * snap = NULL;
     const char * options = "/data/options.json";
-    int w = 720, h = 1280, tab = 0;
+    int w = 720, h = 1280, tab = 0, run_s = 0;
     bool demo = false, have_options = false;
     for(int i = 1; i < argc; i++) {
         if(!strcmp(argv[i], "--snapshot") && i + 1 < argc) snap = argv[++i];
@@ -286,7 +314,8 @@ int main(int argc, char ** argv)
         else if(!strcmp(argv[i], "--options") && i + 1 < argc) { options = argv[++i]; have_options = true; }
         else if(!strcmp(argv[i], "--tab") && i + 1 < argc) tab = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--demo")) demo = true;
-        else { fprintf(stderr, "Usage: %s [--snapshot image.png] [--size WxH] [--options file.json] [--tab N] [--demo]\n", argv[0]); return 2; }
+        else if(!strcmp(argv[i], "--run") && i + 1 < argc) run_s = atoi(argv[++i]);
+        else { fprintf(stderr, "Usage: %s [--snapshot image.png] [--size WxH] [--options file.json] [--tab N] [--demo] [--run SECONDS]\n", argv[0]); return 2; }
     }
     setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
     setvbuf(stderr, NULL, _IONBF, 0);
@@ -301,7 +330,7 @@ int main(int argc, char ** argv)
 
     lv_init();
     lv_tick_set_cb(tick_cb);
-    if(snap) return run_snapshot(snap, w, h, demo, tab);
+    if(snap) return run_snapshot(snap, w, h, demo, tab, run_s);
 #ifdef PTDL_WITH_DRM
     return run_drm();
 #else

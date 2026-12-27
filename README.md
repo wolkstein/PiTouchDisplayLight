@@ -10,10 +10,11 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 - Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch
 - Coloured zones for gauges and bars, e.g. red/yellow/green for a battery or a tank
 - A footer grid of buttons that stays visible on every tab
+- A layout editor inside Home Assistant with entity suggestions; changes show up without a restart
 - Live values through the Home Assistant WebSocket API, no polling
 - About 10 MB of RAM
 
-The widgets are set up in the app configuration, see [DOCS.md](pi_touch_display_light/DOCS.md).
+The layout is set up in the editor or in the app configuration, see [DOCS.md](pi_touch_display_light/DOCS.md).
 
 ## Installation
 

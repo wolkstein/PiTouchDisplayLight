@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.2.3"
+#define PTDL_VERSION "0.3.0"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -97,10 +97,16 @@ int ptdl_write_png(const char * path, const uint8_t * px, int w, int h, int stri
 
 /* config.c */
 void ptdl_config_load(const char * path);
+void ptdl_config_reload_panel(void);
+char * ptdl_config_panel_json(void);      /* free with free() */
+int ptdl_config_panel_save(const char * json, size_t len);
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
 
 /* ha.c */
 void ptdl_ha_init(void);
+void ptdl_ha_reset(void);                  /* after the layout changed */
+ptdl_ha_state_t ptdl_ha_state(void);
+const char * ptdl_ha_entities_json(bool refresh);   /* NULL while the list is being fetched */
 void ptdl_ha_poll(void);
 void ptdl_ha_demo(void);
 void ptdl_ha_activate(const char * entity_id);
@@ -111,10 +117,17 @@ const char * ptdl_entity_attr_str(const ptdl_entity_t * e, const char * key);
 
 /* ui.c, test.c */
 void ptdl_ui_create(int start_tab);
+void ptdl_ui_destroy(void);
+int ptdl_ui_active_tab(void);
 void ptdl_ui_entity_changed(const ptdl_entity_t * e);
 void ptdl_ui_ha_state(ptdl_ha_state_t s);
 void ptdl_ui_energy_changed(void);
 void ptdl_test_create(void);
+
+/* web.c: the layout editor, served through Home Assistant ingress */
+extern bool ptdl_reload_requested;
+void ptdl_web_init(void);
+void ptdl_web_poll(void);
 
 /* ws.c: minimal WebSocket client (plain TCP, text frames) */
 typedef struct {

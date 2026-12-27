@@ -40,7 +40,9 @@ typedef struct {
     int track_w;
 } wui_t;
 
-static lv_obj_t * lbl_time, * lbl_ha;
+static lv_obj_t * lbl_time, * lbl_ha, * tabview;
+static lv_timer_t * clock_tm;
+static bool fonts_loaded;
 
 /* ---------- fonts ---------- */
 
@@ -750,7 +752,8 @@ static void clock_timer(lv_timer_t * t)
 
 void ptdl_ui_create(int start_tab)
 {
-    load_fonts();
+    if(!fonts_loaded) load_fonts();
+    fonts_loaded = true;
     lv_display_t * disp = lv_display_get_default();
     int W = lv_display_get_horizontal_resolution(disp), H = lv_display_get_vertical_resolution(disp);
     lv_theme_t * th = lv_theme_default_init(disp, lv_color_hex(0x4a9eff), lv_color_hex(0x8b949e), true, f_m);
@@ -768,7 +771,7 @@ void ptdl_ui_create(int start_tab)
     int fcols = ptdl_info.footer_columns ? ptdl_info.footer_columns : ptdl_info.nfooter > 6 ? 4 : ptdl_info.nfooter;
     int frows = ptdl_info.nfooter ? (ptdl_info.nfooter + fcols - 1) / fcols : 0;
     int footer_h = frows ? frows * (FOOTER_ROW + GAP) + GAP : 0;
-    lv_obj_t * tv = lv_tabview_create(scr);
+    lv_obj_t * tv = tabview = lv_tabview_create(scr);
     lv_obj_set_pos(tv, 0, TOP_H);
     lv_obj_set_size(tv, W, H - TOP_H - footer_h);
     lv_obj_set_style_bg_color(tv, lv_color_hex(COL_BG), 0);
@@ -799,6 +802,23 @@ void ptdl_ui_create(int start_tab)
         int bw = (W - GAP * (fcols + 1)) / fcols;
         for(int i = 0; i < ptdl_info.nfooter; i++) widget_build(&ptdl_info.footer[i], foot, bw);
     }
-    lv_timer_create(clock_timer, 1000, NULL);
+    clock_tm = lv_timer_create(clock_timer, 1000, NULL);
     clock_timer(NULL);
+    ptdl_ui_ha_state(ptdl_ha_state());
+}
+
+int ptdl_ui_active_tab(void)
+{
+    return tabview ? (int)lv_tabview_get_tab_active(tabview) : 0;
+}
+
+/* Removes everything, so the layout can be loaded again */
+void ptdl_ui_destroy(void)
+{
+    if(clock_tm) lv_timer_delete(clock_tm);
+    clock_tm = NULL;
+    lv_obj_clean(lv_screen_active());
+    lbl_time = lbl_ha = tabview = NULL;
+    for(int i = 0; i < ptdl_info.nwidgets; i++) { free(ptdl_info.widgets[i].ui); ptdl_info.widgets[i].ui = NULL; }
+    for(int i = 0; i < ptdl_info.nfooter; i++) { free(ptdl_info.footer[i].ui); ptdl_info.footer[i].ui = NULL; }
 }

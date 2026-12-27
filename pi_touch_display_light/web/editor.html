@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi Touch Display Light</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1318; --card:#1a2029; --line:#2a323d; --text:#e6e9ee; --dim:#8b949e; --accent:#4a9eff; --bad:#e5484d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; padding:12px 12px 96px; }
+  h1 { font-size:20px; margin:4px 0 12px; }
+  h2 { font-size:17px; margin:0; }
+  .card { background:var(--card); border-radius:14px; padding:12px; margin:0 0 12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-top:8px; }
+  label { display:block; font-size:12px; color:var(--dim); }
+  label.wide { grid-column:1 / -1; }
+  input, select { width:100%; min-height:42px; margin-top:2px; padding:8px 10px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:9px; }
+  input:focus, select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  button { min-height:42px; padding:8px 14px; font:inherit; color:var(--text); background:var(--line); border:0; border-radius:9px; cursor:pointer; }
+  button.icon { min-width:42px; padding:8px; }
+  button.primary { background:var(--accent); color:#0f1318; font-weight:600; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.4; }
+  .item { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; }
+  .item-head { display:flex; gap:6px; align-items:center; }
+  .item-head select { flex:1; min-width:0; }
+  .swatch { width:14px; height:14px; border-radius:50%; display:inline-block; }
+  .grow { flex:1; min-width:0; }
+  .hint { color:var(--dim); font-size:13px; margin:6px 0 0; }
+  #bar { position:fixed; left:0; right:0; bottom:0; padding:10px 12px; background:var(--card); border-top:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+  #msg { flex:1; font-size:14px; color:var(--dim); }
+  #msg.bad { color:var(--bad); }
+</style>
+</head>
+<body>
+<h1>Pi Touch Display Light</h1>
+<div id="app"></div>
+<div id="bar"><span id="msg"></span><button id="reload"></button><button id="save" class="primary"></button></div>
+<div id="lists"></div>
+<script>
+"use strict";
+const T = {
+  en: { general:"General", language:"Language", screenOff:"Display off after (minutes, 0 = never)", tabs:"Tabs", addTab:"Add tab", tabName:"Tab name",
+        addWidget:"Add widget", footer:"Buttons below the tabs", footerCols:"Buttons per row", addButton:"Add button", type:"Type", entity:"Entity",
+        location:"Place name from entity", name:"Label", unit:"Unit", min:"Minimum", max:"Maximum", decimals:"Decimals", zones:"Colour zones",
+        zonesHint:"e.g. 0:red, 20:yellow, 40:green", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
+        failed:"Saving failed", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
+        auto:"automatic", noWidgets:"No widgets on this tab yet.", refresh:"Reload entity list", del:"Delete", up:"Up", down:"Down",
+        types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", switch:"Button / switch"},
+        sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"} },
+  de: { general:"Allgemein", language:"Sprache", screenOff:"Display aus nach (Minuten, 0 = nie)", tabs:"Tabs", addTab:"Tab hinzufügen", tabName:"Name des Tabs",
+        addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
+        location:"Ortsname aus Entität", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
+        zonesHint:"z. B. 0:red, 20:yellow, 40:green", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
+        failed:"Speichern fehlgeschlagen", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
+        auto:"automatisch", noWidgets:"Auf diesem Tab sind noch keine Widgets.", refresh:"Entitätenliste neu laden", del:"Löschen", up:"Nach oben", down:"Nach unten",
+        types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", switch:"Taste / Schalter"},
+        sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"} }
+};
+const COLORS = { red:"#e5484d", orange:"#f08c2e", yellow:"#f2c94c", green:"#3fb950", cyan:"#39c5cf", blue:"#4a9eff", purple:"#a371f7", pink:"#f778ba", white:"#f0f3f6", grey:"#8b949e" };
+const FIELDS = { weather:["entity","location"], weather_compact:["entity","location"], energy:[],
+                 gauge:["entity","name","unit","min","max","decimals","zones","color","size"], bar:["entity","name","unit","min","max","decimals","zones","color","size"],
+                 value:["entity","name","unit","decimals","size"], switch:["entity","name","color","size"] };
+const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],
+                  toggle:["switch","light","input_boolean","fan","cover","climate","automation","media_player","button","input_button","scene","script","siren","valve","humidifier"], any:null };
+const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", value:"any", switch:"toggle" };
+
+let cfg = { language:"en", tabs:[], widgets:[], footer:[] }, entities = [], dirty = false, entState = "";
+const $ = id => document.getElementById(id);
+const t = () => T[cfg.language === "de" ? "de" : "en"];
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function touch() { dirty = true; status(); }
+function status(text, bad) {
+  const m = $("msg");
+  m.className = bad ? "bad" : "";
+  m.textContent = text || (dirty ? t().changed : entState);
+}
+function field(label, input, wide) { return el("label", wide ? { class:"wide" } : null, label, input); }
+function text(obj, key, opts = {}) {
+  const i = el("input", { type: opts.number ? "number" : "text", step: opts.step || "any", placeholder: opts.placeholder || "", list: opts.list, inputmode: opts.number ? "decimal" : null, autocomplete:"off" });
+  i.value = obj[key] ?? "";
+  i.addEventListener("input", () => {
+    if (i.value === "") delete obj[key]; else obj[key] = opts.number ? Number(i.value) : i.value;
+    touch();
+    if (opts.onchange) opts.onchange(i.value);
+  });
+  return i;
+}
+function select(obj, key, options, opts = {}) {
+  const s = el("select");
+  for (const [v, label] of options) s.append(el("option", { value: v }, label));
+  s.value = obj[key] ?? opts.fallback ?? "";
+  s.addEventListener("change", () => { if (s.value === "" && opts.optional) delete obj[key]; else obj[key] = s.value; touch(); if (opts.rerender) render(); });
+  return s;
+}
+function entityInput(obj, key, filter, onPick) {
+  return text(obj, key, { list: "ent-" + filter, placeholder: "sensor.…", onchange: v => { const e = entities.find(x => x.id === v); if (e && onPick) onPick(e); } });
+}
+function move(list, item, dir, same) {
+  const i = list.indexOf(item);
+  let j = i + dir;
+  while (j >= 0 && j < list.length && same && !same(list[j])) j += dir;
+  if (j < 0 || j >= list.length) return;
+  list.splice(i, 1);
+  list.splice(j, 0, item);
+  touch(); render();
+}
+function itemHead(titleNode, list, item, same) {
+  return el("div", { class:"item-head" }, titleNode,
+    el("button", { class:"icon", title:t().up, onclick: () => move(list, item, -1, same) }, "↑"),
+    el("button", { class:"icon", title:t().down, onclick: () => move(list, item, 1, same) }, "↓"),
+    el("button", { class:"icon danger", title:t().del, onclick: () => { list.splice(list.indexOf(item), 1); touch(); render(); } }, "✕"));
+}
+function colorSelect(obj) {
+  const opts = [["", t().auto], ...Object.keys(COLORS).map(c => [c, c])];
+  if (obj.color && !COLORS[obj.color]) opts.push([obj.color, obj.color]);
+  return select(obj, "color", opts, { optional:true });
+}
+function widgetFields(w, footer) {
+  const names = footer ? ["entity","name","color"] : FIELDS[w.type] || [], L = t(), g = el("div", { class:"grid" });
+  const filter = footer ? "toggle" : FILTER[w.type] || "any";
+  let nameInput;
+  for (const f of names) {
+    if (f === "entity") g.append(field(L.entity, entityInput(w, "entity", filter, e => {
+      if (nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
+    }), true));
+    else if (f === "location") g.append(field(L.location, entityInput(w, "location", "any"), true));
+    else if (f === "name") g.append(field(L.name, nameInput = text(w, "name")));
+    else if (f === "unit") g.append(field(L.unit, text(w, "unit", { placeholder:L.auto })));
+    else if (f === "min") g.append(field(L.min, text(w, "min", { number:true, placeholder:"0" })));
+    else if (f === "max") g.append(field(L.max, text(w, "max", { number:true, placeholder:"100" })));
+    else if (f === "decimals") g.append(field(L.decimals, text(w, "decimals", { number:true, step:"1", placeholder:L.auto })));
+    else if (f === "zones") g.append(field(L.zones, text(w, "zones", { placeholder:L.zonesHint }), true));
+    else if (f === "color") g.append(field(L.color, colorSelect(w)));
+    else if (f === "size") g.append(field(L.size, select(w, "size", Object.entries(L.sizes), { fallback:"half" })));
+  }
+  return g;
+}
+function render() {
+  const L = t(), app = $("app"), y = window.scrollY;
+  app.textContent = "";
+  $("save").textContent = L.save; $("reload").textContent = L.reload;
+  document.documentElement.lang = cfg.language === "de" ? "de" : "en";
+
+  app.append(el("div", { class:"card" }, el("h2", null, L.general), el("div", { class:"grid" },
+    field(L.language, select(cfg, "language", [["en","English"],["de","Deutsch"]], { rerender:true })),
+    field(L.screenOff, text(cfg, "screen_off_minutes", { number:true, step:"1", placeholder:"0" })))));
+
+  for (const tab of cfg.tabs) {
+    const mine = w => w.tab === tab, card = el("div", { class:"card" });
+    const name = el("input", { type:"text", "aria-label":L.tabName });
+    name.value = tab;
+    name.addEventListener("change", () => {
+      const n = name.value.trim();
+      if (!n || cfg.tabs.includes(n)) { name.value = tab; return; }
+      cfg.widgets.forEach(w => { if (w.tab === tab) w.tab = n; });
+      cfg.tabs[cfg.tabs.indexOf(tab)] = n;
+      touch(); render();
+    });
+    card.append(el("div", { class:"item-head" }, el("div", { class:"grow" }, name),
+      el("button", { class:"icon", title:L.up, onclick: () => move(cfg.tabs, tab, -1) }, "↑"),
+      el("button", { class:"icon", title:L.down, onclick: () => move(cfg.tabs, tab, 1) }, "↓"),
+      el("button", { class:"icon danger", title:L.del, onclick: () => {
+        cfg.widgets = cfg.widgets.filter(w => w.tab !== tab); cfg.tabs.splice(cfg.tabs.indexOf(tab), 1); touch(); render(); } }, "✕")));
+    const ws = cfg.widgets.filter(mine);
+    if (!ws.length) card.append(el("p", { class:"hint" }, L.noWidgets));
+    for (const w of ws) {
+      const type = select(w, "type", Object.entries(L.types), { rerender:true });
+      card.append(el("div", { class:"item" }, itemHead(type, cfg.widgets, w, mine), widgetFields(w, false)));
+    }
+    card.append(el("div", { class:"row", style:"margin-top:10px" },
+      el("button", { onclick: () => { cfg.widgets.push({ tab, type:"value", entity:"" }); touch(); render(); } }, "+ " + L.addWidget)));
+    app.append(card);
+  }
+  app.append(el("div", { class:"row", style:"margin-bottom:12px" }, el("button", { onclick: () => {
+    let n = L.tabs.replace(/s$/, "") + " " + (cfg.tabs.length + 1);
+    while (cfg.tabs.includes(n)) n += "'";
+    cfg.tabs.push(n); touch(); render(); } }, "+ " + L.addTab)));
+
+  const foot = el("div", { class:"card" }, el("h2", null, L.footer),
+    el("div", { class:"grid" }, field(L.footerCols, text(cfg, "footer_columns", { number:true, step:"1", placeholder:L.auto }))));
+  for (const b of cfg.footer) {
+    const dot = el("span", { class:"swatch", style:"background:" + (COLORS[b.color] || b.color || COLORS.blue) });
+    foot.append(el("div", { class:"item" }, itemHead(el("div", { class:"grow row" }, dot, b.name || b.entity || "…"), cfg.footer, b), widgetFields(b, true)));
+  }
+  foot.append(el("div", { class:"row", style:"margin-top:10px" },
+    el("button", { onclick: () => { cfg.footer.push({ entity:"" }); touch(); render(); } }, "+ " + L.addButton),
+    el("button", { onclick: () => loadEntities(true) }, L.refresh)));
+  app.append(foot);
+  window.scrollTo(0, y);
+  status();
+}
+function buildLists() {
+  const box = $("lists");
+  box.textContent = "";
+  for (const [key, domains] of Object.entries(DOMAINS)) {
+    const dl = el("datalist", { id:"ent-" + key });
+    for (const e of entities) {
+      if (domains && !domains.includes(e.id.split(".")[0])) continue;
+      dl.append(el("option", { value:e.id, label:(e.name || "") + (e.unit ? " (" + e.unit + ")" : "") }));
+    }
+    box.append(dl);
+  }
+}
+async function loadEntities(refresh) {
+  entState = t().loadingEnt; status();
+  for (let i = 0; i < 20; i++) {
+    try {
+      const r = await (await fetch("api/entities" + (refresh && i === 0 ? "?refresh=1" : ""))).json();
+      if (Array.isArray(r)) {
+        entities = r.sort((a, b) => a.id.localeCompare(b.id));
+        buildLists();
+        entState = entities.length ? entities.length + t().entCount : t().noHa;
+        status();
+        return;
+      }
+    } catch (e) { /* retry */ }
+    await new Promise(res => setTimeout(res, 500));
+  }
+  entState = t().noHa; status();
+}
+function clean(o) {
+  const out = {};
+  for (const [k, v] of Object.entries(o)) if (v !== "" && v != null && !(typeof v === "number" && isNaN(v))) out[k] = v;
+  return out;
+}
+async function save() {
+  const body = { language: cfg.language === "de" ? "de" : "en", tabs: cfg.tabs,
+    widgets: cfg.widgets.filter(w => w.type === "energy" || w.entity).map(w => { const c = clean(w), keep = ["tab","type", ...(FIELDS[w.type] || [])]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
+    footer: cfg.footer.filter(b => b.entity).map(clean) };
+  if (cfg.footer_columns) body.footer_columns = Math.min(6, Math.max(1, Math.round(cfg.footer_columns)));
+  if (cfg.screen_off_minutes) body.screen_off_minutes = Math.max(0, Math.round(cfg.screen_off_minutes));
+  $("save").disabled = true;
+  try {
+    const r = await fetch("api/config", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+    dirty = false; status(t().saved);
+  } catch (e) { status(t().failed + " (" + e.message + ")", true); }
+  $("save").disabled = false;
+}
+async function load() {
+  try {
+    const c = await (await fetch("api/config")).json();
+    cfg = Object.assign({ language:"en", tabs:[], widgets:[], footer:[] }, c);
+    for (const w of cfg.widgets) if (w.tab && !cfg.tabs.includes(w.tab)) cfg.tabs.push(w.tab);
+    dirty = false;
+  } catch (e) { status(String(e), true); }
+  render();
+}
+$("save").addEventListener("click", save);
+$("reload").addEventListener("click", load);
+window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+load().then(() => loadEntities(false));
+</script>
+</body>
+</html>

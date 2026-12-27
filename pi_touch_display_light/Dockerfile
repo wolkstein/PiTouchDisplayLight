@@ -20,5 +20,6 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DPTDL_LVGL_DIR=/lvgl -DPTDL_LV
 FROM alpine:3.22
 RUN apk add --no-cache libdrm cjson tzdata
 COPY --from=build /fonts /usr/share/pi-touch-display-light
+COPY web/editor.html /usr/share/pi-touch-display-light/editor.html
 COPY --from=build /src/build/pi-touch-display-light /usr/bin/pi-touch-display-light
 CMD ["/usr/bin/pi-touch-display-light"]

@@ -116,46 +116,111 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     return true;
 }
 
+static cJSON * read_json(const char * path, bool complain)
+{
+    FILE * f = fopen(path, "rb");
+    if(!f) { if(complain) ptdl_log("Options: cannot read %s (%s), using defaults", path, strerror(errno)); return NULL; }
+    char * buf = NULL;
+    size_t len = 0, cap = 0, n;
+    do {
+        if(len + 4096 + 1 > cap) { cap = cap ? cap * 2 : 8192; buf = realloc(buf, cap); if(!buf) break; }
+        n = fread(buf + len, 1, 4096, f);
+        len += n;
+    } while(n > 0);
+    fclose(f);
+    cJSON * j = NULL;
+    if(buf) { buf[len] = 0; j = cJSON_Parse(buf); free(buf); }
+    if(!j) ptdl_log("Options: %s is not valid JSON, ignoring it", path);
+    return j;
+}
+
+/* The panel layout. It starts as a copy of the app options and is replaced by the file the
+ * built-in editor writes, so the layout can change without restarting the app. */
+static const char * panel_keys[] = {"language", "tabs", "widgets", "footer", "footer_columns", "screen_off_minutes"};
+static cJSON * panel;
+static cJSON * options_panel;       /* what the app options say, kept as fallback */
+
+static const char * panel_file(void)
+{
+    const char * p = getenv("PTDL_PANEL_FILE");
+    return p ? p : "/data/panel.json";
+}
+
+static void apply_panel(const cJSON * j)
+{
+    ptdl_info.ntabs = ptdl_info.nwidgets = ptdl_info.nfooter = ptdl_info.footer_columns = ptdl_info.screen_off_minutes = 0;
+    char lang[8] = "";
+    copy_str(j, "language", lang, sizeof lang);
+    ptdl_info.german = !strcmp(lang, "de");
+    const cJSON * it;
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "tabs"))
+        if(cJSON_IsString(it) && it->valuestring[0]) tab_index(it->valuestring);
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "widgets"))
+        if(ptdl_info.nwidgets < PTDL_MAX_WIDGETS && parse_widget(it, &ptdl_info.widgets[ptdl_info.nwidgets], false)) ptdl_info.nwidgets++;
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "footer"))
+        if(ptdl_info.nfooter < PTDL_MAX_FOOTER && parse_widget(it, &ptdl_info.footer[ptdl_info.nfooter], true)) ptdl_info.nfooter++;
+    double cols, off;
+    if(get_num(j, "screen_off_minutes", &off) && off >= 0 && off <= 720) ptdl_info.screen_off_minutes = (int)off;
+    if(get_num(j, "footer_columns", &cols) && cols >= 1 && cols <= 6) ptdl_info.footer_columns = (int)cols;
+    ptdl_log("Layout: %d tab(s), %d widget(s), %d footer button(s)", ptdl_info.ntabs, ptdl_info.nwidgets, ptdl_info.nfooter);
+}
+
+/* Call only while no widget holds UI objects (before ptdl_ui_create or after ptdl_ui_destroy) */
+void ptdl_config_reload_panel(void)
+{
+    cJSON * saved = read_json(panel_file(), false);
+    if(saved && !cJSON_IsObject(saved)) { cJSON_Delete(saved); saved = NULL; }
+    cJSON_Delete(panel);
+    if(saved) { panel = saved; ptdl_log("Layout: from the editor (%s)", panel_file()); }
+    else { panel = cJSON_Duplicate(options_panel, true); ptdl_log("Layout: from the app options"); }
+    if(!cJSON_GetArraySize(cJSON_GetObjectItem(panel, "widgets"))) {      /* nothing configured: weather of the default forecast entity */
+        cJSON_DeleteItemFromObject(panel, "tabs");
+        cJSON_DeleteItemFromObject(panel, "widgets");
+        cJSON_AddItemToObject(panel, "tabs", cJSON_Parse("[\"Weather\"]"));
+        cJSON_AddItemToObject(panel, "widgets", cJSON_Parse("[{\"tab\":\"Weather\",\"type\":\"weather\",\"entity\":\"weather.forecast_home\"}]"));
+    }
+    apply_panel(panel);
+}
+
 void ptdl_config_load(const char * path)
 {
-    cJSON * j = NULL;
-    FILE * f = fopen(path, "rb");
-    if(!f) ptdl_log("Options: cannot read %s (%s), using defaults", path, strerror(errno));
-    else {
-        char * buf = NULL;
-        size_t len = 0, cap = 0, n;
-        do {
-            if(len + 4096 + 1 > cap) { cap = cap ? cap * 2 : 8192; buf = realloc(buf, cap); if(!buf) break; }
-            n = fread(buf + len, 1, 4096, f);
-            len += n;
-        } while(n > 0);
-        fclose(f);
-        if(buf) { buf[len] = 0; j = cJSON_Parse(buf); free(buf); }
-        if(!j) ptdl_log("Options: %s is not valid JSON, using defaults", path);
-    }
+    cJSON * j = read_json(path, true);
+    options_panel = cJSON_CreateObject();
     if(j) {
         copy_str(j, "drm_device", ptdl_info.drm_device, sizeof ptdl_info.drm_device);
         copy_str(j, "touch_device", ptdl_info.touch_device, sizeof ptdl_info.touch_device);
         ptdl_info.hardware_test = cJSON_IsTrue(cJSON_GetObjectItem(j, "hardware_test"));
-        char lang[8] = "";
-        copy_str(j, "language", lang, sizeof lang);
-        ptdl_info.german = !strcmp(lang, "de");
-        const cJSON * it;
-        cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "tabs"))
-            if(cJSON_IsString(it) && it->valuestring[0]) tab_index(it->valuestring);
-        cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "widgets"))
-            if(ptdl_info.nwidgets < PTDL_MAX_WIDGETS && parse_widget(it, &ptdl_info.widgets[ptdl_info.nwidgets], false)) ptdl_info.nwidgets++;
-        cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "footer"))
-            if(ptdl_info.nfooter < PTDL_MAX_FOOTER && parse_widget(it, &ptdl_info.footer[ptdl_info.nfooter], true)) ptdl_info.nfooter++;
-        double cols, off;
-        if(get_num(j, "screen_off_minutes", &off) && off >= 0 && off <= 720) ptdl_info.screen_off_minutes = (int)off;
-        if(get_num(j, "footer_columns", &cols) && cols >= 1 && cols <= 6) ptdl_info.footer_columns = (int)cols;
+        for(size_t i = 0; i < sizeof panel_keys / sizeof panel_keys[0]; i++) {
+            cJSON * v = cJSON_DetachItemFromObject(j, panel_keys[i]);
+            if(v) cJSON_AddItemToObject(options_panel, panel_keys[i], v);
+        }
         cJSON_Delete(j);
     }
-    if(!ptdl_info.nwidgets) {      /* nothing configured: show the weather of the default HA forecast entity */
-        cJSON * d = cJSON_Parse("{\"tab\":\"Weather\",\"type\":\"weather\",\"entity\":\"weather.forecast_home\"}");
-        if(d && parse_widget(d, &ptdl_info.widgets[0], false)) ptdl_info.nwidgets = 1;
-        cJSON_Delete(d);
+    ptdl_config_reload_panel();
+}
+
+char * ptdl_config_panel_json(void)
+{
+    return panel ? cJSON_PrintUnformatted(panel) : NULL;
+}
+
+/* Stores a layout sent by the editor. Returns 0 when it was valid and written. */
+int ptdl_config_panel_save(const char * json, size_t len)
+{
+    cJSON * j = cJSON_ParseWithLength(json, len);
+    if(!cJSON_IsObject(j)) { cJSON_Delete(j); return -1; }
+    char * out = cJSON_Print(j), tmp[256];
+    cJSON_Delete(j);
+    if(!out) return -1;
+    snprintf(tmp, sizeof tmp, "%s.tmp", panel_file());
+    FILE * f = fopen(tmp, "wb");
+    int r = -1;
+    if(f) {
+        r = fputs(out, f) >= 0 ? 0 : -1;
+        if(fclose(f) != 0) r = -1;
+        if(r == 0 && rename(tmp, panel_file()) != 0) r = -1;
     }
-    ptdl_log("Options: %d tab(s), %d widget(s), %d footer switch(es)", ptdl_info.ntabs, ptdl_info.nwidgets, ptdl_info.nfooter);
+    if(r != 0) ptdl_log("Layout: cannot write %s (%s)", panel_file(), strerror(errno));
+    cJSON_free(out);
+    return r;
 }

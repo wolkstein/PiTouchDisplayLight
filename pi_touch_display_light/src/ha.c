@@ -42,7 +42,9 @@ static void * connect_thread(void * arg)
 ptdl_energy_t ptdl_energy;
 static time_t parse_time(const char * s);
 static bool want_energy;
-static int id_prefs, id_stats;
+static int id_prefs, id_stats, id_states;
+static char * ent_json;                     /* entity list for the editor */
+static bool ent_pending;
 static uint32_t energy_next_ms;
 static struct { char stat[128]; ptdl_ekind_t kind; } esrc[16];
 static int nesrc;
@@ -331,6 +333,26 @@ static void on_message(const char * text, size_t len)
             }
             if(want_energy) send_json(command("energy/get_prefs", &id_prefs));     /* day limits need the time zone */
         }
+        else if(id == id_states) {
+            /* Keep only what the editor needs: id, name and unit of every entity */
+            cJSON * list = cJSON_CreateArray();
+            const cJSON * st;
+            cJSON_ArrayForEach(st, cJSON_GetObjectItem(j, "result")) {
+                const cJSON * eid = cJSON_GetObjectItem(st, "entity_id"), * at = cJSON_GetObjectItem(st, "attributes");
+                const cJSON * fn = cJSON_GetObjectItem(at, "friendly_name"), * un = cJSON_GetObjectItem(at, "unit_of_measurement");
+                if(!cJSON_IsString(eid)) continue;
+                cJSON * o = cJSON_CreateObject();
+                cJSON_AddStringToObject(o, "id", eid->valuestring);
+                if(cJSON_IsString(fn)) cJSON_AddStringToObject(o, "name", fn->valuestring);
+                if(cJSON_IsString(un)) cJSON_AddStringToObject(o, "unit", un->valuestring);
+                cJSON_AddItemToArray(list, o);
+            }
+            cJSON_free(ent_json);
+            ent_json = cJSON_PrintUnformatted(list);
+            ent_pending = false;
+            ptdl_log("Home Assistant: entity list for the editor has %d entries", cJSON_GetArraySize(list));
+            cJSON_Delete(list);
+        }
         else if(id == id_prefs) apply_energy_prefs(cJSON_GetObjectItem(j, "result"));
         else if(id == id_stats) apply_energy_stats(cJSON_GetObjectItem(j, "result"));
     }
@@ -348,10 +370,23 @@ static void disconnect(const char * why)
     if(ws.fd >= 0) ptdl_log("Home Assistant: connection lost (%s), retrying", why);
     ptdl_ws_close(&ws);
     drop = false;
+    ent_pending = false;
     if(state == PTDL_HA_ONLINE || state == PTDL_HA_CONNECTING) set_state(PTDL_HA_OFFLINE);
 }
 
-void ptdl_ha_init(void)
+ptdl_ha_state_t ptdl_ha_state(void) { return state; }
+
+const char * ptdl_ha_entities_json(bool refresh)
+{
+    if(state != PTDL_HA_ONLINE) return ent_json ? ent_json : "[]";
+    if((refresh || !ent_json) && !ent_pending) {
+        ent_pending = true;
+        send_json(command("get_states", &id_states));
+    }
+    return ent_pending && (refresh || !ent_json) ? NULL : ent_json;
+}
+
+static void register_entities(void)
 {
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
         if(ptdl_info.widgets[i].type == PTDL_W_ENERGY) want_energy = true;
@@ -359,6 +394,28 @@ void ptdl_ha_init(void)
         if(ptdl_info.widgets[i].location[0]) entity_add(ptdl_info.widgets[i].location);
     }
     for(int i = 0; i < ptdl_info.nfooter; i++) entity_add(ptdl_info.footer[i].entity);
+}
+
+/* The layout changed: forget all states and subscribe again with the new entity list */
+void ptdl_ha_reset(void)
+{
+    for(int i = 0; i < nentities; i++) cJSON_Delete(entities[i].attrs);
+    memset(entities, 0, sizeof entities);
+    nentities = nesrc = 0;
+    want_energy = false;
+    memset(&ptdl_energy, 0, sizeof ptdl_energy);
+    register_entities();
+    if(ws.fd >= 0) {            /* a fresh connection drops the old subscriptions in one go */
+        ptdl_ws_close(&ws);
+        drop = ent_pending = false;
+        if(state == PTDL_HA_ONLINE || state == PTDL_HA_CONNECTING) set_state(PTDL_HA_OFFLINE);
+    }
+    next_try_ms = 0;
+}
+
+void ptdl_ha_init(void)
+{
+    register_entities();
     token = getenv("SUPERVISOR_TOKEN");
     if(!token || !token[0]) {
         ptdl_log("Home Assistant: no SUPERVISOR_TOKEN, running without connection");

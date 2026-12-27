@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.2.3"
+version: "0.3.0"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
@@ -9,6 +9,10 @@ arch:
 startup: application
 boot: auto
 homeassistant_api: true
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:tablet-dashboard
+panel_title: Touch Panel
 # Display (DRM/KMS) and input devices. Entries that do not exist are harmless.
 devices:
   - /dev/dri/card0

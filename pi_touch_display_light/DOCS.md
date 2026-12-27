@@ -1,8 +1,20 @@
 # Pi Touch Display Light
 
 Draws a touch panel straight onto the display attached to the Home Assistant host. The panel
-consists of tabs filled with widgets and an optional footer with switches that stays visible on
-every tab. Everything is set up in the app configuration.
+consists of tabs filled with widgets and an optional footer with buttons that stays visible on
+every tab.
+
+## Editor
+
+Open the app's web interface ("Touch Panel" in the sidebar, or "Open web UI" on the app page) to
+edit the layout. The editor offers the entities that exist in Home Assistant while you type,
+filtered by what the widget can show, and takes the label from the entity's name. "Save and show"
+stores the layout and rebuilds the panel at once, without restarting the app.
+
+The layout can also be written as YAML in the app configuration, as described below. That
+configuration is the starting point: as soon as a layout has been saved in the editor, the
+editor's layout is used and the `language`, `tabs`, `widgets`, `footer`, `footer_columns` and
+`screen_off_minutes` options are ignored.
 
 ## Example
 
