@@ -7,9 +7,9 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
 ## Features
 
-- Tabs with configurable widgets: weather with forecast, gauge, bar, value, switch
+- Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch
 - Coloured zones for gauges and bars, e.g. red/yellow/green for a battery or a tank
-- A footer with switches that stays visible on every tab
+- A footer grid of buttons that stays visible on every tab
 - Live values through the Home Assistant WebSocket API, no polling
 - About 10 MB of RAM
 

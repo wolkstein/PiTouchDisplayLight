@@ -48,23 +48,27 @@ footer:
 | `language` | `en` or `de`: weekdays, weather conditions, decimal separator. |
 | `tabs` | Tab titles in display order. With a single tab the tab bar is hidden. |
 | `widgets` | The widgets, in display order within their tab. |
-| `footer` | Up to 6 switches that stay visible below the tabs. |
+| `footer` | Up to 24 buttons that stay visible below the tabs. |
+| `footer_columns` | Buttons per footer row, 1 to 6. The footer grows upwards row by row: 12 buttons in 3 columns give a 3x4 grid. |
 | `drm_device` | DRM card, e.g. `/dev/dri/card1`. Empty = first card with a connected display. |
 | `touch_device` | Input device, e.g. `/dev/input/event5`. Empty = first touch device. |
 | `hardware_test` | Shows the test screen (colour bars, touch corners) instead of the panel. |
 
 ## Widgets
 
-Every widget needs `tab`, `type` and `entity`. Widgets are half as wide as the display unless
-`size: full` is set; they fill the tab from left to right, top to bottom.
+Every widget needs `tab` and `type`, and all but `energy` need `entity`. `size` sets the width:
+`full`, `half` (default), `third` or `quarter` of the display. Widgets fill the tab from left to
+right, top to bottom.
 
 | Type | Shows | Options |
 |---|---|---|
 | `weather` | Current weather, clock, hourly and daily forecast of a `weather` entity. Always full width. | |
+| `weather_compact` | One row with current weather, clock and the next three hours. Always full width. | |
+| `energy` | Energy in kWh for today, the last 7 days and the current month, plus a chart of the last 7 days. Always full width, needs no entity. | |
 | `gauge` | Round gauge with needle. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `bar` | Horizontal bar. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
-| `switch` | Button that toggles the entity and shows its state. | `name`, `color` |
+| `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
 - `min`, `max`: range of a gauge or bar, 0 to 100 if omitted.
 - `unit`: taken from the entity if omitted.
@@ -74,7 +78,15 @@ Every widget needs `tab`, `type` and `entity`. Widgets are half as wide as the d
 - Colours: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `grey`
   or a hex value such as `"#ff8800"`.
 
-Footer entries take `entity`, `name` and `color`. A tap calls `homeassistant.toggle`, so lights and
-other entities that can be toggled work as well as switches.
+Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
+`homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+## Energy
+
+The `energy` widget shows the sources that are set up in the Home Assistant energy dashboard
+(Settings > Dashboards > Energy): solar production, grid consumption (shore power) and the home
+battery. It reads their long-term statistics, so the sensors must measure energy (kWh), not power
+(W). Consumption is calculated as solar + grid + battery discharge - battery charge - grid return.
+The values are refreshed every five minutes.
 
 Entities that are unavailable are shown with a dash.

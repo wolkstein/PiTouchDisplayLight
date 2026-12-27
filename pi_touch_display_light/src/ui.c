@@ -19,17 +19,19 @@
 
 #define TOP_H     48
 #define TAB_H     76
-#define FOOTER_H  132
+#define FOOTER_ROW 112
 #define GAP       12
-#define GAUGE_D   250
 #define GAUGE_SWEEP 270
 
 /* Text fonts by size, icon fonts by size */
-static const lv_font_t * f_s, * f_m, * f_l, * f_xl, * f_clock, * i_s, * i_m, * i_xl;
+static const lv_font_t * f_s, * f_m, * f_l, * f_xl, * f_clock, * i_s, * i_m, * i_l, * i_xl;
 
 typedef struct {
     lv_obj_t * card, * name, * value, * sub, * bar, * arc, * needle, * icon;
     lv_point_precise_t pts[2];
+    int d;                      /* gauge diameter */
+    /* energy */
+    lv_obj_t * e_val[5][3], * e_seg[7][3], * e_day[7], * e_sum[7], * e_msg;
     /* weather */
     lv_obj_t * clock, * date, * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];
     lv_obj_t * d_day[PTDL_FC_DAILY], * d_icon[PTDL_FC_DAILY], * d_lo[PTDL_FC_DAILY], * d_fill[PTDL_FC_DAILY], * d_hi[PTDL_FC_DAILY];
@@ -78,6 +80,7 @@ static void load_fonts(void)
     f_clock = ttf(text, n_text, 104, &lv_font_montserrat_48);
     i_s = ttf(icon, n_icon, 34, NULL);
     i_m = ttf(icon, n_icon, 48, NULL);
+    i_l = ttf(icon, n_icon, 120, NULL);
     i_xl = ttf(icon, n_icon, 190, NULL);
 }
 
@@ -263,6 +266,34 @@ static void weather_build(ptdl_widget_t * w, wui_t * u, int width)
     }
 }
 
+/* One row: icon, temperature, clock and the next hours. Leaves room for other widgets on the same tab. */
+static void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width)
+{
+    int inner = width - 40;
+    lv_obj_set_height(u->card, 216);
+    u->icon = icon_label(u->card, i_l);
+    lv_obj_set_pos(u->icon, 0, 26);
+    u->clock = label(u->card, f_xl, COL_TEXT, "--:--");
+    lv_obj_set_pos(u->clock, 140, 0);
+    u->value = label(u->card, f_l, COL_TEXT, "");
+    lv_obj_set_pos(u->value, 140, 76);
+    lv_obj_set_width(u->value, inner - 140 - 3 * 84 - 8);
+    lv_label_set_long_mode(u->value, LV_LABEL_LONG_MODE_DOTS);
+    u->date = label(u->card, f_s, COL_DIM, "");
+    lv_obj_set_pos(u->date, 140, 130);
+    int n = 3, cw = 84;
+    for(int i = 0; i < n; i++) {
+        lv_obj_t * col = box(u->card, cw, 176, COL_CARD, 0);
+        lv_obj_set_pos(col, inner - (n - i) * cw, 0);
+        u->h_time[i] = label(col, f_s, COL_DIM, "");
+        lv_obj_align(u->h_time[i], LV_ALIGN_TOP_MID, 0, 8);
+        u->h_icon[i] = icon_label(col, i_m);
+        lv_obj_align(u->h_icon[i], LV_ALIGN_TOP_MID, 0, 46);
+        u->h_temp[i] = label(col, f_s, COL_TEXT, "");
+        lv_obj_align(u->h_temp[i], LV_ALIGN_TOP_MID, 0, 116);
+    }
+}
+
 static void fmt_temp(char * out, size_t len, double t, const char * unit)
 {
     snprintf(out, len, "%.0f %s", t, unit);
@@ -277,7 +308,7 @@ static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e
     if(is_unavailable(e)) {
         lv_label_set_text(u->value, ptdl_info.german ? "Keine Wetterdaten" : "No weather data");
         lv_label_set_text(u->icon, "");
-        lv_label_set_text(u->sub, e ? e->id : "");
+        if(u->sub) lv_label_set_text(u->sub, e ? e->id : "");
     }
     else {
         const cond_t * c = cond_find(e->state);
@@ -292,10 +323,11 @@ static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e
             const char * wu = ptdl_entity_attr_str(e, "wind_speed_unit");
             snprintf(buf + strlen(buf), sizeof buf - strlen(buf), "%sWind %.0f %s", buf[0] ? "   " : "", v, wu ? wu : "");
         }
-        lv_label_set_text(u->sub, buf);
+        if(u->sub) lv_label_set_text(u->sub, buf);
     }
     for(int i = 0; i < PTDL_FC_HOURLY; i++) {
         bool on = e && i < e->nhourly;
+        if(!u->h_time[i]) continue;
         if(on) {
             struct tm tm;
             localtime_r(&e->hourly[i].t, &tm);
@@ -315,6 +347,7 @@ static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e
     if(hi - lo < 1) hi = lo + 1;
     for(int i = 0; i < PTDL_FC_DAILY; i++) {
         bool on = e && i < e->ndaily;
+        if(!u->d_day[i]) continue;
         if(on) {
             const ptdl_forecast_t * f = &e->daily[i];
             struct tm tm;
@@ -340,11 +373,11 @@ static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e
 
 /* ---------- gauge, bar, value ---------- */
 
-static lv_obj_t * arc_segment(lv_obj_t * parent, double f0, double f1, uint32_t color, int width)
+static lv_obj_t * arc_segment(lv_obj_t * parent, int d, double f0, double f1, uint32_t color, int width)
 {
     lv_obj_t * a = lv_arc_create(parent);
     lv_obj_remove_style_all(a);
-    lv_obj_set_size(a, GAUGE_D, GAUGE_D);
+    lv_obj_set_size(a, d, d);
     lv_obj_align(a, LV_ALIGN_TOP_MID, 0, 40);
     lv_arc_set_rotation(a, 135);
     lv_arc_set_bg_angles(a, (lv_value_precise_t)(f0 * GAUGE_SWEEP), (lv_value_precise_t)(f1 * GAUGE_SWEEP));
@@ -356,41 +389,47 @@ static lv_obj_t * arc_segment(lv_obj_t * parent, double f0, double f1, uint32_t 
     return a;
 }
 
-static void gauge_build(ptdl_widget_t * w, wui_t * u)
+static void gauge_build(ptdl_widget_t * w, wui_t * u, int width)
 {
-    lv_obj_set_height(u->card, 336);
+    bool small = width < 300;
+    int d = u->d = small ? width - 48 : 250, th = small ? 16 : 22;
+    if(small) lv_obj_set_style_pad_all(u->card, 12, 0);
+    lv_obj_set_height(u->card, d + (small ? 64 : 86));
     u->name = label(u->card, f_s, COL_DIM, name_of(w));
-    lv_obj_align(u->name, LV_ALIGN_TOP_MID, 0, 0);
-    arc_segment(u->card, 0, 1, COL_TRACK, 22);
+    lv_obj_set_width(u->name, lv_pct(100));
+    lv_label_set_long_mode(u->name, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_style_text_align(u->name, LV_TEXT_ALIGN_CENTER, 0);
+    arc_segment(u->card, d, 0, 1, COL_TRACK, th);
     for(int i = 0; i < w->nzones; i++) {
         double f0 = i == 0 ? 0 : fraction(w, w->zones[i].from), f1 = i + 1 < w->nzones ? fraction(w, w->zones[i + 1].from) : 1;
-        if(f1 > f0) arc_segment(u->card, f0, f1, w->zones[i].color, 22);
+        if(f1 > f0) arc_segment(u->card, d, f0, f1, w->zones[i].color, th);
     }
     if(!w->nzones) {                 /* no zones: the arc fills up to the value */
-        u->arc = arc_segment(u->card, 0, 1, COL_TRACK, 22);
+        u->arc = arc_segment(u->card, d, 0, 1, COL_TRACK, th);
         lv_arc_set_range(u->arc, 0, 1000);
         lv_arc_set_bg_angles(u->arc, 0, GAUGE_SWEEP);
         lv_obj_set_style_arc_color(u->arc, lv_color_hex(w->color), LV_PART_INDICATOR);
-        lv_obj_set_style_arc_width(u->arc, 22, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_width(u->arc, th, LV_PART_INDICATOR);
         lv_obj_set_style_arc_opa(u->arc, LV_OPA_COVER, LV_PART_INDICATOR);
     }
     u->needle = lv_line_create(u->card);
     lv_obj_align(u->needle, LV_ALIGN_TOP_MID, 0, 40);
-    lv_obj_set_size(u->needle, GAUGE_D, GAUGE_D);
-    lv_obj_set_style_line_width(u->needle, 6, 0);
+    lv_obj_set_size(u->needle, d, d);
+    lv_obj_set_style_line_width(u->needle, small ? 5 : 6, 0);
     lv_obj_set_style_line_rounded(u->needle, true, 0);
     lv_obj_set_style_line_color(u->needle, lv_color_hex(COL_TEXT), 0);
     u->value = label(u->card, f_l, COL_TEXT, "—");
-    lv_obj_align(u->value, LV_ALIGN_TOP_MID, 0, 40 + GAUGE_D / 2 + 34);
+    lv_obj_align(u->value, LV_ALIGN_TOP_MID, 0, 40 + d / 2 + (small ? 14 : 34));
     u->sub = label(u->card, f_s, COL_DIM, "");
-    lv_obj_align(u->sub, LV_ALIGN_TOP_MID, 0, 40 + GAUGE_D / 2 + 78);
+    lv_obj_align(u->sub, LV_ALIGN_TOP_MID, 0, 40 + d / 2 + (small ? 54 : 78));
+    if(small) return;
     char buf[24];
     fmt_number(buf, sizeof buf, w->min, -1);
     lv_obj_t * l = label(u->card, f_s, COL_DIM, buf);
-    lv_obj_align(l, LV_ALIGN_TOP_MID, -GAUGE_D / 2 + 26, 40 + GAUGE_D - 22);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, -d / 2 + 26, 40 + d - 22);
     fmt_number(buf, sizeof buf, w->max, -1);
     l = label(u->card, f_s, COL_DIM, buf);
-    lv_obj_align(l, LV_ALIGN_TOP_MID, GAUGE_D / 2 - 26, 40 + GAUGE_D - 22);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, d / 2 - 26, 40 + d - 22);
 }
 
 static void bar_build(ptdl_widget_t * w, wui_t * u, int width)
@@ -449,9 +488,9 @@ static void number_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
     }
     if(u->arc) lv_arc_set_value(u->arc, (int32_t)(f * 1000));
     if(u->needle) {
-        double a = (135 + f * GAUGE_SWEEP) * M_PI / 180, c = GAUGE_D / 2.0;
-        u->pts[0] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * 34), (lv_value_precise_t)(c + sin(a) * 34)};
-        u->pts[1] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * (c - 30)), (lv_value_precise_t)(c + sin(a) * (c - 30))};
+        double a = (135 + f * GAUGE_SWEEP) * M_PI / 180, c = u->d / 2.0, r0 = c * 0.3, r1 = c - (u->d < 200 ? 22 : 30);
+        u->pts[0] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * r0), (lv_value_precise_t)(c + sin(a) * r0)};
+        u->pts[1] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * r1), (lv_value_precise_t)(c + sin(a) * r1)};
         lv_line_set_points(u->needle, u->pts, 2);
         lv_obj_set_style_line_opa(u->needle, ok ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     }
@@ -462,15 +501,16 @@ static void number_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
 static void switch_clicked(lv_event_t * e)
 {
     ptdl_widget_t * w = lv_event_get_user_data(e);
-    ptdl_ha_toggle(w->entity);
+    ptdl_ha_activate(w->entity);
 }
 
-static void switch_build(ptdl_widget_t * w, wui_t * u)
+static void switch_build(ptdl_widget_t * w, wui_t * u, int width)
 {
+    lv_obj_set_height(u->card, w->tab < 0 ? FOOTER_ROW : 124);
     lv_obj_add_flag(u->card, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_opa(u->card, LV_OPA_70, LV_STATE_PRESSED);
     lv_obj_add_event_cb(u->card, switch_clicked, LV_EVENT_CLICKED, w);
-    u->name = label(u->card, w->tab < 0 ? f_s : f_m, COL_TEXT, name_of(w));
+    u->name = label(u->card, width < 300 ? f_s : f_m, COL_TEXT, name_of(w));
     lv_obj_set_width(u->name, lv_pct(100));
     lv_label_set_long_mode(u->name, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_align(u->name, LV_TEXT_ALIGN_CENTER, 0);
@@ -481,13 +521,130 @@ static void switch_build(ptdl_widget_t * w, wui_t * u)
 
 static void switch_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
 {
-    bool gone = is_unavailable(e), on = !gone && !strcmp(e->state, "on");
+    bool push = ptdl_is_push_entity(w->entity);
+    bool gone = push ? !e || !e->known || !strcmp(e->state, "unavailable") : is_unavailable(e), on = !gone && !push && !strcmp(e->state, "on");
     lv_obj_set_style_bg_color(u->card, lv_color_hex(on ? w->color : COL_CARD), 0);
     lv_obj_set_style_text_color(u->name, lv_color_hex(on ? COL_DARK : gone ? COL_DIM : COL_TEXT), 0);
     lv_obj_set_style_text_color(u->value, lv_color_hex(on ? COL_DARK : COL_DIM), 0);
     lv_obj_set_style_border_color(u->card, lv_color_hex(gone ? COL_TRACK : w->color), 0);
-    const char * txt = gone ? "—" : on ? (ptdl_info.german ? "Ein" : "On") : !strcmp(e->state, "off") ? (ptdl_info.german ? "Aus" : "Off") : e->state;
+    const char * txt = gone ? "—" : push ? "" : on ? (ptdl_info.german ? "Ein" : "On") : !strcmp(e->state, "off") ? (ptdl_info.german ? "Aus" : "Off") : e->state;
     lv_label_set_text(u->value, txt);
+}
+
+/* ---------- energy ---------- */
+
+static const struct { const char * en, * de; uint32_t color; } e_rows[5] = {
+    {"Solar", "Solar", 0xf2c94c}, {"Shore power", "Landstrom", 0x4a9eff}, {"Battery out", "Batterie entladen", 0x3fb950},
+    {"Battery in", "Batterie geladen", 0xa371f7}, {"Consumption", "Verbrauch", 0xe6e9ee},
+};
+static const ptdl_ekind_t e_kind[4] = {PTDL_E_SOLAR, PTDL_E_GRID_IN, PTDL_E_BAT_OUT, PTDL_E_BAT_IN};
+#define E_CHART_H 150
+
+static void energy_build(wui_t * u, int width)
+{
+    int inner = width - 40;
+    static const int col_right[3] = {330, 170, 0};      /* distance of the value columns from the right edge */
+    lv_obj_set_height(u->card, 620);
+    label(u->card, f_s, COL_DIM, ptdl_info.german ? "Energie in kWh" : "Energy in kWh");
+    static const char * head_en[] = {"Today", "7 days", "Month"}, * head_de[] = {"Heute", "7 Tage", "Monat"};
+    for(int c = 0; c < 3; c++) {
+        lv_obj_t * h = label(u->card, f_s, COL_DIM, (ptdl_info.german ? head_de : head_en)[c]);
+        lv_obj_set_width(h, 150);
+        lv_obj_set_style_text_align(h, LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_set_pos(h, inner - col_right[c] - 150, 0);
+    }
+    for(int r = 0; r < 5; r++) {
+        int y = 40 + r * 48 + (r == 4 ? 10 : 0);
+        lv_obj_t * dot = box(u->card, 14, 14, e_rows[r].color, 7);
+        lv_obj_set_pos(dot, 0, y + 10);
+        lv_obj_t * n = label(u->card, f_s, COL_TEXT, ptdl_info.german ? e_rows[r].de : e_rows[r].en);
+        lv_obj_set_pos(n, 26, y + 4);
+        for(int c = 0; c < 3; c++) {
+            u->e_val[r][c] = label(u->card, r == 4 ? f_l : f_m, COL_TEXT, "—");
+            lv_obj_set_width(u->e_val[r][c], 150);
+            lv_obj_set_style_text_align(u->e_val[r][c], LV_TEXT_ALIGN_RIGHT, 0);
+            lv_obj_set_pos(u->e_val[r][c], inner - col_right[c] - 150, y - (r == 4 ? 6 : 0));
+        }
+    }
+    lv_obj_t * line = box(u->card, inner, 2, COL_TRACK, 0);
+    lv_obj_set_pos(line, 0, 316);
+    lv_obj_t * cap = label(u->card, f_s, COL_DIM, ptdl_info.german ? "Bezug je Tag" : "Supply per day");
+    lv_obj_set_pos(cap, 0, 330);
+    int cw = inner / 7;
+    for(int d = 0; d < 7; d++) {
+        lv_obj_t * col = box(u->card, cw, E_CHART_H + 64, COL_CARD, 0);
+        lv_obj_set_pos(col, d * cw, 366);
+        u->e_sum[d] = label(col, f_s, COL_DIM, "");
+        for(int k = 0; k < 3; k++) u->e_seg[d][k] = box(col, cw - 28, 0, e_rows[k].color, 4);
+        u->e_day[d] = label(col, f_s, COL_DIM, "");
+        lv_obj_align(u->e_day[d], LV_ALIGN_BOTTOM_MID, 0, 0);
+    }
+    u->e_msg = label(u->card, f_m, 0xf08c2e, "");
+    lv_obj_set_width(u->e_msg, inner);
+    lv_label_set_long_mode(u->e_msg, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_pos(u->e_msg, 0, 420);
+}
+
+static double e_sum(ptdl_ekind_t k, int from, int to)
+{
+    double s = 0;
+    for(int d = from < 0 ? 0 : from; d <= to && d < ptdl_energy.ndays; d++) s += ptdl_energy.kwh[k][d];
+    return s;
+}
+
+static void e_set(lv_obj_t * l, double v, bool has)
+{
+    char buf[24];
+    if(!has) { lv_label_set_text(l, ""); return; }
+    fmt_number(buf, sizeof buf, v, fabs(v) < 100 ? 1 : 0);
+    lv_label_set_text(l, buf);
+}
+
+static void energy_update(wui_t * u)
+{
+    const ptdl_energy_t * en = &ptdl_energy;
+    bool any = false;
+    for(int k = 0; k < PTDL_E_KINDS; k++) any |= en->has[k];
+    lv_label_set_text(u->e_msg, !en->loaded || any ? "" : ptdl_info.german
+                      ? "Im Energie-Dashboard von Home Assistant sind keine Quellen eingerichtet."
+                      : "No sources are set up in the Home Assistant energy dashboard.");
+    int today = en->ndays - 1, from[3] = {today, today - 6, en->month_first};
+    for(int c = 0; c < 3; c++) {
+        double v[4], cons;
+        for(int r = 0; r < 4; r++) {
+            v[r] = e_sum(e_kind[r], from[c], today);
+            e_set(u->e_val[r][c], v[r], en->loaded && en->has[e_kind[r]]);
+        }
+        cons = v[0] + v[1] + v[2] - v[3] - e_sum(PTDL_E_GRID_OUT, from[c], today);
+        e_set(u->e_val[4][c], cons < 0 ? 0 : cons, en->loaded && any);
+    }
+    double max = 0.5;
+    for(int d = 0; d < 7; d++) {
+        int i = today - 6 + d;
+        double s = i < 0 ? 0 : en->kwh[PTDL_E_SOLAR][i] + en->kwh[PTDL_E_GRID_IN][i] + en->kwh[PTDL_E_BAT_OUT][i];
+        if(s > max) max = s;
+    }
+    for(int d = 0; d < 7; d++) {
+        int i = today - 6 + d, y = E_CHART_H + 30;
+        double sum = 0;
+        for(int k = 0; k < 3; k++) {
+            double v = i < 0 || !en->loaded ? 0 : en->kwh[e_kind[k]][i];
+            int h = (int)(v / max * E_CHART_H + 0.5);
+            sum += v;
+            y -= h;
+            lv_obj_set_height(u->e_seg[d][k], h);
+            lv_obj_align(u->e_seg[d][k], LV_ALIGN_TOP_MID, 0, y);
+        }
+        if(en->loaded && any && i >= 0) {
+            time_t t = en->day0 + (time_t)i * 86400 + 43200;
+            struct tm tm;
+            localtime_r(&t, &tm);
+            lv_label_set_text(u->e_day[d], weekday(tm.tm_wday, false));
+            e_set(u->e_sum[d], sum, true);
+        }
+        else { lv_label_set_text(u->e_day[d], ""); lv_label_set_text(u->e_sum[d], ""); }
+        lv_obj_align(u->e_sum[d], LV_ALIGN_TOP_MID, 0, y - 28);
+    }
 }
 
 /* ---------- common ---------- */
@@ -497,18 +654,19 @@ static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     wui_t * u = w->ui;
     if(!u) return;
     switch(w->type) {
-        case PTDL_W_WEATHER: weather_update(w, u, e); break;
+        case PTDL_W_WEATHER: case PTDL_W_WEATHER_COMPACT: weather_update(w, u, e); break;
         case PTDL_W_SWITCH: switch_update(w, u, e); break;
+        case PTDL_W_ENERGY: energy_update(u); break;
         default: number_update(w, u, e); break;
     }
 }
 
-static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width, int height)
+static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width)
 {
     wui_t * u = calloc(1, sizeof *u);
     if(!u) return;
     w->ui = u;
-    u->card = box(parent, width, height, COL_CARD, 18);
+    u->card = box(parent, width, 156, COL_CARD, 18);
     lv_obj_set_style_pad_all(u->card, 20, 0);
     if(w->type == PTDL_W_SWITCH) {
         lv_obj_set_style_border_width(u->card, 3, 0);
@@ -517,10 +675,12 @@ static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width, int he
     }
     switch(w->type) {
         case PTDL_W_WEATHER: weather_build(w, u, width); break;
-        case PTDL_W_GAUGE: gauge_build(w, u); break;
+        case PTDL_W_WEATHER_COMPACT: weather_compact_build(w, u, width); break;
+        case PTDL_W_ENERGY: energy_build(u, width); break;
+        case PTDL_W_GAUGE: gauge_build(w, u, width); break;
         case PTDL_W_BAR: bar_build(w, u, width); break;
         case PTDL_W_VALUE: value_build(w, u); break;
-        case PTDL_W_SWITCH: switch_build(w, u); break;
+        case PTDL_W_SWITCH: switch_build(w, u, width); break;
     }
     widget_update(w, ptdl_entity_get(w->entity));
 }
@@ -529,6 +689,11 @@ void ptdl_ui_entity_changed(const ptdl_entity_t * e)
 {
     for(int i = 0; i < ptdl_info.nwidgets; i++) if(!strcmp(ptdl_info.widgets[i].entity, e->id)) widget_update(&ptdl_info.widgets[i], e);
     for(int i = 0; i < ptdl_info.nfooter; i++) if(!strcmp(ptdl_info.footer[i].entity, e->id)) widget_update(&ptdl_info.footer[i], e);
+}
+
+void ptdl_ui_energy_changed(void)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) if(ptdl_info.widgets[i].type == PTDL_W_ENERGY && ptdl_info.widgets[i].ui) energy_update(ptdl_info.widgets[i].ui);
 }
 
 void ptdl_ui_ha_state(ptdl_ha_state_t s)
@@ -572,14 +737,15 @@ void ptdl_ui_create(int start_tab)
     lbl_ha = label(scr, f_s, 0xf08c2e, "");
     lv_obj_align(lbl_ha, LV_ALIGN_TOP_RIGHT, -16, 12);
 
-    int footer_h = ptdl_info.nfooter ? FOOTER_H : 0;
+    int fcols = ptdl_info.footer_columns ? ptdl_info.footer_columns : ptdl_info.nfooter > 6 ? 4 : ptdl_info.nfooter;
+    int frows = ptdl_info.nfooter ? (ptdl_info.nfooter + fcols - 1) / fcols : 0;
+    int footer_h = frows ? frows * (FOOTER_ROW + GAP) + GAP : 0;
     lv_obj_t * tv = lv_tabview_create(scr);
     lv_obj_set_pos(tv, 0, TOP_H);
     lv_obj_set_size(tv, W, H - TOP_H - footer_h);
     lv_obj_set_style_bg_color(tv, lv_color_hex(COL_BG), 0);
     lv_tabview_set_tab_bar_size(tv, ptdl_info.ntabs > 1 ? TAB_H : 0);
     lv_obj_set_style_bg_color(lv_tabview_get_tab_bar(tv), lv_color_hex(COL_BG), 0);
-    int half = (W - 3 * GAP) / 2, full = W - 2 * GAP;
     lv_obj_t * pages[PTDL_MAX_TABS] = {0};
     for(int i = 0; i < ptdl_info.ntabs; i++) {
         lv_obj_t * p = pages[i] = lv_tabview_add_tab(tv, ptdl_info.tabs[i]);
@@ -592,7 +758,7 @@ void ptdl_ui_create(int start_tab)
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
         ptdl_widget_t * w = &ptdl_info.widgets[i];
         if(w->tab < 0 || w->tab >= ptdl_info.ntabs || !pages[w->tab]) continue;
-        widget_build(w, pages[w->tab], w->full ? full : half, 156);
+        widget_build(w, pages[w->tab], (W - (w->div + 1) * GAP) / w->div);
     }
     if(start_tab > 0 && start_tab < ptdl_info.ntabs) lv_tabview_set_active(tv, (uint32_t)start_tab, LV_ANIM_OFF);
 
@@ -601,9 +767,9 @@ void ptdl_ui_create(int start_tab)
         lv_obj_set_pos(foot, 0, H - footer_h);
         lv_obj_set_style_pad_all(foot, GAP, 0);
         lv_obj_set_style_pad_gap(foot, GAP, 0);
-        lv_obj_set_flex_flow(foot, LV_FLEX_FLOW_ROW);
-        int bw = (W - GAP * (ptdl_info.nfooter + 1)) / ptdl_info.nfooter;
-        for(int i = 0; i < ptdl_info.nfooter; i++) widget_build(&ptdl_info.footer[i], foot, bw, footer_h - 2 * GAP);
+        lv_obj_set_flex_flow(foot, LV_FLEX_FLOW_ROW_WRAP);
+        int bw = (W - GAP * (fcols + 1)) / fcols;
+        for(int i = 0; i < ptdl_info.nfooter; i++) widget_build(&ptdl_info.footer[i], foot, bw);
     }
     lv_timer_create(clock_timer, 1000, NULL);
     clock_timer(NULL);

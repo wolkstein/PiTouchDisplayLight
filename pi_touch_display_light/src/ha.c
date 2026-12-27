@@ -17,6 +17,14 @@ static int next_id, id_config, id_entities;
 static int id_fc[PTDL_MAX_ENTITIES][2];     /* forecast subscriptions: hourly, daily */
 static bool drop;                           /* close the connection after the current message */
 
+ptdl_energy_t ptdl_energy;
+static time_t parse_time(const char * s);
+static bool want_energy;
+static int id_prefs, id_stats;
+static uint32_t energy_next_ms;
+static struct { char stat[128]; ptdl_ekind_t kind; } esrc[16];
+static int nesrc;
+
 ptdl_entity_t * ptdl_entity_get(const char * id)
 {
     for(int i = 0; i < nentities; i++) if(!strcmp(entities[i].id, id)) return &entities[i];
@@ -69,6 +77,95 @@ static cJSON * command(const char * type, int * id_out)
     cJSON_AddStringToObject(j, "type", type);
     if(id_out) *id_out = id;
     return j;
+}
+
+static void energy_source(const cJSON * obj, const char * key, ptdl_ekind_t kind)
+{
+    const cJSON * v = cJSON_GetObjectItem(obj, key);
+    if(!cJSON_IsString(v) || !v->valuestring[0] || nesrc >= (int)(sizeof esrc / sizeof esrc[0])) return;
+    snprintf(esrc[nesrc].stat, sizeof esrc[0].stat, "%s", v->valuestring);
+    esrc[nesrc++].kind = kind;
+    ptdl_energy.has[kind] = true;
+}
+
+static time_t local_midnight(time_t t, int add_days, bool first_of_month)
+{
+    struct tm tm;
+    localtime_r(&t, &tm);
+    tm.tm_hour = tm.tm_min = tm.tm_sec = 0;
+    tm.tm_isdst = -1;
+    if(first_of_month) tm.tm_mday = 1;
+    tm.tm_mday += add_days;
+    return mktime(&tm);
+}
+
+static void request_energy(void)
+{
+    energy_next_ms = ptdl_uptime_ms() + 300000;
+    if(!nesrc) return;
+    time_t now = time(NULL), month = local_midnight(now, 0, true), week = local_midnight(now, -6, false);
+    time_t start = month < week ? month : week;
+    struct tm tm;
+    gmtime_r(&start, &tm);
+    char iso[40];
+    strftime(iso, sizeof iso, "%Y-%m-%dT%H:%M:%S+00:00", &tm);
+    cJSON * j = command("recorder/statistics_during_period", &id_stats);
+    cJSON_AddStringToObject(j, "start_time", iso);
+    cJSON_AddStringToObject(j, "period", "day");
+    cJSON * ids = cJSON_AddArrayToObject(j, "statistic_ids");
+    for(int i = 0; i < nesrc; i++) cJSON_AddItemToArray(ids, cJSON_CreateString(esrc[i].stat));
+    cJSON * types = cJSON_AddArrayToObject(j, "types");
+    cJSON_AddItemToArray(types, cJSON_CreateString("change"));
+    cJSON_AddStringToObject(cJSON_AddObjectToObject(j, "units"), "energy", "kWh");
+    send_json(j);
+}
+
+static void apply_energy_prefs(const cJSON * res)
+{
+    nesrc = 0;
+    memset(&ptdl_energy, 0, sizeof ptdl_energy);
+    const cJSON * src, * it;
+    cJSON_ArrayForEach(src, cJSON_GetObjectItem(res, "energy_sources")) {
+        const cJSON * t = cJSON_GetObjectItem(src, "type");
+        const char * type = cJSON_IsString(t) ? t->valuestring : "";
+        if(!strcmp(type, "solar")) energy_source(src, "stat_energy_from", PTDL_E_SOLAR);
+        else if(!strcmp(type, "battery")) {
+            energy_source(src, "stat_energy_from", PTDL_E_BAT_OUT);
+            energy_source(src, "stat_energy_to", PTDL_E_BAT_IN);
+        }
+        else if(!strcmp(type, "grid")) {
+            energy_source(src, "stat_energy_from", PTDL_E_GRID_IN);
+            energy_source(src, "stat_energy_to", PTDL_E_GRID_OUT);
+            cJSON_ArrayForEach(it, cJSON_GetObjectItem(src, "flow_from")) energy_source(it, "stat_energy_from", PTDL_E_GRID_IN);
+            cJSON_ArrayForEach(it, cJSON_GetObjectItem(src, "flow_to")) energy_source(it, "stat_energy_to", PTDL_E_GRID_OUT);
+        }
+    }
+    ptdl_log("Home Assistant: energy dashboard has %d source(s) the panel can show", nesrc);
+    if(nesrc) request_energy();
+    else { ptdl_energy.loaded = true; ptdl_ui_energy_changed(); }
+}
+
+static void apply_energy_stats(const cJSON * res)
+{
+    time_t now = time(NULL), month = local_midnight(now, 0, true), week = local_midnight(now, -6, false);
+    ptdl_energy.day0 = month < week ? month : week;
+    memset(ptdl_energy.kwh, 0, sizeof ptdl_energy.kwh);
+    int today = (int)((local_midnight(now, 0, false) - ptdl_energy.day0 + 43200) / 86400);
+    if(today >= PTDL_E_DAYS) today = PTDL_E_DAYS - 1;
+    ptdl_energy.ndays = today + 1;
+    ptdl_energy.month_first = (int)((month - ptdl_energy.day0 + 43200) / 86400);
+    for(int i = 0; i < nesrc; i++) {
+        const cJSON * it;
+        cJSON_ArrayForEach(it, cJSON_GetObjectItem(res, esrc[i].stat)) {
+            const cJSON * st = cJSON_GetObjectItem(it, "start"), * ch = cJSON_GetObjectItem(it, "change");
+            if(!cJSON_IsNumber(ch)) continue;
+            time_t t = cJSON_IsNumber(st) ? (time_t)(st->valuedouble / 1000) : cJSON_IsString(st) ? parse_time(st->valuestring) : 0;
+            int d = (int)((local_midnight(t, 0, false) - ptdl_energy.day0 + 43200) / 86400);
+            if(t && d >= 0 && d <= today) ptdl_energy.kwh[esrc[i].kind][d] += ch->valuedouble;
+        }
+    }
+    ptdl_energy.loaded = true;
+    ptdl_ui_energy_changed();
 }
 
 static void subscribe_all(void)
@@ -210,7 +307,10 @@ static void on_message(const char * text, size_t len)
                 tzset();
                 ptdl_log("Home Assistant: time zone %s", tz->valuestring);
             }
+            if(want_energy) send_json(command("energy/get_prefs", &id_prefs));     /* day limits need the time zone */
         }
+        else if(id == id_prefs) apply_energy_prefs(cJSON_GetObjectItem(j, "result"));
+        else if(id == id_stats) apply_energy_stats(cJSON_GetObjectItem(j, "result"));
     }
     else if(!strcmp(type, "event")) {
         const cJSON * ev = cJSON_GetObjectItem(j, "event");
@@ -231,7 +331,10 @@ static void disconnect(const char * why)
 
 void ptdl_ha_init(void)
 {
-    for(int i = 0; i < ptdl_info.nwidgets; i++) entity_add(ptdl_info.widgets[i].entity);
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        if(ptdl_info.widgets[i].type == PTDL_W_ENERGY) want_energy = true;
+        else entity_add(ptdl_info.widgets[i].entity);
+    }
     for(int i = 0; i < ptdl_info.nfooter; i++) entity_add(ptdl_info.footer[i].entity);
     token = getenv("SUPERVISOR_TOKEN");
     if(!token || !token[0]) {
@@ -266,15 +369,28 @@ void ptdl_ha_poll(void)
         last_ping_ms = now;
         send_json(command("ping", NULL));
     }
+    if(state == PTDL_HA_ONLINE && nesrc && now > energy_next_ms) request_energy();
     if(now - last_rx_ms > 75000) disconnect("no answer");
 }
 
-void ptdl_ha_toggle(const char * entity_id)
+/* Entities that are triggered instead of switched on and off */
+bool ptdl_is_push_entity(const char * id)
+{
+    return !strncmp(id, "button.", 7) || !strncmp(id, "input_button.", 13) || !strncmp(id, "scene.", 6) || !strncmp(id, "script.", 7);
+}
+
+void ptdl_ha_activate(const char * entity_id)
 {
     if(state != PTDL_HA_ONLINE) return;
     cJSON * j = command("call_service", NULL);
-    cJSON_AddStringToObject(j, "domain", "homeassistant");
-    cJSON_AddStringToObject(j, "service", "toggle");
+    if(!strncmp(entity_id, "button.", 7) || !strncmp(entity_id, "input_button.", 13)) {
+        cJSON_AddStringToObject(j, "domain", entity_id[0] == 'b' ? "button" : "input_button");
+        cJSON_AddStringToObject(j, "service", "press");
+    }
+    else {
+        cJSON_AddStringToObject(j, "domain", "homeassistant");
+        cJSON_AddStringToObject(j, "service", ptdl_is_push_entity(entity_id) ? "turn_on" : "toggle");
+    }
     cJSON * target = cJSON_AddObjectToObject(j, "target");
     cJSON_AddStringToObject(target, "entity_id", entity_id);
     send_json(j);
@@ -289,10 +405,26 @@ void ptdl_ha_demo(void)
     for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
         const ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
         ptdl_entity_t * e = ptdl_entity_get(w->entity);
+        if(w->type == PTDL_W_ENERGY) {
+            static const double sol[] = {1.2, 2.8, 0.6, 3.4, 2.1, 0.9, 1.7}, grid[] = {0, 4.2, 6.5, 0, 0, 3.1, 2.4}, bat[] = {2.9, 0.4, 0, 1.8, 2.6, 0.7, 0.3};
+            ptdl_energy.loaded = true;
+            ptdl_energy.has[PTDL_E_SOLAR] = ptdl_energy.has[PTDL_E_GRID_IN] = ptdl_energy.has[PTDL_E_BAT_OUT] = ptdl_energy.has[PTDL_E_BAT_IN] = true;
+            ptdl_energy.ndays = 27;
+            ptdl_energy.month_first = 0;
+            ptdl_energy.day0 = now - 26 * 86400;
+            for(int d = 0; d < 27; d++) {
+                ptdl_energy.kwh[PTDL_E_SOLAR][d] = sol[d % 7];
+                ptdl_energy.kwh[PTDL_E_GRID_IN][d] = grid[d % 7];
+                ptdl_energy.kwh[PTDL_E_BAT_OUT][d] = bat[d % 7];
+                ptdl_energy.kwh[PTDL_E_BAT_IN][d] = bat[(d + 3) % 7] * 0.9;
+            }
+            ptdl_ui_energy_changed();
+            continue;
+        }
         if(!e || e->known) continue;
         e->known = true;
         e->attrs = cJSON_CreateObject();
-        if(w->type == PTDL_W_WEATHER) {
+        if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_WEATHER_COMPACT) {
             snprintf(e->state, sizeof e->state, "rainy");
             cJSON_AddNumberToObject(e->attrs, "temperature", 8);
             cJSON_AddNumberToObject(e->attrs, "humidity", 87);

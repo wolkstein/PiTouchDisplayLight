@@ -48,8 +48,8 @@ schema:
     - str
   widgets:
     - tab: str
-      type: list(weather|gauge|bar|value|switch)
-      entity: str
+      type: list(weather|weather_compact|energy|gauge|bar|value|switch)
+      entity: str?
       name: str?
       unit: str?
       min: float?
@@ -57,11 +57,12 @@ schema:
       decimals: int(0,4)?
       zones: str?
       color: str?
-      size: list(half|full)?
+      size: list(full|half|third|quarter)?
   footer:
     - entity: str
       name: str?
       color: str?
+  footer_columns: int(1,6)?
   drm_device: str?
   touch_device: str?
   hardware_test: bool?

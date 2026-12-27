@@ -78,11 +78,10 @@ static int tab_index(const char * name)
 
 static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
 {
-    static const char * types[] = {"weather", "gauge", "bar", "value", "switch"};
+    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy"};
     memset(w, 0, sizeof *w);
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
     copy_str(j, "entity", w->entity, sizeof w->entity);
-    if(!w->entity[0]) { ptdl_log("Options: entry without entity ignored"); return false; }
     copy_str(j, "name", w->name, sizeof w->name);
     copy_str(j, "unit", w->unit, sizeof w->unit);
     char buf[128] = "";
@@ -90,7 +89,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     else {
         copy_str(j, "type", buf, sizeof buf);
         int t = -1;
-        for(int i = 0; i < 5; i++) if(!strcmp(buf, types[i])) t = i;
+        for(int i = 0; i < 7; i++) if(!strcmp(buf, types[i])) t = i;
         if(t < 0) { ptdl_log("Options: unknown widget type \"%s\" for %s", buf, w->entity); return false; }
         w->type = (ptdl_wtype_t)t;
         buf[0] = 0;
@@ -98,8 +97,10 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
         w->tab = tab_index(buf[0] ? buf : (ptdl_info.ntabs ? ptdl_info.tabs[0] : "Panel"));
         buf[0] = 0;
         copy_str(j, "size", buf, sizeof buf);
-        w->full = w->type == PTDL_W_WEATHER || !strcmp(buf, "full");
+        w->div = !strcmp(buf, "full") ? 1 : !strcmp(buf, "third") ? 3 : !strcmp(buf, "quarter") ? 4 : 2;
+        if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_ENERGY || w->type == PTDL_W_WEATHER_COMPACT) w->div = 1;
     }
+    if(!w->entity[0] && w->type != PTDL_W_ENERGY) { ptdl_log("Options: entry without entity ignored"); return false; }
     get_num(j, "min", &w->min);
     get_num(j, "max", &w->max);
     if(w->max <= w->min) w->max = w->min + 1;
@@ -145,6 +146,8 @@ void ptdl_config_load(const char * path)
             if(ptdl_info.nwidgets < PTDL_MAX_WIDGETS && parse_widget(it, &ptdl_info.widgets[ptdl_info.nwidgets], false)) ptdl_info.nwidgets++;
         cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "footer"))
             if(ptdl_info.nfooter < PTDL_MAX_FOOTER && parse_widget(it, &ptdl_info.footer[ptdl_info.nfooter], true)) ptdl_info.nfooter++;
+        double cols;
+        if(get_num(j, "footer_columns", &cols) && cols >= 1 && cols <= 6) ptdl_info.footer_columns = (int)cols;
         cJSON_Delete(j);
     }
     if(!ptdl_info.nwidgets) {      /* nothing configured: show the weather of the default HA forecast entity */

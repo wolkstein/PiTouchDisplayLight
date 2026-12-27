@@ -10,13 +10,13 @@
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
-#define PTDL_MAX_FOOTER   6
+#define PTDL_MAX_FOOTER   24
 #define PTDL_MAX_ZONES    8
 #define PTDL_MAX_ENTITIES 64
 #define PTDL_FC_HOURLY    6
 #define PTDL_FC_DAILY     5
 
-typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH } ptdl_wtype_t;
+typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY } ptdl_wtype_t;
 
 typedef struct { double from; uint32_t color; } ptdl_zone_t;
 
@@ -28,7 +28,7 @@ typedef struct {
     char unit[16];
     double min, max;
     int decimals;               /* -1 = automatic */
-    bool full;                  /* full width instead of half */
+    int div;                    /* width: 1 = full, 2 = half, 3 = third, 4 = quarter */
     uint32_t color;
     ptdl_zone_t zones[PTDL_MAX_ZONES];
     int nzones;
@@ -50,6 +50,7 @@ typedef struct {
     int nwidgets;
     ptdl_widget_t footer[PTDL_MAX_FOOTER];
     int nfooter;
+    int footer_columns;         /* 0 = all in one row */
 } ptdl_info_t;
 
 extern ptdl_info_t ptdl_info;
@@ -73,6 +74,19 @@ typedef struct {
     int ndaily;
 } ptdl_entity_t;
 
+/* Energy per day, taken from the sources of the Home Assistant energy dashboard */
+typedef enum { PTDL_E_SOLAR, PTDL_E_GRID_IN, PTDL_E_GRID_OUT, PTDL_E_BAT_OUT, PTDL_E_BAT_IN, PTDL_E_KINDS } ptdl_ekind_t;
+#define PTDL_E_DAYS 40
+typedef struct {
+    bool loaded;                /* an answer has arrived */
+    bool has[PTDL_E_KINDS];     /* a source of this kind is configured */
+    double kwh[PTDL_E_KINDS][PTDL_E_DAYS];
+    time_t day0;                /* local midnight of kwh[][0] */
+    int ndays;                  /* last entry is today */
+    int month_first;            /* index of the first day of the current month */
+} ptdl_energy_t;
+extern ptdl_energy_t ptdl_energy;
+
 typedef enum { PTDL_HA_OFFLINE, PTDL_HA_CONNECTING, PTDL_HA_ONLINE, PTDL_HA_NO_TOKEN, PTDL_HA_AUTH_FAILED } ptdl_ha_state_t;
 
 void ptdl_log(const char * fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -87,7 +101,8 @@ uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
 void ptdl_ha_init(void);
 void ptdl_ha_poll(void);
 void ptdl_ha_demo(void);
-void ptdl_ha_toggle(const char * entity_id);
+void ptdl_ha_activate(const char * entity_id);
+bool ptdl_is_push_entity(const char * entity_id);
 ptdl_entity_t * ptdl_entity_get(const char * id);
 bool ptdl_entity_attr_num(const ptdl_entity_t * e, const char * key, double * out);
 const char * ptdl_entity_attr_str(const ptdl_entity_t * e, const char * key);
@@ -96,6 +111,7 @@ const char * ptdl_entity_attr_str(const ptdl_entity_t * e, const char * key);
 void ptdl_ui_create(int start_tab);
 void ptdl_ui_entity_changed(const ptdl_entity_t * e);
 void ptdl_ui_ha_state(ptdl_ha_state_t s);
+void ptdl_ui_energy_changed(void);
 void ptdl_test_create(void);
 
 /* ws.c: minimal WebSocket client (plain TCP, text frames) */
