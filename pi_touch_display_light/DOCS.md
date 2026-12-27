@@ -50,6 +50,7 @@ footer:
 | `widgets` | The widgets, in display order within their tab. |
 | `footer` | Up to 24 buttons that stay visible below the tabs. |
 | `footer_columns` | Buttons per footer row, 1 to 6. The footer grows upwards row by row: 12 buttons in 3 columns give a 3x4 grid. |
+| `screen_off_minutes` | Switches the display off after this many minutes without a touch; a touch switches it on again and does nothing else. 0 = always on. |
 | `drm_device` | DRM card, e.g. `/dev/dri/card1`. Empty = first card with a connected display. |
 | `touch_device` | Input device, e.g. `/dev/input/event5`. Empty = first touch device. |
 | `hardware_test` | Shows the test screen (colour bars, touch corners) instead of the panel. |

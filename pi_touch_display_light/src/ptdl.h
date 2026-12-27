@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.2.0"
+#define PTDL_VERSION "0.2.1"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -44,6 +44,7 @@ typedef struct {
     bool snapshot;
     bool hardware_test;
     bool german;
+    int screen_off_minutes;     /* 0 = display stays on */
     char tabs[PTDL_MAX_TABS][32];
     int ntabs;
     ptdl_widget_t widgets[PTDL_MAX_WIDGETS];

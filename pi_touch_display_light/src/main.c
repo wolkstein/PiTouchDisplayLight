@@ -15,6 +15,8 @@
 #ifdef PTDL_WITH_DRM
 #include <linux/input.h>
 #include <sys/ioctl.h>
+#include <xf86drm.h>
+#include <xf86drmMode.h>
 #endif
 
 ptdl_info_t ptdl_info;
@@ -136,6 +138,48 @@ static bool find_touch(char * out, size_t out_len, char * name, size_t name_len)
     return found;
 }
 
+/* Display power. The connector is switched off through its DPMS property, which also turns the
+ * backlight of a DSI panel off; touch keeps running and wakes the display again.
+ * LVGL keeps the DRM file descriptor to itself. Its driver data starts with these two fields
+ * (lv_linux_drm.c of the LVGL version pinned in the Dockerfile). */
+typedef struct { int fd; uint32_t conn_id; } drm_head_t;
+static int power_fd = -1;
+static uint32_t power_conn, power_prop;
+static bool screen_is_off;
+
+static void power_init(lv_display_t * disp)
+{
+    const drm_head_t * h = lv_display_get_driver_data(disp);
+    if(!h || h->fd < 0) return;
+    drmModeObjectProperties * props = drmModeObjectGetProperties(h->fd, h->conn_id, DRM_MODE_OBJECT_CONNECTOR);
+    for(uint32_t i = 0; props && i < props->count_props; i++) {
+        drmModePropertyRes * p = drmModeGetProperty(h->fd, props->props[i]);
+        if(p && !strcmp(p->name, "DPMS")) { power_fd = h->fd; power_conn = h->conn_id; power_prop = p->prop_id; }
+        drmModeFreeProperty(p);
+    }
+    drmModeFreeObjectProperties(props);
+    if(power_fd < 0) ptdl_log("Display: connector has no DPMS property, the display cannot be switched off");
+}
+
+static bool screen_power(lv_display_t * disp, bool on)
+{
+    if(power_fd < 0) return false;
+    if(drmModeConnectorSetProperty(power_fd, power_conn, power_prop, on ? DRM_MODE_DPMS_ON : DRM_MODE_DPMS_OFF) != 0) {
+        ptdl_log("Display: switching %s failed (%s)", on ? "on" : "off", strerror(errno));
+        return false;
+    }
+    screen_is_off = !on;
+    lv_timer_t * refr = lv_display_get_refr_timer(disp);
+    if(on) {
+        if(refr) lv_timer_resume(refr);
+        lv_obj_invalidate(lv_screen_active());
+        for(lv_indev_t * in = lv_indev_get_next(NULL); in; in = lv_indev_get_next(in)) lv_indev_wait_release(in);   /* the waking touch must not press a button */
+    }
+    else if(refr) lv_timer_pause(refr);
+    ptdl_log("Display: %s", on ? "on" : "off");
+    return true;
+}
+
 static int run_drm(void)
 {
     ptdl_log("Devices in the container:");
@@ -177,9 +221,14 @@ static int run_drm(void)
 
     if(ptdl_info.hardware_test) ptdl_test_create();
     else { ptdl_ha_init(); ptdl_ui_create(0); }
-    uint32_t next_beat = 60000;
+    uint32_t next_beat = 60000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
     unsigned long loops = 0;
+    if(off_after && !ptdl_info.hardware_test) power_init(disp);
     while(!stop_flag) {
+        if(off_after && power_fd >= 0) {
+            bool idle = lv_display_get_inactive_time(disp) >= off_after;
+            if(idle != screen_is_off && !screen_power(disp, !idle)) power_fd = -1;     /* give up after a failure */
+        }
         if(!ptdl_info.hardware_test) ptdl_ha_poll();
         uint32_t t = lv_timer_handler();
         if(t == LV_NO_TIMER_READY || t > 100) t = LV_DEF_REFR_PERIOD;
@@ -191,6 +240,7 @@ static int run_drm(void)
             next_beat += now < 600000 ? 60000 : 600000;
         }
     }
+    if(screen_is_off) screen_power(disp, true);
     ptdl_log("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
     return 0;
 }

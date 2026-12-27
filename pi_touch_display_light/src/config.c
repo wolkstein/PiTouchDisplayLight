@@ -146,7 +146,8 @@ void ptdl_config_load(const char * path)
             if(ptdl_info.nwidgets < PTDL_MAX_WIDGETS && parse_widget(it, &ptdl_info.widgets[ptdl_info.nwidgets], false)) ptdl_info.nwidgets++;
         cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "footer"))
             if(ptdl_info.nfooter < PTDL_MAX_FOOTER && parse_widget(it, &ptdl_info.footer[ptdl_info.nfooter], true)) ptdl_info.nfooter++;
-        double cols;
+        double cols, off;
+        if(get_num(j, "screen_off_minutes", &off) && off >= 0 && off <= 720) ptdl_info.screen_off_minutes = (int)off;
         if(get_num(j, "footer_columns", &cols) && cols >= 1 && cols <= 6) ptdl_info.footer_columns = (int)cols;
         cJSON_Delete(j);
     }

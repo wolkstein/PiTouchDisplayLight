@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.2.0"
+version: "0.2.1"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
@@ -39,6 +39,7 @@ options:
       type: weather
       entity: weather.forecast_home
   footer: []
+  screen_off_minutes: 0
   drm_device: ""
   touch_device: ""
   hardware_test: false
@@ -63,6 +64,7 @@ schema:
       name: str?
       color: str?
   footer_columns: int(1,6)?
+  screen_off_minutes: int(0,720)?
   drm_device: str?
   touch_device: str?
   hardware_test: bool?
