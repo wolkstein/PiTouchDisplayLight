@@ -169,13 +169,13 @@ static bool screen_power(lv_display_t * disp, bool on)
         return false;
     }
     screen_is_off = !on;
-    lv_timer_t * refr = lv_display_get_refr_timer(disp);
+    /* While the display is off nothing may be drawn: a page flip on a disabled output fails.
+     * Pausing the refresh timer is not enough, every invalidation resumes it. */
+    lv_display_enable_invalidation(disp, on);
     if(on) {
-        if(refr) lv_timer_resume(refr);
         lv_obj_invalidate(lv_screen_active());
         for(lv_indev_t * in = lv_indev_get_next(NULL); in; in = lv_indev_get_next(in)) lv_indev_wait_release(in);   /* the waking touch must not press a button */
     }
-    else if(refr) lv_timer_pause(refr);
     ptdl_log("Display: %s", on ? "on" : "off");
     return true;
 }
