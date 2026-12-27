@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.4.1"
+#define PTDL_VERSION "0.5.0"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -16,7 +16,7 @@
 #define PTDL_FC_HOURLY    6
 #define PTDL_FC_DAILY     5
 
-typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP } ptdl_wtype_t;
+typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP, PTDL_W_PLACES } ptdl_wtype_t;
 
 typedef struct { double from; uint32_t color; } ptdl_zone_t;
 
@@ -71,6 +71,7 @@ typedef struct {
     ptdl_widget_t footer[PTDL_MAX_FOOTER];
     int nfooter;
     int footer_columns;         /* 0 = all in one row */
+    char places_server[160];    /* places widget: own Overpass server, empty = the built-in ones */
 } ptdl_info_t;
 
 extern ptdl_info_t ptdl_info;
@@ -108,6 +109,37 @@ typedef struct {
 } ptdl_energy_t;
 extern ptdl_energy_t ptdl_energy;
 
+/* Places around the current position (places.c) */
+#define PTDL_PL_CATS 5          /* sights, food, camping, supplies, culture */
+#define PTDL_PL_MAX  60         /* nearest places kept per category */
+typedef struct {
+    char name[72];
+    int8_t kind;                /* see ptdl_place_kind() */
+    bool notable;               /* has a Wikipedia article; listed first among the sights */
+    double lat, lon;
+    float dist_km;              /* from the position of the request */
+    char info[120], addr[96], hours[120], web[96], phone[32], wiki[96];
+} ptdl_place_t;
+typedef enum { PTDL_PL_NONE, PTDL_PL_LOADING, PTDL_PL_OK, PTDL_PL_ERROR } ptdl_pl_state_t;
+typedef struct {
+    ptdl_pl_state_t state;
+    ptdl_place_t * items;
+    int n;
+    bool truncated;             /* there were more than could be shown */
+    double lat, lon;            /* position and radius of the last request */
+    int radius_km;
+    time_t t, t_try;            /* last answer, last request */
+    char err[80];
+} ptdl_places_t;
+void ptdl_places_request(int cat, double lat, double lon, int radius_km);
+const ptdl_places_t * ptdl_places_get(int cat);
+const char * ptdl_places_wiki(const char * tag, ptdl_pl_state_t * state);
+void ptdl_places_poll(void);
+void ptdl_places_demo(void);
+const char * ptdl_place_kind(int kind, bool german);
+double ptdl_geo_km(double lat1, double lon1, double lat2, double lon2);
+int ptdl_geo_dir(double lat1, double lon1, double lat2, double lon2);
+
 typedef enum { PTDL_HA_OFFLINE, PTDL_HA_CONNECTING, PTDL_HA_ONLINE, PTDL_HA_NO_TOKEN, PTDL_HA_AUTH_FAILED } ptdl_ha_state_t;
 
 void ptdl_log(const char * fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -143,6 +175,8 @@ int ptdl_ui_active_tab(void);
 void ptdl_ui_entity_changed(const ptdl_entity_t * e);
 void ptdl_ui_ha_state(ptdl_ha_state_t s);
 void ptdl_ui_energy_changed(void);
+void ptdl_ui_places_changed(int cat);
+void ptdl_ui_places_wiki_changed(void);
 void ptdl_test_create(void);
 
 /* web.c: the layout editor, served through Home Assistant ingress */

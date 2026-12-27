@@ -7,7 +7,8 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
 ## Features
 
-- Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch
+- Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch, resettable trip meter,
+  places around the current position (sights, food, camping, supplies, culture; from OpenStreetMap)
 - Coloured zones for gauges and bars, e.g. red/yellow/green for a battery or a tank
 - A footer grid of buttons that stays visible on every tab
 - A layout editor inside Home Assistant with entity suggestions; changes show up without a restart

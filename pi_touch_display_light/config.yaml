@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.4.1"
+version: "0.5.0"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
@@ -53,7 +53,7 @@ schema:
     - str
   widgets:
     - tab: str
-      type: list(weather|weather_compact|energy|gauge|bar|value|switch|trip)
+      type: list(weather|weather_compact|energy|gauge|bar|value|switch|trip|places)
       entity: str?
       location: str?
       name: str?
@@ -75,3 +75,4 @@ schema:
   drm_device: str?
   touch_device: str?
   hardware_test: bool?
+  places_server: url?

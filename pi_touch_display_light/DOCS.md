@@ -66,6 +66,7 @@ footer:
 | `drm_device` | DRM card, e.g. `/dev/dri/card1`. Empty = first card with a connected display. |
 | `touch_device` | Input device, e.g. `/dev/input/event5`. Empty = first touch device. |
 | `hardware_test` | Shows the test screen (colour bars, touch corners) instead of the panel. |
+| `places_server` | Optional: URL of an Overpass API server for the `places` widget, instead of the built-in public ones. |
 
 ## Widgets
 
@@ -82,6 +83,7 @@ right, top to bottom.
 | `bar` | Horizontal bar. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
 | `trip` | Trip meter: what a total, such as an energy meter in kWh, has gained since it was started. Start, pause and resume like a stopwatch; hold "Zero" to reset. | `name`, `unit`, `decimals`, `price`, `currency`, `color` |
+| `places` | Places around the current position: sights, food, camping (sites, dump stations, water), supplies, culture. Needs internet, see below. | `entity` (position, default `zone.home`), `color` |
 | `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
 - `location` (weather widgets): an entity whose state is shown as the name of the place, for
@@ -96,6 +98,36 @@ right, top to bottom.
 
 Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
 `homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+## Places nearby
+
+The `places` widget lists what is around the current position, nearest first, with distance and
+compass direction. Five categories can be chosen on the panel: sights, food, camping (motorhome
+sites, campsites, dump stations, water points), supplies (supermarket, bakery, fuel, pharmacy,
+gas bottles, laundry) and culture (theatre, cinema, arts centres). The button on the right
+changes the radius. A tap on a place shows its details: address, opening hours, phone, website
+and, where the map names one, the introduction of the Wikipedia article. Among the sights, the
+ones with a Wikipedia article are marked with a star and listed first.
+
+The position is taken from `zone.home`, the location of Home Assistant, or from another entity
+with `latitude` and `longitude` attributes (a device tracker, a person). On the road this is only
+useful if something keeps that location up to date, for example an automation that calls
+`homeassistant.set_location` with the values of a GPS receiver.
+
+**This is the only widget that contacts the internet, and it is off unless you add it.**
+
+- Places come from OpenStreetMap through a public Overpass server (overpass.private.coffee, then
+  ovp.dresel.systems). The position in the request is rounded to about one kilometre; distances
+  are worked out on the device. The app option `places_server` names a different Overpass
+  server.
+- Wikipedia is only asked for the article of a place you open; it never receives a position.
+- Requests are made only while the widget is visible and the display is on: when a category is
+  first shown, when the radius changes, when the position has moved noticeably, and then at most
+  every ten minutes.
+- Opening hours are shown as written in OpenStreetMap. The data is maintained by volunteers and
+  can be incomplete or out of date. There are no ratings and no events.
+
+Map data © OpenStreetMap contributors (ODbL). Wikipedia texts are licensed CC BY-SA.
 
 ## Trip meter
 

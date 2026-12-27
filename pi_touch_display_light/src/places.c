@@ -1,0 +1,514 @@
+/* Places around the current position, from OpenStreetMap (Overpass API), and the introduction of
+ * a Wikipedia article for a place that names one.
+ *
+ * This is the only part of the app that talks to the internet. It does so only for a "places"
+ * widget, and only while that widget is being looked at. The position sent to the map server is
+ * rounded to about one kilometre; exact distances are worked out on the device. Wikipedia only
+ * ever receives the title of an article. */
+#include "ptdl.h"
+#include <cjson/cJSON.h>
+#include <curl/curl.h>
+#include <math.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define USER_AGENT "PiTouchDisplayLight/" PTDL_VERSION " (https://github.com/wolkstein/PiTouchDisplayLight)"
+#define MAX_BODY   (4u << 20)
+#define OUT_LIMIT  400
+
+static const char * default_servers[] = {
+    "https://overpass.private.coffee/api/interpreter",
+    "https://ovp.dresel.systems/api/interpreter",
+};
+
+static const struct { const char * tag, * en, * de; } kinds[] = {
+    {"castle", "Castle", "Burg / Schloss"}, {"monument", "Monument", "Denkmal"}, {"ruins", "Ruins", "Ruine"},
+    {"archaeological_site", "Archaeological site", "Ausgrabungsstätte"}, {"fort", "Fort", "Festung"},
+    {"city_gate", "City gate", "Stadttor"}, {"monastery", "Monastery", "Kloster"},
+    {"attraction", "Attraction", "Sehenswürdigkeit"}, {"museum", "Museum", "Museum"}, {"viewpoint", "Viewpoint", "Aussichtspunkt"},
+    {"gallery", "Gallery", "Galerie"}, {"zoo", "Zoo", "Zoo"}, {"theme_park", "Theme park", "Freizeitpark"}, {"aquarium", "Aquarium", "Aquarium"},
+    {"restaurant", "Restaurant", "Restaurant"}, {"cafe", "Café", "Café"}, {"pub", "Pub", "Kneipe"}, {"biergarten", "Beer garden", "Biergarten"},
+    {"fast_food", "Fast food", "Imbiss"}, {"ice_cream", "Ice cream", "Eisdiele"},
+    {"caravan_site", "Motorhome site", "Stellplatz"}, {"camp_site", "Campsite", "Campingplatz"},
+    {"sanitary_dump_station", "Dump station", "Entsorgungsstation"}, {"water_point", "Water point", "Wasserstelle"},
+    {"supermarket", "Supermarket", "Supermarkt"}, {"bakery", "Bakery", "Bäckerei"}, {"convenience", "Convenience store", "Laden"},
+    {"butcher", "Butcher", "Metzgerei"}, {"farm", "Farm shop", "Hofladen"}, {"gas", "Gas bottles", "Gasflaschen"},
+    {"laundry", "Laundry", "Waschsalon"}, {"fuel", "Fuel station", "Tankstelle"}, {"pharmacy", "Pharmacy", "Apotheke"},
+    {"marketplace", "Market", "Markt"},
+    {"theatre", "Theatre", "Theater"}, {"cinema", "Cinema", "Kino"}, {"arts_centre", "Arts centre", "Kulturzentrum"},
+    {"music_venue", "Music venue", "Konzertort"}, {"planetarium", "Planetarium", "Planetarium"},
+};
+#define NKINDS ((int)(sizeof kinds / sizeof kinds[0]))
+
+/* What each category asks the map for; %s is the "around" filter */
+static const char * queries[PTDL_PL_CATS] = {
+    "nwr(%s)[tourism~\"^(attraction|museum|viewpoint|gallery|zoo|theme_park|aquarium)$\"][name];"
+    "nwr(%s)[historic~\"^(castle|monument|ruins|archaeological_site|fort|city_gate|monastery)$\"][name];",
+    "nwr(%s)[amenity~\"^(restaurant|cafe|pub|biergarten|fast_food|ice_cream)$\"][name];",
+    "nwr(%s)[tourism~\"^(caravan_site|camp_site)$\"];nwr(%s)[amenity~\"^(sanitary_dump_station|water_point)$\"];",
+    "nwr(%s)[shop~\"^(supermarket|bakery|convenience|butcher|farm|gas|laundry)$\"];nwr(%s)[amenity~\"^(fuel|pharmacy|marketplace)$\"];",
+    "nwr(%s)[amenity~\"^(theatre|cinema|arts_centre|music_venue|planetarium)$\"];",
+};
+
+typedef struct { int wiki; int cat; double lat, lon; int radius_km; char tag[96]; } job_t;
+
+static ptdl_places_t cats[PTDL_PL_CATS];
+static struct { ptdl_pl_state_t state; char tag[96]; char * text; } wiki;
+static bool demo, curl_ready;
+
+static struct {
+    pthread_mutex_t mu;
+    bool busy, done;
+    job_t job;
+    bool ok;
+    ptdl_place_t * items;
+    int n;
+    bool truncated;
+    char * text;
+    char err[80];
+    char server[64];
+} wk = {.mu = PTHREAD_MUTEX_INITIALIZER};
+static job_t next_job;
+static bool has_next;
+
+/* ---------- geometry ---------- */
+
+double ptdl_geo_km(double lat1, double lon1, double lat2, double lon2)
+{
+    const double r = M_PI / 180;
+    double a = sin((lat2 - lat1) * r / 2), b = sin((lon2 - lon1) * r / 2);
+    double h = a * a + cos(lat1 * r) * cos(lat2 * r) * b * b;
+    return 2 * 6371.0 * asin(sqrt(h > 1 ? 1 : h));
+}
+
+/* Compass direction from the first point to the second, 0 = north ... 7 = north-west */
+int ptdl_geo_dir(double lat1, double lon1, double lat2, double lon2)
+{
+    const double r = M_PI / 180;
+    double y = sin((lon2 - lon1) * r) * cos(lat2 * r);
+    double x = cos(lat1 * r) * sin(lat2 * r) - sin(lat1 * r) * cos(lat2 * r) * cos((lon2 - lon1) * r);
+    double deg = fmod(atan2(y, x) / r + 360, 360);
+    return (int)((deg + 22.5) / 45) % 8;
+}
+
+const char * ptdl_place_kind(int kind, bool german)
+{
+    if(kind < 0 || kind >= NKINDS) return "";
+    return german ? kinds[kind].de : kinds[kind].en;
+}
+
+/* ---------- small helpers ---------- */
+
+/* Copies and cuts at a character boundary */
+static void put(char * dst, size_t size, const char * src)
+{
+    if(!src) { dst[0] = 0; return; }
+    size_t n = strlen(src);
+    if(n >= size) {
+        n = size - 1;
+        while(n > 0 && ((unsigned char)src[n] & 0xC0) == 0x80) n--;
+    }
+    memcpy(dst, src, n);
+    dst[n] = 0;
+}
+
+static void add(char * dst, size_t size, const char * text)
+{
+    size_t n = strlen(dst);
+    if(!text || !text[0] || n + 6 >= size) return;
+    if(n) { put(dst + n, size - n, " · "); n = strlen(dst); }
+    put(dst + n, size - n, text);
+}
+
+static const char * tag(const cJSON * tags, const char * key)
+{
+    const cJSON * v = cJSON_GetObjectItemCaseSensitive(tags, key);
+    return cJSON_IsString(v) && v->valuestring[0] ? v->valuestring : NULL;
+}
+
+static bool is(const cJSON * tags, const char * key, const char * value)
+{
+    const char * v = tag(tags, key);
+    return v && !strcmp(v, value);
+}
+
+typedef struct { char * p; size_t len; } buf_t;
+
+static size_t on_data(char * p, size_t size, size_t n, void * ud)
+{
+    buf_t * b = ud;
+    size_t len = size * n;
+    if(b->len + len > MAX_BODY) return 0;
+    char * q = realloc(b->p, b->len + len + 1);
+    if(!q) return 0;
+    b->p = q;
+    memcpy(q + b->len, p, len);
+    b->len += len;
+    q[b->len] = 0;
+    return len;
+}
+
+/* Returns the HTTP status, 0 when the request did not get that far */
+static long http(const char * url, const char * post, buf_t * out, char * err, size_t errlen)
+{
+    CURL * c = curl_easy_init();
+    long status = 0;
+    if(!c) { snprintf(err, errlen, "no memory"); return 0; }
+    curl_easy_setopt(c, CURLOPT_URL, url);
+    curl_easy_setopt(c, CURLOPT_USERAGENT, USER_AGENT);
+    curl_easy_setopt(c, CURLOPT_ACCEPT_ENCODING, "");
+    curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(c, CURLOPT_MAXREDIRS, 3L);
+    curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 15L);
+    curl_easy_setopt(c, CURLOPT_TIMEOUT, 45L);
+    curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, on_data);
+    curl_easy_setopt(c, CURLOPT_WRITEDATA, out);
+    if(post) curl_easy_setopt(c, CURLOPT_POSTFIELDS, post);
+    CURLcode rc = curl_easy_perform(c);
+    if(rc == CURLE_OK) curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
+    else snprintf(err, errlen, "%s", curl_easy_strerror(rc));
+    curl_easy_cleanup(c);
+    return status;
+}
+
+/* ---------- the map query ---------- */
+
+static int by_rank(const void * a, const void * b)
+{
+    const ptdl_place_t * x = a, * y = b;
+    if(x->notable != y->notable) return x->notable ? -1 : 1;
+    return x->dist_km < y->dist_km ? -1 : x->dist_km > y->dist_km ? 1 : 0;
+}
+
+static void fill_info(ptdl_place_t * p, const cJSON * tags, int cat, bool de)
+{
+    char buf[96];
+    const char * v;
+    if((v = tag(tags, "cuisine"))) {
+        put(buf, sizeof buf, v);
+        for(char * c = buf; *c; c++) if(*c == ';') *c = ','; else if(*c == '_') *c = ' ';
+        add(p->info, sizeof p->info, buf);
+    }
+    if(cat == 2) {
+        const char * access = tag(tags, "access");
+        if(access && (!strcmp(access, "private") || !strcmp(access, "no") || !strcmp(access, "permit") || !strcmp(access, "members")))
+            add(p->info, sizeof p->info, de ? "nicht öffentlich" : "not public");
+        if(is(tags, "caravans", "no")) add(p->info, sizeof p->info, de ? "keine Wohnmobile" : "no motorhomes");
+        if((v = tag(tags, "sanitary_dump_station")) && strcmp(v, "no")) add(p->info, sizeof p->info, de ? "Entsorgung" : "dump station");
+        if(is(tags, "drinking_water", "yes") || is(tags, "water_point", "yes")) add(p->info, sizeof p->info, de ? "Wasser" : "water");
+        if((v = tag(tags, "power_supply")) && strcmp(v, "no")) add(p->info, sizeof p->info, de ? "Strom" : "power");
+        if(is(tags, "toilets", "yes")) add(p->info, sizeof p->info, "WC");
+        if((v = tag(tags, "shower")) && strcmp(v, "no")) add(p->info, sizeof p->info, de ? "Dusche" : "shower");
+    }
+    if(cat == 0 || cat == 2) {
+        if(is(tags, "fee", "yes")) add(p->info, sizeof p->info, de ? "kostenpflichtig" : "fee");
+        else if(is(tags, "fee", "no")) add(p->info, sizeof p->info, de ? "kostenlos" : "free");
+    }
+    if(is(tags, "fuel:lpg", "yes")) add(p->info, sizeof p->info, "LPG");
+}
+
+static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated)
+{
+    cJSON * root = cJSON_Parse(body);
+    const cJSON * els = cJSON_GetObjectItemCaseSensitive(root, "elements"), * el;
+    if(!cJSON_IsArray(els)) { cJSON_Delete(root); return false; }
+    int total = cJSON_GetArraySize(els), n = 0;
+    ptdl_place_t * items = calloc((size_t)(total ? total : 1), sizeof *items);
+    if(!items) { cJSON_Delete(root); return false; }
+    bool de = ptdl_info.german;
+    cJSON_ArrayForEach(el, els) {
+        const cJSON * tags = cJSON_GetObjectItemCaseSensitive(el, "tags"), * pos = cJSON_GetObjectItemCaseSensitive(el, "center");
+        if(!cJSON_IsObject(pos)) pos = el;
+        const cJSON * lat = cJSON_GetObjectItemCaseSensitive(pos, "lat"), * lon = cJSON_GetObjectItemCaseSensitive(pos, "lon");
+        if(!cJSON_IsObject(tags) || !cJSON_IsNumber(lat) || !cJSON_IsNumber(lon)) continue;
+        ptdl_place_t * p = &items[n];
+        memset(p, 0, sizeof *p);
+        p->lat = lat->valuedouble;
+        p->lon = lon->valuedouble;
+        p->dist_km = (float)ptdl_geo_km(j->lat, j->lon, p->lat, p->lon);
+        if(p->dist_km > j->radius_km) continue;
+        p->kind = -1;
+        static const char * keys[] = {"historic", "tourism", "amenity", "shop"};
+        for(int k = 0; k < 4 && p->kind < 0; k++) {
+            const char * v = tag(tags, keys[k]);
+            for(int i = 0; v && i < NKINDS; i++) if(!strcmp(v, kinds[i].tag)) { p->kind = (int8_t)i; break; }
+        }
+        if(p->kind < 0) continue;
+        const char * name = tag(tags, de ? "name:de" : "name:en");
+        if(!name) name = tag(tags, "name");
+        if(!name) name = tag(tags, "brand");
+        if(!name) name = tag(tags, "operator");
+        put(p->name, sizeof p->name, name);
+        const char * street = tag(tags, "addr:street"), * no = tag(tags, "addr:housenumber"), * city = tag(tags, "addr:city");
+        if(!street) street = tag(tags, "addr:place");
+        char addr[240] = "";
+        if(street || city) snprintf(addr, sizeof addr, "%.100s%s%.12s%s%.100s", street ? street : "", street && no ? " " : "", street && no ? no : "",
+                                    street && city ? ", " : "", city ? city : "");
+        put(p->addr, sizeof p->addr, addr);
+        put(p->hours, sizeof p->hours, tag(tags, "opening_hours"));
+        const char * v = tag(tags, "website");
+        put(p->web, sizeof p->web, v ? v : tag(tags, "contact:website"));
+        v = tag(tags, "phone");
+        put(p->phone, sizeof p->phone, v ? v : tag(tags, "contact:phone"));
+        put(p->wiki, sizeof p->wiki, tag(tags, "wikipedia"));
+        p->notable = j->cat == 0 && p->wiki[0];
+        fill_info(p, tags, j->cat, de);
+        n++;
+    }
+    cJSON_Delete(root);
+    qsort(items, (size_t)n, sizeof *items, by_rank);
+    *truncated = total >= OUT_LIMIT || n > PTDL_PL_MAX;
+    if(n > PTDL_PL_MAX) n = PTDL_PL_MAX;
+    *out = items;
+    *n_out = n;
+    return true;
+}
+
+static void fetch_places(const job_t * j)
+{
+    /* The server learns the position to about a kilometre; the radius is widened to make up for it */
+    char around[64], q[1200], sel[900], err[80] = "";
+    double lat = round(j->lat * 100) / 100, lon = round(j->lon * 100) / 100;
+    snprintf(around, sizeof around, "around:%d,%.2f,%.2f", (j->radius_km + 1) * 1000, lat, lon);
+    snprintf(sel, sizeof sel, queries[j->cat], around, around);
+    snprintf(q, sizeof q, "[out:json][timeout:25];(%s);out tags center %d;", sel, OUT_LIMIT);
+    char * esc = curl_easy_escape(NULL, q, 0);
+    size_t plen = strlen(esc ? esc : "") + 8;
+    char * post = malloc(plen);
+    bool ok = false;
+    ptdl_place_t * items = NULL;
+    int n = 0;
+    bool truncated = false;
+    const char * used = "";
+    if(esc && post) {
+        snprintf(post, plen, "data=%s", esc);
+        const char * custom[1] = {ptdl_info.places_server};
+        const char ** servers = ptdl_info.places_server[0] ? custom : default_servers;
+        int ns = ptdl_info.places_server[0] ? 1 : (int)(sizeof default_servers / sizeof default_servers[0]);
+        for(int i = 0; i < ns && !ok; i++) {
+            buf_t b = {0};
+            long status = http(servers[i], post, &b, err, sizeof err);
+            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated)) { ok = true; used = servers[i]; }
+            else if(status) snprintf(err, sizeof err, status == 200 ? "unexpected answer" : "HTTP %ld", status);
+            free(b.p);
+        }
+    }
+    else snprintf(err, sizeof err, "no memory");
+    curl_free(esc);
+    free(post);
+    pthread_mutex_lock(&wk.mu);
+    wk.ok = ok;
+    wk.items = items;
+    wk.n = n;
+    wk.truncated = truncated;
+    snprintf(wk.err, sizeof wk.err, "%s", err);
+    const char * host = strstr(used, "://");
+    snprintf(wk.server, sizeof wk.server, "%.*s", (int)strcspn(host ? host + 3 : used, "/"), host ? host + 3 : used);
+    wk.done = true;
+    pthread_mutex_unlock(&wk.mu);
+}
+
+/* ---------- Wikipedia ---------- */
+
+static void fetch_wiki(const job_t * j)
+{
+    char lang[16] = "", url[600], err[80] = "";
+    const char * colon = strchr(j->tag, ':');
+    char * text = NULL;
+    size_t ll = colon ? (size_t)(colon - j->tag) : 0;
+    bool valid = ll >= 2 && ll < sizeof lang && colon[1];
+    for(size_t i = 0; valid && i < ll; i++) valid = (j->tag[i] >= 'a' && j->tag[i] <= 'z') || j->tag[i] == '-';
+    if(valid) {
+        memcpy(lang, j->tag, ll);
+        char * title = curl_easy_escape(NULL, colon + 1, 0);
+        snprintf(url, sizeof url, "https://%s.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exchars=900"
+                 "&redirects=1&format=json&formatversion=2&titles=%s", lang, title ? title : "");
+        curl_free(title);
+        buf_t b = {0};
+        long status = http(url, NULL, &b, err, sizeof err);
+        if(status == 200 && b.p) {
+            cJSON * root = cJSON_Parse(b.p);
+            const cJSON * page = cJSON_GetArrayItem(cJSON_GetObjectItem(cJSON_GetObjectItem(root, "query"), "pages"), 0);
+            const cJSON * ex = cJSON_GetObjectItem(page, "extract");
+            if(cJSON_IsString(ex) && ex->valuestring[0]) text = strdup(ex->valuestring);
+            cJSON_Delete(root);
+        }
+        else if(status) snprintf(err, sizeof err, "HTTP %ld", status);
+        free(b.p);
+    }
+    pthread_mutex_lock(&wk.mu);
+    wk.ok = text != NULL;
+    wk.text = text;
+    snprintf(wk.err, sizeof wk.err, "%s", err);
+    wk.done = true;
+    pthread_mutex_unlock(&wk.mu);
+}
+
+/* ---------- worker ---------- */
+
+static void * worker(void * arg)
+{
+    job_t j;
+    pthread_mutex_lock(&wk.mu);
+    j = wk.job;
+    pthread_mutex_unlock(&wk.mu);
+    if(j.wiki) fetch_wiki(&j); else fetch_places(&j);
+    return NULL;
+}
+
+static void start(const job_t * j)
+{
+    if(!curl_ready) { curl_global_init(CURL_GLOBAL_DEFAULT); curl_ready = true; }
+    pthread_mutex_lock(&wk.mu);
+    bool busy = wk.busy;
+    if(!busy) { wk.busy = true; wk.done = false; wk.job = *j; }
+    pthread_mutex_unlock(&wk.mu);
+    if(busy) { next_job = *j; has_next = true; return; }      /* one request at a time; the latest one waits */
+    pthread_t th;
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    if(pthread_create(&th, &at, worker, NULL) != 0) {
+        pthread_mutex_lock(&wk.mu);
+        wk.ok = false; wk.items = NULL; wk.n = 0; wk.text = NULL;
+        snprintf(wk.err, sizeof wk.err, "cannot start a thread");
+        wk.done = true;
+        pthread_mutex_unlock(&wk.mu);
+    }
+    pthread_attr_destroy(&at);
+}
+
+static void demo_fill(int cat, double lat, double lon, int radius_km)
+{
+    static const struct { const char * name; int kind; double dn, de; const char * info, * hours, * wiki; } d[PTDL_PL_CATS][6] = {
+        {{"Schloss Linderhof", 0, 6.1, -8.9, "kostenpflichtig", "Mo-Su 09:00-18:00", "de:Schloss Linderhof"}, {"Partnachklamm", 7, -2.2, 2.1, "kostenpflichtig", "Mo-Su 08:00-18:00", "de:Partnachklamm"},
+         {"Werdenfels Museum", 8, 0.4, -0.3, "", "Tu-Su 10:00-17:00", ""}, {"Aussicht Wank", 9, 2.8, 3.9, "", "", ""}, {"Burgruine Werdenfels", 2, 3.1, -1.2, "kostenlos", "", ""}},
+        {{"Gasthof Fraundorfer", 14, 0.3, 0.2, "bavarian, regional", "We-Mo 11:00-23:00", ""}, {"Café Krönner", 15, 0.2, -0.4, "coffee shop, cake", "Mo-Su 09:00-18:00", ""},
+         {"Pizzeria Renzo", 14, -0.6, 0.5, "italian, pizza", "Tu-Su 17:00-22:30", ""}, {"Biergarten am Kurpark", 17, 0.9, 0.1, "", "", ""}},
+        {{"Alpencamp am Wank", 20, 1.4, 1.9, "Entsorgung · Wasser · Strom · kostenpflichtig", "", ""}, {"Wohnmobilstellplatz Zugspitzblick", 20, -1.8, -4.6, "Wasser · Strom · kostenpflichtig", "", ""},
+         {"", 22, -3.2, 5.4, "kostenpflichtig", "", ""}, {"Camping Erlebnis Zugspitze", 21, -2.4, -5.1, "Entsorgung · Wasser · Strom · WC · Dusche", "", ""}, {"", 23, 7.8, -2.3, "kostenlos", "", ""}},
+        {{"Edeka", 24, 0.5, 0.7, "", "Mo-Sa 07:00-20:00", ""}, {"Bäckerei Krätz", 25, 0.2, -0.2, "", "Mo-Sa 06:00-18:00; Su 07:00-11:00", ""}, {"Aral", 31, 1.1, -0.9, "LPG", "24/7", ""},
+         {"Marien-Apotheke", 32, 0.3, 0.1, "", "Mo-Fr 08:30-18:30", ""}},
+        {{"Kleines Theater", 34, 0.4, 0.3, "", "", ""}, {"Hochland-Kino", 35, 0.6, -0.2, "", "", ""}, {"Kongresshaus", 36, 0.5, 0.5, "", "", ""}},
+    };
+    ptdl_places_t * c = &cats[cat];
+    free(c->items);
+    c->items = calloc(6, sizeof *c->items);
+    c->n = 0;
+    for(int i = 0; i < 6 && c->items && d[cat][i].name; i++) {
+        ptdl_place_t * p = &c->items[c->n];
+        put(p->name, sizeof p->name, d[cat][i].name);
+        p->kind = (int8_t)d[cat][i].kind;
+        p->lat = lat + d[cat][i].dn / 111.2;
+        p->lon = lon + d[cat][i].de / (111.2 * cos(lat * M_PI / 180));
+        p->dist_km = (float)ptdl_geo_km(lat, lon, p->lat, p->lon);
+        if(p->dist_km > radius_km) continue;
+        put(p->info, sizeof p->info, d[cat][i].info);
+        put(p->hours, sizeof p->hours, d[cat][i].hours);
+        put(p->wiki, sizeof p->wiki, d[cat][i].wiki);
+        put(p->addr, sizeof p->addr, i == 0 ? "Linderhof 12, Ettal" : "");
+        put(p->web, sizeof p->web, i == 0 ? "https://www.schlosslinderhof.de" : "");
+        p->notable = cat == 0 && p->wiki[0];
+        c->n++;
+    }
+    if(c->items) qsort(c->items, (size_t)c->n, sizeof *c->items, by_rank);
+    c->state = PTDL_PL_OK;
+    c->truncated = false;
+    c->t = time(NULL);
+}
+
+/* ---------- interface ---------- */
+
+void ptdl_places_demo(void) { demo = true; }
+
+const ptdl_places_t * ptdl_places_get(int cat)
+{
+    return &cats[cat < 0 || cat >= PTDL_PL_CATS ? 0 : cat];
+}
+
+void ptdl_places_request(int cat, double lat, double lon, int radius_km)
+{
+    if(cat < 0 || cat >= PTDL_PL_CATS) return;
+    ptdl_places_t * c = &cats[cat];
+    c->lat = lat; c->lon = lon; c->radius_km = radius_km;
+    c->t_try = time(NULL);
+    if(demo) { demo_fill(cat, lat, lon, radius_km); ptdl_ui_places_changed(cat); return; }
+    c->state = PTDL_PL_LOADING;
+    job_t j = {.wiki = 0, .cat = cat, .lat = lat, .lon = lon, .radius_km = radius_km};
+    start(&j);
+}
+
+/* The introduction of the article a place names ("de:Title"); NULL while there is none (yet) */
+const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
+{
+    if(strcmp(wiki.tag, tag_)) {
+        put(wiki.tag, sizeof wiki.tag, tag_);
+        free(wiki.text);
+        wiki.text = NULL;
+        if(demo) {
+            wiki.text = strdup("Schloss Linderhof ist ein Schloss des bayerischen Königs Ludwig II. im Graswangtal bei Ettal. Es wurde von 1870 bis 1886 "
+                               "errichtet und ist das kleinste seiner drei Schlösser und das einzige, das noch zu seinen Lebzeiten vollendet wurde.");
+            wiki.state = PTDL_PL_OK;
+        }
+        else {
+            wiki.state = PTDL_PL_LOADING;
+            job_t j = {.wiki = 1};
+            put(j.tag, sizeof j.tag, tag_);
+            start(&j);
+        }
+    }
+    *state = wiki.state;
+    return wiki.text;
+}
+
+void ptdl_places_poll(void)
+{
+    if(!curl_ready) return;
+    pthread_mutex_lock(&wk.mu);
+    bool done = wk.busy && wk.done;
+    job_t j = wk.job;
+    bool ok = wk.ok, truncated = wk.truncated;
+    ptdl_place_t * items = wk.items;
+    int n = wk.n;
+    char * text = wk.text;
+    char err[80], server[64];
+    snprintf(err, sizeof err, "%s", wk.err);
+    snprintf(server, sizeof server, "%s", wk.server);
+    if(done) { wk.busy = wk.done = false; wk.items = NULL; wk.text = NULL; }
+    pthread_mutex_unlock(&wk.mu);
+    if(!done) return;
+    if(j.wiki) {
+        if(!strcmp(j.tag, wiki.tag)) {
+            free(wiki.text);
+            wiki.text = text;
+            wiki.state = ok ? PTDL_PL_OK : PTDL_PL_ERROR;
+            ptdl_ui_places_wiki_changed();
+        }
+        else free(text);
+        if(!ok && err[0]) ptdl_log("Places: Wikipedia did not answer (%s)", err);
+    }
+    else {
+        ptdl_places_t * c = &cats[j.cat];
+        bool current = c->lat == j.lat && c->lon == j.lon && c->radius_km == j.radius_km;     /* not overtaken by a newer request */
+        if(!current) free(items);
+        else if(ok) {
+            free(c->items);
+            c->items = items;
+            c->n = n;
+            c->truncated = truncated;
+            c->state = PTDL_PL_OK;
+            c->t = time(NULL);
+            ptdl_log("Places: %d result(s) in category %d within %d km, from %s", n, j.cat, j.radius_km, server);
+        }
+        else {
+            c->state = PTDL_PL_ERROR;
+            snprintf(c->err, sizeof c->err, "%s", err);
+            ptdl_log("Places: the map server did not answer (%s)", err);
+        }
+        if(current) ptdl_ui_places_changed(j.cat);
+    }
+    if(has_next) { has_next = false; start(&next_job); }
+}

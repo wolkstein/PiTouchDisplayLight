@@ -3,6 +3,7 @@
 #include "lvgl.h"
 #include <fcntl.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +32,7 @@ typedef struct {
     lv_point_precise_t pts[2];
     int d;                      /* gauge diameter */
     lv_obj_t * t_state, * t_since, * t_go, * t_go_lbl, * t_cost, * t_price, * t_minus;     /* trip meter */
+    lv_obj_t * p_chip[PTDL_PL_CATS], * p_status, * p_radius, * p_list, * p_detail, * p_wiki, * p_wiki_by;      /* places */
     lv_timer_t * pending;       /* switch: tapped, waiting for Home Assistant to report the new state */
     /* energy */
     lv_obj_t * e_val[5][3], * e_seg[7][3], * e_day[7], * e_sum[7], * e_msg;
@@ -884,6 +886,285 @@ static void energy_update(wui_t * u)
     }
 }
 
+/* ---------- places ---------- */
+
+static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15}, page_h;
+static ptdl_place_t pl_item;            /* the place whose details are open */
+
+static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
+{
+    const char * t = getenv("PTDL_TEST_POSITION");          /* development: "lat,lon" */
+    if(t && sscanf(t, "%lf,%lf", lat, lon) == 2) return true;
+    const ptdl_entity_t * e = ptdl_entity_get(w->entity);
+    return e && e->known && ptdl_entity_attr_num(e, "latitude", lat) && ptdl_entity_attr_num(e, "longitude", lon);
+}
+
+static void fmt_dist(char * out, size_t len, double km)
+{
+    if(km < 1) snprintf(out, len, "%d m", (int)(km * 100 + 0.5) * 10);
+    else {
+        snprintf(out, len, "%.*f km", km < 20 ? 1 : 0, km);
+        if(ptdl_info.german) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
+    }
+}
+
+static const char * dir_name(int d)
+{
+    static const char * en[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}, * de[] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
+    return (ptdl_info.german ? de : en)[d & 7];
+}
+
+static void places_status(ptdl_widget_t * w, wui_t * u)
+{
+    const ptdl_places_t * p = ptdl_places_get(pl_cat);
+    bool de = ptdl_info.german;
+    double lat, lon;
+    char buf[160];
+    uint32_t col = COL_DIM;
+    if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, de ? "Kein Standort: %s liefert keine Koordinaten" : "No position: %s has no coordinates", w->entity); col = 0xf08c2e; }
+    else if(p->state == PTDL_PL_LOADING) snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ...");
+    else if(p->state == PTDL_PL_ERROR) { snprintf(buf, sizeof buf, "%s", de ? "Kartendienst nicht erreichbar" : "Map service not reachable"); col = 0xf08c2e; }
+    else if(p->state == PTDL_PL_OK) {
+        struct tm tm;
+        localtime_r(&p->t, &tm);
+        if(!p->n) snprintf(buf, sizeof buf, "%s", de ? "Nichts gefunden" : "Nothing found");
+        else if(p->truncated) snprintf(buf, sizeof buf, de ? "Die nächsten %d · %02d:%02d" : "Nearest %d · %02d:%02d", p->n, tm.tm_hour, tm.tm_min);
+        else snprintf(buf, sizeof buf, de ? "%d Orte · %02d:%02d" : "%d places · %02d:%02d", p->n, tm.tm_hour, tm.tm_min);
+    }
+    else buf[0] = 0;
+    lv_label_set_text(u->p_status, buf);
+    lv_obj_set_style_text_color(u->p_status, lv_color_hex(col), 0);
+}
+
+static void places_row_clicked(lv_event_t * ev);
+
+static void places_render(ptdl_widget_t * w, wui_t * u)
+{
+    const ptdl_places_t * p = ptdl_places_get(pl_cat);
+    int inner = u->track_w;
+    double lat = 0, lon = 0;
+    bool pos = places_pos(w, &lat, &lon);
+    for(int i = 0; i < PTDL_PL_CATS; i++) {
+        lv_obj_set_style_bg_color(u->p_chip[i], lv_color_hex(i == pl_cat ? w->color : COL_TRACK), 0);
+        lv_obj_set_style_text_color(lv_obj_get_child(u->p_chip[i], 0), lv_color_hex(i == pl_cat ? COL_DARK : COL_TEXT), 0);
+    }
+    lv_label_set_text_fmt(u->p_radius, "%d km", pl_radius[pl_cat]);
+    places_status(w, u);
+    lv_obj_clean(u->p_list);
+    lv_obj_scroll_to_y(u->p_list, 0, LV_ANIM_OFF);
+    for(int i = 0; i < p->n; i++) {
+        const ptdl_place_t * it = &p->items[i];
+        char buf[220], dist[24];
+        lv_obj_t * row = box(u->p_list, inner, 82, COL_CARD, 0);
+        lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_bg_color(row, lv_color_hex(COL_TRACK), LV_STATE_PRESSED);
+        lv_obj_set_style_border_side(row, LV_BORDER_SIDE_BOTTOM, 0);
+        lv_obj_set_style_border_width(row, 1, 0);
+        lv_obj_set_style_border_color(row, lv_color_hex(COL_TRACK), 0);
+        lv_obj_set_style_border_opa(row, LV_OPA_COVER, 0);
+        lv_obj_set_user_data(row, (void *)(intptr_t)i);
+        lv_obj_add_event_cb(row, places_row_clicked, LV_EVENT_CLICKED, w);
+        const char * kind = ptdl_place_kind(it->kind, ptdl_info.german);
+        snprintf(buf, sizeof buf, "%s%s", it->notable ? "\xE2\x98\x85 " : "", it->name[0] ? it->name : kind);
+        lv_obj_t * n = label(row, f_m, COL_TEXT, buf);
+        lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_size(n, inner - 130, 32);
+        lv_obj_set_pos(n, 0, 6);
+        snprintf(buf, sizeof buf, "%s%s%s", it->name[0] ? kind : "", it->name[0] && it->info[0] ? " · " : "", it->info);
+        lv_obj_t * s = label(row, f_s, COL_DIM, buf);
+        lv_label_set_long_mode(s, LV_LABEL_LONG_MODE_DOTS);
+        lv_obj_set_size(s, inner - 130, 26);
+        lv_obj_set_pos(s, 0, 44);
+        fmt_dist(dist, sizeof dist, pos ? ptdl_geo_km(lat, lon, it->lat, it->lon) : it->dist_km);
+        lv_obj_t * d = label(row, f_m, COL_TEXT, dist);
+        lv_obj_align(d, LV_ALIGN_TOP_RIGHT, 0, 6);
+        lv_obj_t * c = label(row, f_s, COL_DIM, pos ? dir_name(ptdl_geo_dir(lat, lon, it->lat, it->lon)) : "");
+        lv_obj_align(c, LV_ALIGN_TOP_RIGHT, 0, 44);
+    }
+}
+
+/* Asks for the places of the chosen category when what is there no longer fits. Without a tap
+ * this only happens while the widget can be seen, and at most every ten minutes. */
+static void places_check(ptdl_widget_t * w, wui_t * u, bool user)
+{
+    const ptdl_places_t * p = ptdl_places_get(pl_cat);
+    double lat, lon;
+    time_t now = time(NULL);
+    int radius = pl_radius[pl_cat];
+    if(p->state == PTDL_PL_LOADING || !places_pos(w, &lat, &lon)) return;
+    double moved = p->state == PTDL_PL_NONE ? 0 : ptdl_geo_km(p->lat, p->lon, lat, lon), far = radius * 0.15 < 1 ? 1 : radius * 0.15;
+    bool stale = p->state != PTDL_PL_OK || p->radius_km != radius || moved > far || now - p->t > 86400;
+    if(!stale) return;
+    if(user) { if(p->state == PTDL_PL_ERROR && p->radius_km == radius && now - p->t_try < 5) return; }
+    else {
+        if(ptdl_screen_off || w->tab != ptdl_ui_active_tab()) return;
+        if(p->state != PTDL_PL_NONE && now - p->t_try < 600) return;
+    }
+    ptdl_places_request(pl_cat, lat, lon, radius);
+    if(ptdl_places_get(pl_cat)->state == PTDL_PL_LOADING) places_status(w, u);
+}
+
+static void places_chip(lv_event_t * ev)
+{
+    ptdl_widget_t * w = lv_event_get_user_data(ev);
+    if(ptdl_screen_off) return;
+    pl_cat = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(ev));
+    places_render(w, w->ui);
+    places_check(w, w->ui, true);
+}
+
+static void places_radius(lv_event_t * ev)
+{
+    static const int steps[] = {2, 5, 10, 25, 50};
+    ptdl_widget_t * w = lv_event_get_user_data(ev);
+    if(ptdl_screen_off) return;
+    int next = steps[0];
+    for(int i = 0; i < 5; i++) if(steps[i] > pl_radius[pl_cat]) { next = steps[i]; break; }
+    pl_radius[pl_cat] = next;
+    places_render(w, w->ui);
+    places_check(w, w->ui, true);
+}
+
+static void places_wiki_text(wui_t * u)
+{
+    if(!u->p_detail || !u->p_wiki) return;
+    ptdl_pl_state_t st;
+    const char * txt = ptdl_places_wiki(pl_item.wiki, &st);
+    bool de = ptdl_info.german;
+    lv_label_set_text(u->p_wiki, st == PTDL_PL_LOADING ? (de ? "Lade Wikipedia ..." : "Loading Wikipedia ...") : txt ? txt : (de ? "Kein Wikipedia-Text verfügbar." : "No Wikipedia text available."));
+    lv_label_set_text(u->p_wiki_by, txt ? (de ? "Text: Wikipedia, Lizenz CC BY-SA" : "Text: Wikipedia, licence CC BY-SA") : "");
+}
+
+static void places_close(lv_event_t * ev)
+{
+    ptdl_widget_t * w = lv_event_get_user_data(ev);
+    wui_t * u = w->ui;
+    if(ptdl_screen_off || !u->p_detail) return;
+    lv_obj_delete_async(u->p_detail);
+    u->p_detail = u->p_wiki = u->p_wiki_by = NULL;
+}
+
+static void detail_line(lv_obj_t * parent, int width, const lv_font_t * font, uint32_t color, const char * prefix, const char * text)
+{
+    if(!text[0]) return;
+    lv_obj_t * l = label(parent, font, color, "");
+    lv_obj_set_width(l, width);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+    lv_label_set_text_fmt(l, "%s%s", prefix, text);
+}
+
+static void places_open(ptdl_widget_t * w, wui_t * u)
+{
+    int inner = u->track_w;
+    bool de = ptdl_info.german;
+    char buf[160], dist[24];
+    double lat, lon;
+    if(u->p_detail) lv_obj_delete(u->p_detail);
+    lv_obj_t * d = u->p_detail = box(u->card, inner, lv_obj_get_content_height(u->card), COL_CARD, 0);
+    lv_obj_set_pos(d, 0, 0);
+    lv_obj_add_flag(d, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(d, LV_DIR_VER);
+    lv_obj_set_flex_flow(d, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(d, 12, 0);
+    lv_obj_t * back = box(d, inner, 60, COL_TRACK, 12);
+    lv_obj_add_flag(back, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(back, LV_OPA_70, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(back, places_close, LV_EVENT_CLICKED, w);
+    lv_obj_center(label(back, f_s, COL_TEXT, de ? "\xE2\x80\xB9  Zurück zur Liste" : "\xE2\x80\xB9  Back to the list"));
+    const char * kind = ptdl_place_kind(pl_item.kind, de);
+    detail_line(d, inner, f_l, COL_TEXT, "", pl_item.name[0] ? pl_item.name : kind);
+    bool pos = places_pos(w, &lat, &lon);
+    fmt_dist(dist, sizeof dist, pos ? ptdl_geo_km(lat, lon, pl_item.lat, pl_item.lon) : pl_item.dist_km);
+    snprintf(buf, sizeof buf, "%s · %s%s%s", kind, dist, pos ? " " : "", pos ? dir_name(ptdl_geo_dir(lat, lon, pl_item.lat, pl_item.lon)) : "");
+    detail_line(d, inner, f_m, w->color, "", buf);
+    detail_line(d, inner, f_s, COL_TEXT, "", pl_item.info);
+    detail_line(d, inner, f_s, COL_TEXT, de ? "Adresse: " : "Address: ", pl_item.addr);
+    detail_line(d, inner, f_s, COL_TEXT, de ? "Geöffnet: " : "Open: ", pl_item.hours);
+    detail_line(d, inner, f_s, COL_TEXT, de ? "Telefon: " : "Phone: ", pl_item.phone);
+    detail_line(d, inner, f_s, COL_TEXT, "Web: ", pl_item.web);
+    snprintf(buf, sizeof buf, "%.5f, %.5f", pl_item.lat, pl_item.lon);
+    detail_line(d, inner, f_s, COL_DIM, de ? "Koordinaten: " : "Coordinates: ", buf);
+    if(pl_item.wiki[0]) {
+        lv_obj_t * line = box(d, inner, 2, COL_TRACK, 0);
+        (void)line;
+        u->p_wiki = label(d, f_s, COL_TEXT, "");
+        lv_obj_set_width(u->p_wiki, inner);
+        lv_label_set_long_mode(u->p_wiki, LV_LABEL_LONG_MODE_WRAP);
+        lv_obj_set_style_text_line_space(u->p_wiki, 6, 0);
+        u->p_wiki_by = label(d, f_s, COL_DIM, "");
+        places_wiki_text(u);
+    }
+}
+
+static void places_row_clicked(lv_event_t * ev)
+{
+    ptdl_widget_t * w = lv_event_get_user_data(ev);
+    const ptdl_places_t * p = ptdl_places_get(pl_cat);
+    int i = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(ev));
+    if(ptdl_screen_off || i < 0 || i >= p->n) return;
+    pl_item = p->items[i];
+    places_open(w, w->ui);
+}
+
+static void places_build(ptdl_widget_t * w, wui_t * u, int width)
+{
+    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur"};
+    int inner = width - 40, alone = 1, cw = (inner - 4 * 8) / PTDL_PL_CATS;
+    for(int i = 0; i < ptdl_info.nwidgets; i++) if(&ptdl_info.widgets[i] != w && ptdl_info.widgets[i].tab == w->tab) alone = 0;
+    int h = alone || page_h < 700 ? page_h : 700;
+    const char * tc = getenv("PTDL_TEST_CATEGORY");       /* development */
+    if(tc) pl_cat = atoi(tc) % PTDL_PL_CATS;
+    u->track_w = inner;
+    lv_obj_set_height(u->card, h);
+    for(int i = 0; i < PTDL_PL_CATS; i++) {
+        lv_obj_t * c = u->p_chip[i] = box(u->card, cw, 56, COL_TRACK, 12);
+        lv_obj_set_pos(c, i * (cw + 8), 0);
+        lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_bg_opa(c, LV_OPA_70, LV_STATE_PRESSED);
+        lv_obj_set_user_data(c, (void *)(intptr_t)i);
+        lv_obj_add_event_cb(c, places_chip, LV_EVENT_CLICKED, w);
+        lv_obj_center(label(c, f_s, COL_TEXT, (ptdl_info.german ? de : en)[i]));
+    }
+    u->p_status = label(u->card, f_s, COL_DIM, "");
+    lv_label_set_long_mode(u->p_status, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_size(u->p_status, inner - 150, 26);
+    lv_obj_set_pos(u->p_status, 0, 82);
+    lv_obj_t * r = box(u->card, 136, 52, COL_TRACK, 12);
+    lv_obj_set_pos(r, inner - 136, 68);
+    lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(r, LV_OPA_70, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(r, places_radius, LV_EVENT_CLICKED, w);
+    u->p_radius = label(r, f_s, COL_TEXT, "");
+    lv_obj_center(u->p_radius);
+    int list_h = h - 40 - 132 - 34;
+    u->p_list = box(u->card, inner, list_h, COL_CARD, 0);
+    lv_obj_set_pos(u->p_list, 0, 132);
+    lv_obj_add_flag(u->p_list, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(u->p_list, LV_DIR_VER);
+    lv_obj_set_flex_flow(u->p_list, LV_FLEX_FLOW_COLUMN);
+    lv_obj_t * by = label(u->card, f_s, COL_DIM, ptdl_info.german ? "Daten © OpenStreetMap-Mitwirkende" : "Data © OpenStreetMap contributors");
+    lv_obj_set_pos(by, 0, 132 + list_h + 8);
+    places_render(w, u);
+}
+
+void ptdl_ui_places_changed(int cat)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(w->type != PTDL_W_PLACES || !w->ui || cat != pl_cat) continue;
+        places_render(w, w->ui);
+        if(getenv("PTDL_DEMO_DETAIL") && ptdl_places_get(cat)->n) {       /* development: show the details of the first place */
+            pl_item = ptdl_places_get(cat)->items[0];
+            places_open(w, w->ui);
+        }
+    }
+}
+
+void ptdl_ui_places_wiki_changed(void)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) if(ptdl_info.widgets[i].type == PTDL_W_PLACES && ptdl_info.widgets[i].ui) places_wiki_text(ptdl_info.widgets[i].ui);
+}
+
 /* ---------- common ---------- */
 
 static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e)
@@ -895,6 +1176,7 @@ static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e)
         case PTDL_W_SWITCH: switch_update(w, u, e); break;
         case PTDL_W_ENERGY: energy_update(u); break;
         case PTDL_W_TRIP: trip_update(w, u, e); break;
+        case PTDL_W_PLACES: places_status(w, u); places_check(w, u, false); break;
         default: number_update(w, u, e); break;
     }
 }
@@ -916,6 +1198,7 @@ static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width)
         case PTDL_W_WEATHER_COMPACT: weather_compact_build(w, u, width); break;
         case PTDL_W_ENERGY: energy_build(u, width); break;
         case PTDL_W_TRIP: trip_build(w, u, width); break;
+        case PTDL_W_PLACES: places_build(w, u, width); break;
         case PTDL_W_GAUGE: gauge_build(w, u, width); break;
         case PTDL_W_BAR: bar_build(w, u, width); break;
         case PTDL_W_VALUE: value_build(w, u); break;
@@ -959,6 +1242,7 @@ static void clock_timer(lv_timer_t * t)
         wui_t * u = ptdl_info.widgets[i].ui;
         if(u && ptdl_info.widgets[i].type == PTDL_W_TRIP && tm.tm_sec == 0)       /* running time, once a minute */
             trip_update(&ptdl_info.widgets[i], u, ptdl_entity_get(ptdl_info.widgets[i].entity));
+        if(u && ptdl_info.widgets[i].type == PTDL_W_PLACES) places_check(&ptdl_info.widgets[i], u, false);
         if(!u || !u->clock) continue;
         lv_label_set_text_fmt(u->clock, "%02d:%02d", tm.tm_hour, tm.tm_min);
         set_date(u, &tm);
@@ -986,6 +1270,7 @@ void ptdl_ui_create(int start_tab)
     int fcols = ptdl_info.footer_columns ? ptdl_info.footer_columns : ptdl_info.nfooter > 6 ? 4 : ptdl_info.nfooter;
     int frows = ptdl_info.nfooter ? (ptdl_info.nfooter + fcols - 1) / fcols : 0;
     int footer_h = frows ? frows * (FOOTER_ROW + GAP) + GAP : 0;
+    page_h = H - TOP_H - footer_h - (ptdl_info.ntabs > 1 ? TAB_H : 0) - 2 * GAP;
     lv_obj_t * tv = tabview = lv_tabview_create(scr);
     lv_obj_set_pos(tv, 0, TOP_H);
     lv_obj_set_size(tv, W, H - TOP_H - footer_h);

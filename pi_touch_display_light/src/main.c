@@ -253,6 +253,7 @@ static int run_drm(void)
         if(!ptdl_info.hardware_test) {
             ptdl_ha_poll();
             ptdl_web_poll();
+            ptdl_places_poll();
             if(ptdl_reload_requested) {
                 reload_panel();
                 off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
@@ -299,6 +300,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
         for(uint32_t end = ptdl_uptime_ms() + (uint32_t)run_s * 1000; ptdl_uptime_ms() < end && !stop_flag;) {   /* development: serve the editor */
             if(!demo) ptdl_ha_poll();
             ptdl_web_poll();
+            ptdl_places_poll();
             if(ptdl_reload_requested) { reload_panel(); if(demo) ptdl_ha_demo(); }
             lv_timer_handler();
             usleep(20000);

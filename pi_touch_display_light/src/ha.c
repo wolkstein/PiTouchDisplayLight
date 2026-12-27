@@ -546,6 +546,12 @@ void ptdl_ha_demo(void)
             e->nhourly = PTDL_FC_HOURLY;
             e->ndaily = PTDL_FC_DAILY;
         }
+        else if(w->type == PTDL_W_PLACES) {
+            snprintf(e->state, sizeof e->state, "zoning");
+            cJSON_AddNumberToObject(e->attrs, "latitude", 47.4921);
+            cJSON_AddNumberToObject(e->attrs, "longitude", 11.0958);
+            ptdl_places_demo();
+        }
         else if(w->type == PTDL_W_SWITCH) {
             if(n % 4 == 3) snprintf(e->state, sizeof e->state, "unavailable");
             else snprintf(e->state, sizeof e->state, "%s", n % 2 ? "off" : "on");

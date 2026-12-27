@@ -78,7 +78,7 @@ static int tab_index(const char * name)
 
 static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
 {
-    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip"};
+    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip", "places"};
     memset(w, 0, sizeof *w);
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
     copy_str(j, "entity", w->entity, sizeof w->entity);
@@ -90,7 +90,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     else {
         copy_str(j, "type", buf, sizeof buf);
         int t = -1;
-        for(int i = 0; i < 8; i++) if(!strcmp(buf, types[i])) t = i;
+        for(int i = 0; i < 9; i++) if(!strcmp(buf, types[i])) t = i;
         if(t < 0) { ptdl_log("Options: unknown widget type \"%s\" for %s", buf, w->entity); return false; }
         w->type = (ptdl_wtype_t)t;
         buf[0] = 0;
@@ -100,6 +100,10 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
         copy_str(j, "size", buf, sizeof buf);
         w->div = !strcmp(buf, "full") ? 1 : !strcmp(buf, "third") ? 3 : !strcmp(buf, "quarter") ? 4 : 2;
         if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_ENERGY || w->type == PTDL_W_WEATHER_COMPACT) w->div = 1;
+    }
+    if(w->type == PTDL_W_PLACES) {              /* position: the home zone unless another entity is named */
+        w->div = 1;
+        if(!w->entity[0]) snprintf(w->entity, sizeof w->entity, "zone.home");
     }
     if(w->type == PTDL_W_TRIP && w->div > 2) w->div = 2;       /* needs room for its two buttons */
     if(!w->entity[0] && w->type != PTDL_W_ENERGY) { ptdl_log("Options: entry without entity ignored"); return false; }
@@ -193,6 +197,7 @@ void ptdl_config_load(const char * path)
     if(j) {
         copy_str(j, "drm_device", ptdl_info.drm_device, sizeof ptdl_info.drm_device);
         copy_str(j, "touch_device", ptdl_info.touch_device, sizeof ptdl_info.touch_device);
+        copy_str(j, "places_server", ptdl_info.places_server, sizeof ptdl_info.places_server);
         ptdl_info.hardware_test = cJSON_IsTrue(cJSON_GetObjectItem(j, "hardware_test"));
         for(size_t i = 0; i < sizeof panel_keys / sizeof panel_keys[0]; i++) {
             cJSON * v = cJSON_DetachItemFromObject(j, panel_keys[i]);

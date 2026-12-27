@@ -1,6 +1,6 @@
 # Pi Touch Display Light: native DRM/KMS client for Home Assistant OS
 FROM alpine:3.22 AS build
-RUN apk add --no-cache build-base cmake git pkgconf linux-headers libdrm-dev cjson-dev
+RUN apk add --no-cache build-base cmake git pkgconf linux-headers libdrm-dev cjson-dev curl-dev
 # Fonts: DejaVu Sans for text, Material Design Icons (Apache 2.0) for symbols
 ARG MDI_VERSION=7.4.47
 RUN apk add --no-cache font-dejavu curl \
@@ -18,7 +18,7 @@ RUN cmake -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DPTDL_LVGL_DIR=/lvgl -DPTDL_LV
  && strip build/pi-touch-display-light
 
 FROM alpine:3.22
-RUN apk add --no-cache libdrm cjson tzdata
+RUN apk add --no-cache libdrm cjson tzdata libcurl ca-certificates
 COPY --from=build /fonts /usr/share/pi-touch-display-light
 COPY web/editor.html /usr/share/pi-touch-display-light/editor.html
 COPY --from=build /src/build/pi-touch-display-light /usr/bin/pi-touch-display-light

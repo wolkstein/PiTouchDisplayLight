@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- New widget `places`: sights, food, camping (sites, dump stations, water), supplies and culture
+  around the current position, with distance, direction, details and Wikipedia introductions.
+  It is the only widget that uses the internet; see the documentation for what is sent where.
+
 ## 0.4.1
 
 - Trip meter: the count no longer drops when the source goes down a little; a lower reading is
