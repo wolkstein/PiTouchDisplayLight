@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.5.1"
+#define PTDL_VERSION "0.5.2"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -110,7 +110,7 @@ typedef struct {
 extern ptdl_energy_t ptdl_energy;
 
 /* Places around the current position (places.c) */
-#define PTDL_PL_CATS 6          /* sights, food, camping, supplies, culture, medical help */
+#define PTDL_PL_CATS 7          /* sights, food, camping, supplies, culture, medical help, repair */
 #define PTDL_PL_MAX  60         /* nearest places kept per category */
 typedef struct {
     char name[72];

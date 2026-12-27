@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+
+- Places: new category "Repair" with garages, car parts, tyres, DIY and hardware stores, building
+  supplies, tool hire, motorhome, camping and boat shops.
+- Places: the categories are arranged in two rows, with the radius button next to them.
+
 ## 0.5.1
 
 - Places: new category "Help" with hospitals (listed first), doctors, dentists, pharmacies and

@@ -41,6 +41,10 @@ static const struct { const char * tag, * en, * de; } kinds[] = {
     {"music_venue", "Music venue", "Konzertort"}, {"planetarium", "Planetarium", "Planetarium"},
     {"hospital", "Hospital", "Krankenhaus"}, {"clinic", "Clinic", "Klinik"}, {"doctors", "Doctor", "Arztpraxis"}, {"doctor", "Doctor", "Arztpraxis"},
     {"dentist", "Dentist", "Zahnarzt"}, {"veterinary", "Vet", "Tierarzt"},
+    {"doityourself", "DIY store", "Baumarkt"}, {"hardware", "Hardware store", "Eisenwaren"}, {"car_repair", "Garage", "Werkstatt"},
+    {"car_parts", "Car parts", "Autoteile"}, {"tyres", "Tyres", "Reifen"}, {"caravan", "Motorhome dealer", "Wohnmobilhandel"},
+    {"outdoor", "Outdoor shop", "Outdoor / Camping"}, {"camping", "Camping shop", "Campingbedarf"}, {"boat", "Boat shop", "Bootsbedarf"},
+    {"ship_chandler", "Ship chandler", "Bootsbedarf"}, {"trade", "Building supplies", "Baustoffe"}, {"tool_hire", "Tool hire", "Werkzeugverleih"},
 };
 #define NKINDS ((int)(sizeof kinds / sizeof kinds[0]))
 
@@ -53,6 +57,7 @@ static const char * queries[PTDL_PL_CATS] = {
     "nwr(%s)[shop~\"^(supermarket|bakery|convenience|butcher|farm|gas|laundry)$\"];nwr(%s)[amenity~\"^(fuel|pharmacy|marketplace)$\"];",
     "nwr(%s)[amenity~\"^(theatre|cinema|arts_centre|music_venue|planetarium)$\"];",
     "nwr(%s)[amenity~\"^(hospital|clinic|doctors|dentist|pharmacy|veterinary)$\"];nwr(%s)[healthcare~\"^(hospital|clinic|doctor|dentist|pharmacy)$\"];",
+    "nwr(%s)[shop~\"^(doityourself|hardware|car_repair|car_parts|tyres|caravan|outdoor|camping|boat|ship_chandler|trade|tool_hire)$\"];",
 };
 
 typedef struct { int wiki; int cat; double lat, lon; int radius_km; char tag[96]; } job_t;
@@ -414,6 +419,8 @@ static void demo_fill(int cat, double lat, double lon, int radius_km)
         {{"Kleines Theater", 34, 0.4, 0.3, "", "", ""}, {"Hochland-Kino", 35, 0.6, -0.2, "", "", ""}, {"Kongresshaus", 36, 0.5, 0.5, "", "", ""}},
         {{"Klinikum Garmisch-Partenkirchen", 39, 1.2, -0.8, "Notaufnahme", "24/7", ""}, {"Marien-Apotheke", 32, 0.3, 0.1, "", "Mo-Fr 08:30-18:30", ""},
          {"Dr. Huber", 41, 0.2, 0.4, "general", "Mo-Fr 08:00-12:00", ""}, {"Zahnarztpraxis am Markt", 43, 0.5, -0.1, "", "", ""}, {"Tierarztpraxis Loisach", 44, -1.1, 0.9, "", "", ""}},
+        {{"Kfz-Werkstatt Bader", 47, 0.8, 1.1, "", "Mo-Fr 07:30-17:00", ""}, {"Hagebaumarkt", 45, 1.6, 0.9, "", "Mo-Sa 08:00-19:00", ""}, {"Eisen Maier", 46, 0.3, -0.2, "", "", ""},
+         {"Reifen Ostler", 49, 2.1, 1.4, "", "", ""}, {"Camping Sport Conrad", 51, -0.4, 0.6, "", "", ""}},
     };
     ptdl_places_t * c = &cats[cat];
     free(c->items);

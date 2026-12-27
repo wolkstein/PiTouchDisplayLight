@@ -888,7 +888,7 @@ static void energy_update(wui_t * u)
 
 /* ---------- places ---------- */
 
-static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15, 10}, page_h;
+static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15, 10, 10}, page_h;
 static ptdl_place_t pl_item;            /* the place whose details are open */
 
 static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
@@ -948,7 +948,7 @@ static void places_render(ptdl_widget_t * w, wui_t * u)
         lv_obj_set_style_bg_color(u->p_chip[i], lv_color_hex(i == pl_cat ? w->color : COL_TRACK), 0);
         lv_obj_set_style_text_color(lv_obj_get_child(u->p_chip[i], 0), lv_color_hex(i == pl_cat ? COL_DARK : COL_TEXT), 0);
     }
-    lv_label_set_text_fmt(u->p_radius, "%d km", pl_radius[pl_cat]);
+    lv_label_set_text_fmt(u->p_radius, ptdl_info.german ? "Umkreis\n%d km" : "Radius\n%d km", pl_radius[pl_cat]);
     places_status(w, u);
     lv_obj_clean(u->p_list);
     lv_obj_scroll_to_y(u->p_list, 0, LV_ANIM_OFF);
@@ -1128,8 +1128,9 @@ static void places_row_clicked(lv_event_t * ev)
 
 static void places_build(ptdl_widget_t * w, wui_t * u, int width)
 {
-    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture", "Help"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur", "Hilfe"};
-    int inner = width - 40, alone = 1, cw = (inner - (PTDL_PL_CATS - 1) * 6) / PTDL_PL_CATS;
+    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture", "Help", "Repair"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur", "Hilfe", "Technik"};
+    static const int slot[PTDL_PL_CATS] = {0, 1, 2, 4, 3, 6, 5};       /* where each category sits: two rows of four, the last place is the radius */
+    int inner = width - 40, alone = 1, cw = (inner - 3 * 8) / 4;
     for(int i = 0; i < ptdl_info.nwidgets; i++) if(&ptdl_info.widgets[i] != w && ptdl_info.widgets[i].tab == w->tab) alone = 0;
     int h = alone || page_h < 700 ? page_h : 700;
     const char * tc = getenv("PTDL_TEST_CATEGORY");       /* development */
@@ -1138,7 +1139,7 @@ static void places_build(ptdl_widget_t * w, wui_t * u, int width)
     lv_obj_set_height(u->card, h);
     for(int i = 0; i < PTDL_PL_CATS; i++) {
         lv_obj_t * c = u->p_chip[i] = box(u->card, cw, 56, COL_TRACK, 12);
-        lv_obj_set_pos(c, i * (cw + 6), 0);
+        lv_obj_set_pos(c, slot[i] % 4 * (cw + 8), slot[i] / 4 * 64);
         lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_opa(c, LV_OPA_70, LV_STATE_PRESSED);
         lv_obj_set_user_data(c, (void *)(intptr_t)i);
@@ -1147,23 +1148,28 @@ static void places_build(ptdl_widget_t * w, wui_t * u, int width)
     }
     u->p_status = label(u->card, f_s, COL_DIM, "");
     lv_label_set_long_mode(u->p_status, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_size(u->p_status, inner - 150, 26);
-    lv_obj_set_pos(u->p_status, 0, 82);
-    lv_obj_t * r = box(u->card, 136, 52, COL_TRACK, 12);
-    lv_obj_set_pos(r, inner - 136, 68);
+    lv_obj_set_size(u->p_status, inner, 26);
+    lv_obj_set_pos(u->p_status, 0, 130);
+    lv_obj_t * r = box(u->card, cw, 56, COL_BG, 12);
+    lv_obj_set_style_border_width(r, 2, 0);
+    lv_obj_set_style_border_color(r, lv_color_hex(COL_TRACK), 0);
+    lv_obj_set_style_border_opa(r, LV_OPA_COVER, 0);
+    lv_obj_set_pos(r, 3 * (cw + 8), 64);
     lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_opa(r, LV_OPA_70, LV_STATE_PRESSED);
     lv_obj_add_event_cb(r, places_radius, LV_EVENT_CLICKED, w);
     u->p_radius = label(r, f_s, COL_TEXT, "");
+    lv_obj_set_style_text_align(u->p_radius, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_line_space(u->p_radius, -2, 0);
     lv_obj_center(u->p_radius);
-    int list_h = h - 40 - 132 - 34;
+    int list_h = h - 40 - 166 - 34;
     u->p_list = box(u->card, inner, list_h, COL_CARD, 0);
-    lv_obj_set_pos(u->p_list, 0, 132);
+    lv_obj_set_pos(u->p_list, 0, 166);
     lv_obj_add_flag(u->p_list, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(u->p_list, LV_DIR_VER);
     lv_obj_set_flex_flow(u->p_list, LV_FLEX_FLOW_COLUMN);
     lv_obj_t * by = label(u->card, f_s, COL_DIM, ptdl_info.german ? "Daten © OpenStreetMap-Mitwirkende" : "Data © OpenStreetMap contributors");
-    lv_obj_set_pos(by, 0, 132 + list_h + 8);
+    lv_obj_set_pos(by, 0, 166 + list_h + 8);
     places_render(w, u);
 }
 
