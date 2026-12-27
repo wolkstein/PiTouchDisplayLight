@@ -1,0 +1,50 @@
+# Changelog
+
+## 0.3.2
+
+- A tap on the switched-off display only wakes it and never switches anything, however short the tap is.
+- If the app cannot act on a stop request within four seconds, it exits by itself and says so in the log.
+
+## 0.3.1
+
+- The editor follows the Home Assistant theme: colours, font, light or dark.
+- A tapped button shows "..." until Home Assistant reports the new state.
+
+## 0.3.0
+
+- New layout editor in the Home Assistant sidebar ("Touch Panel"). It suggests the entities that
+  exist in Home Assistant, and saving rebuilds the panel without restarting the app.
+- The layout from the app configuration is only the starting point from now on: once a layout has
+  been saved in the editor, the editor's layout is used.
+
+## 0.2.3
+
+- Connecting to Home Assistant no longer blocks the panel while Home Assistant or the Supervisor restart.
+- More start-up messages in the log.
+
+## 0.2.2
+
+- No more drawing, and no more error messages in the log, while the display is switched off.
+
+## 0.2.1
+
+- New option `screen_off_minutes`: switches the display off when idle; a touch switches it on again.
+- New widget option `location`: shows a place name in the weather widgets.
+
+## 0.2.0
+
+- The actual panel: tabs with widgets (weather, compact weather, energy, gauge, bar, value, switch)
+  and a footer grid of buttons, connected live to Home Assistant.
+- The hardware test of the earlier versions moved to the option `hardware_test`.
+
+## 0.1.2
+
+- Uptime in the log and on the test screen counts from the start of the app.
+
+## 0.1.1
+
+- The log says why the app stopped, and shows a sign of life every minute.
+
+## 0.1.0
+
+- First version: hardware test for display and touch.
