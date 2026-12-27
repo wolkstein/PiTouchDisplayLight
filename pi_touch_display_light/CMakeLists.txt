@@ -24,7 +24,7 @@ else()
   FetchContent_MakeAvailable(lvgl)
 endif()
 
-add_executable(pi-touch-display-light src/main.c src/ui.c src/png_out.c)
+add_executable(pi-touch-display-light src/main.c src/config.c src/ha.c src/ws.c src/ui.c src/test.c src/png_out.c)
 target_compile_options(pi-touch-display-light PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_include_directories(pi-touch-display-light PRIVATE src)
 target_link_libraries(pi-touch-display-light PRIVATE lvgl cjson m)

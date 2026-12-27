@@ -1,159 +1,610 @@
-/* Milestone 1: hardware test. Shows that display, colours and touch work inside the HAOS container. */
+/* The panel: tabs with configurable widgets, a footer with switches that is always visible. */
 #include "ptdl.h"
 #include "lvgl.h"
+#include <fcntl.h>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
-static lv_obj_t * lbl_touch;
-static lv_obj_t * lbl_status;
-static lv_obj_t * lbl_count;
-static lv_obj_t * dot;
-static int taps;
-static int corners_hit;
+#define COL_BG    0x0f1318
+#define COL_CARD  0x1a2029
+#define COL_TRACK 0x2a323d
+#define COL_TEXT  0xe6e9ee
+#define COL_DIM   0x8b949e
+#define COL_DARK  0x0f1318
 
-static long rss_kb(void)
+#define TOP_H     48
+#define TAB_H     76
+#define FOOTER_H  132
+#define GAP       12
+#define GAUGE_D   250
+#define GAUGE_SWEEP 270
+
+/* Text fonts by size, icon fonts by size */
+static const lv_font_t * f_s, * f_m, * f_l, * f_xl, * f_clock, * i_s, * i_m, * i_xl;
+
+typedef struct {
+    lv_obj_t * card, * name, * value, * sub, * bar, * arc, * needle, * icon;
+    lv_point_precise_t pts[2];
+    /* weather */
+    lv_obj_t * clock, * date, * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];
+    lv_obj_t * d_day[PTDL_FC_DAILY], * d_icon[PTDL_FC_DAILY], * d_lo[PTDL_FC_DAILY], * d_fill[PTDL_FC_DAILY], * d_hi[PTDL_FC_DAILY];
+    int track_w;
+} wui_t;
+
+static lv_obj_t * lbl_time, * lbl_ha;
+
+/* ---------- fonts ---------- */
+
+static const void * map_file(const char * path, size_t * size)
 {
-    FILE * f = fopen("/proc/self/status", "r");
-    char line[128]; long v = -1;
-    if(!f) return -1;
-    while(fgets(line, sizeof line, f)) if(sscanf(line, "VmRSS: %ld", &v) == 1) break;
-    fclose(f);
-    return v;
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if(fd < 0) return NULL;
+    struct stat st;
+    void * p = fstat(fd, &st) == 0 && st.st_size > 0 ? mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0) : MAP_FAILED;
+    close(fd);
+    if(p == MAP_FAILED) return NULL;
+    *size = (size_t)st.st_size;
+    return p;
 }
 
-static void status_timer(lv_timer_t * t)
+static const lv_font_t * ttf(const void * data, size_t size, int px, const lv_font_t * fallback)
 {
-    uint32_t s = ptdl_uptime_ms() / 1000;
-    lv_label_set_text_fmt(lbl_status,
-                          "Display: %dx%d  (%s)\nTouch: %s\nHome Assistant: %s\nMemory (RSS): %.1f MB\nUptime: %u:%02u:%02u",
-                          (int)lv_display_get_horizontal_resolution(lv_display_get_default()), (int)lv_display_get_vertical_resolution(lv_display_get_default()),
-                          ptdl_info.drm_used[0] ? ptdl_info.drm_used : "-",
-                          ptdl_info.touch_used[0] ? ptdl_info.touch_used : "not found",
-                          ptdl_info.ha_token ? "token present" : "no token",
-                          rss_kb() / 1024.0, (unsigned)(s / 3600), (unsigned)(s / 60 % 60), (unsigned)(s % 60));
+    lv_font_t * f = data ? lv_tiny_ttf_create_data(data, size, px) : NULL;
+    return f ? f : fallback;
 }
 
-static void touch_cb(lv_event_t * e)
+static void load_fonts(void)
 {
-    lv_indev_t * indev = lv_indev_active();
-    if(!indev) return;
-    lv_point_t p;
-    lv_indev_get_point(indev, &p);
-    lv_label_set_text_fmt(lbl_touch, "Touch: x=%d  y=%d", (int)p.x, (int)p.y);
-    lv_obj_set_hidden(dot, false);
-    lv_obj_set_pos(dot, p.x - 20, p.y - 20);
+    const char * dir = getenv("PTDL_FONT_DIR");
+    if(!dir) dir = "/usr/share/pi-touch-display-light";
+    char path[256];
+    size_t n_text = 0, n_bold = 0, n_icon = 0;
+    snprintf(path, sizeof path, "%s/DejaVuSans.ttf", dir);
+    const void * text = map_file(path, &n_text);
+    snprintf(path, sizeof path, "%s/DejaVuSans-Bold.ttf", dir);
+    const void * bold = map_file(path, &n_bold);
+    snprintf(path, sizeof path, "%s/materialdesignicons.ttf", dir);
+    const void * icon = map_file(path, &n_icon);
+    if(!text || !icon) ptdl_log("Fonts: files in %s missing, falling back to built-in ASCII fonts without icons", dir);
+    f_s = ttf(text, n_text, 20, &lv_font_montserrat_14);
+    f_m = ttf(text, n_text, 26, &lv_font_montserrat_20);
+    f_l = ttf(bold ? bold : text, bold ? n_bold : n_text, 36, &lv_font_montserrat_28);
+    f_xl = ttf(bold ? bold : text, bold ? n_bold : n_text, 56, &lv_font_montserrat_48);
+    f_clock = ttf(text, n_text, 104, &lv_font_montserrat_48);
+    i_s = ttf(icon, n_icon, 34, NULL);
+    i_m = ttf(icon, n_icon, 48, NULL);
+    i_xl = ttf(icon, n_icon, 190, NULL);
 }
 
-static void corner_cb(lv_event_t * e)
-{
-    lv_obj_t * o = lv_event_get_target_obj(e);
-    if(lv_obj_has_state(o, LV_STATE_USER_1)) return;
-    lv_obj_add_state(o, LV_STATE_USER_1);
-    lv_obj_set_style_bg_color(o, lv_color_hex(0x2ecc71), 0);
-    corners_hit++;
-}
+/* ---------- helpers ---------- */
 
-static void button_cb(lv_event_t * e)
-{
-    lv_label_set_text_fmt(lbl_count, "Taps: %d   Corners: %d/4", ++taps, corners_hit);
-}
-
-static lv_obj_t * corner(lv_obj_t * parent, lv_align_t align)
+static lv_obj_t * box(lv_obj_t * parent, int w, int h, uint32_t color, int radius)
 {
     lv_obj_t * o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_set_size(o, 90, 90);
-    lv_obj_align(o, align, 0, 0);
-    lv_obj_set_style_bg_color(o, lv_color_hex(0xc0392b), 0);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(o, corner_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_set_style_radius(o, radius, 0);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     return o;
 }
 
-void ptdl_ui_create(void)
+static lv_obj_t * label(lv_obj_t * parent, const lv_font_t * font, uint32_t color, const char * text)
 {
-    lv_obj_t * scr = lv_screen_active();
-    lv_obj_set_style_bg_color(scr, lv_color_hex(0x101216), 0);
-    lv_obj_set_style_text_color(scr, lv_color_hex(0xe8e8ea), 0);
-    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(scr, touch_cb, LV_EVENT_PRESSING, NULL);
-    int32_t w = lv_display_get_horizontal_resolution(lv_display_get_default());
+    lv_obj_t * l = lv_label_create(parent);
+    if(font) lv_obj_set_style_text_font(l, font, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+    lv_label_set_text(l, text);
+    return l;
+}
 
-    corner(scr, LV_ALIGN_TOP_LEFT); corner(scr, LV_ALIGN_TOP_RIGHT);
-    corner(scr, LV_ALIGN_BOTTOM_LEFT); corner(scr, LV_ALIGN_BOTTOM_RIGHT);
+static bool is_unavailable(const ptdl_entity_t * e)
+{
+    return !e || !e->known || !strcmp(e->state, "unavailable") || !strcmp(e->state, "unknown");
+}
 
-    lv_obj_t * title = lv_label_create(scr);
-    lv_label_set_text(title, "Pi Touch Display Light");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_48, 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 120);
+static bool state_number(const ptdl_entity_t * e, double * out)
+{
+    if(is_unavailable(e)) return false;
+    char * end;
+    double v = strtod(e->state, &end);
+    if(end == e->state || *end) return false;
+    *out = v;
+    return true;
+}
 
-    lv_obj_t * sub = lv_label_create(scr);
-    lv_label_set_text(sub, "Hardware test  " PTDL_VERSION);
-    lv_obj_set_style_text_color(sub, lv_color_hex(0x9aa0a6), 0);
-    lv_obj_align(sub, LV_ALIGN_TOP_MID, 0, 185);
+static void fmt_number(char * out, size_t len, double v, int decimals)
+{
+    if(decimals < 0) decimals = fabs(v - round(v)) < 0.05 || fabs(v) >= 1000 ? 0 : 1;
+    snprintf(out, len, "%.*f", decimals, v);
+    if(!strcmp(out, "-0")) snprintf(out, len, "0");
+    if(ptdl_info.german) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
+}
 
-    /* Colour bars: swapped colour channels show up immediately */
-    static const uint32_t cols[] = {0xff0000, 0x00ff00, 0x0000ff, 0xffffff, 0x808080, 0xffff00, 0x00ffff, 0xff00ff};
-    static const char * names[] = {"R", "G", "B", "W", "50%", "Ye", "Cy", "Ma"};
-    int32_t bw = (w - 80) / 8;
-    for(int i = 0; i < 8; i++) {
-        lv_obj_t * b = lv_obj_create(scr);
-        lv_obj_remove_style_all(b);
-        lv_obj_set_size(b, bw, 110);
-        lv_obj_set_pos(b, 40 + i * bw, 250);
-        lv_obj_set_style_bg_color(b, lv_color_hex(cols[i]), 0);
-        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-        lv_obj_t * l = lv_label_create(b);
-        lv_label_set_text(l, names[i]);
-        lv_obj_set_style_text_font(l, &lv_font_montserrat_14, 0);
-        lv_obj_set_style_text_color(l, lv_color_hex(i == 2 || i == 0 || i == 4 ? 0xffffff : 0x000000), 0);
-        lv_obj_center(l);
+static uint32_t zone_color(const ptdl_widget_t * w, double v)
+{
+    uint32_t c = w->nzones ? w->zones[0].color : w->color;
+    for(int i = 0; i < w->nzones; i++) if(v >= w->zones[i].from) c = w->zones[i].color;
+    return c;
+}
+
+static double fraction(const ptdl_widget_t * w, double v)
+{
+    double f = (v - w->min) / (w->max - w->min);
+    return f < 0 ? 0 : f > 1 ? 1 : f;
+}
+
+static const char * unit_of(const ptdl_widget_t * w, const ptdl_entity_t * e)
+{
+    if(w->unit[0]) return w->unit;
+    const char * u = ptdl_entity_attr_str(e, "unit_of_measurement");
+    return u ? u : "";
+}
+
+static const char * name_of(const ptdl_widget_t * w)
+{
+    return w->name[0] ? w->name : w->entity;
+}
+
+/* ---------- weather ---------- */
+
+typedef struct { const char * id; uint32_t icon; uint32_t color; const char * en; const char * de; } cond_t;
+static const cond_t conds[] = {      /* icons: Material Design Icons */
+    {"sunny", 0xF0599, 0xf2c94c, "Sunny", "Sonnig"},
+    {"clear-night", 0xF0594, 0xc9d1d9, "Clear", "Klar"},
+    {"partlycloudy", 0xF0595, 0xc9d1d9, "Partly cloudy", "Teils bewölkt"},
+    {"cloudy", 0xF0590, 0xc9d1d9, "Cloudy", "Bewölkt"},
+    {"fog", 0xF0591, 0xc9d1d9, "Fog", "Nebel"},
+    {"hail", 0xF0592, 0x4a9eff, "Hail", "Hagel"},
+    {"lightning", 0xF0593, 0xf2c94c, "Thunderstorm", "Gewitter"},
+    {"lightning-rainy", 0xF067E, 0xf2c94c, "Thunderstorm", "Gewitter"},
+    {"pouring", 0xF0596, 0x4a9eff, "Heavy rain", "Starkregen"},
+    {"rainy", 0xF0597, 0x4a9eff, "Rain", "Regen"},
+    {"snowy", 0xF0598, 0xe6e9ee, "Snow", "Schnee"},
+    {"snowy-rainy", 0xF067F, 0x4a9eff, "Sleet", "Schneeregen"},
+    {"windy", 0xF059D, 0xc9d1d9, "Windy", "Windig"},
+    {"windy-variant", 0xF059E, 0xc9d1d9, "Windy", "Windig"},
+    {"exceptional", 0xF05D6, 0xf08c2e, "Exceptional", "Unwetter"},
+};
+
+static const cond_t * cond_find(const char * id)
+{
+    for(size_t i = 0; i < sizeof conds / sizeof conds[0]; i++) if(!strcmp(conds[i].id, id)) return &conds[i];
+    return NULL;
+}
+
+static void set_icon(lv_obj_t * l, const char * condition)
+{
+    const cond_t * c = cond_find(condition);
+    if(!c) { lv_label_set_text(l, ""); return; }
+    char u[5] = {(char)(0xF0 | c->icon >> 18), (char)(0x80 | (c->icon >> 12 & 63)), (char)(0x80 | (c->icon >> 6 & 63)), (char)(0x80 | (c->icon & 63)), 0};
+    lv_label_set_text(l, u);
+    lv_obj_set_style_text_color(l, lv_color_hex(c->color), 0);
+}
+
+static lv_obj_t * icon_label(lv_obj_t * parent, const lv_font_t * font)
+{
+    lv_obj_t * l = label(parent, font, COL_TEXT, "");
+    if(!font) lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
+    return l;
+}
+
+static const char * weekday(int wday, bool full)
+{
+    static const char * en[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    static const char * de[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
+    static const char * en_f[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    static const char * de_f[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
+    return (ptdl_info.german ? (full ? de_f : de) : (full ? en_f : en))[wday % 7];
+}
+
+static void fmt_date(char * out, size_t len, const struct tm * tm)
+{
+    static const char * en[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+    static const char * de[] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"};
+    if(ptdl_info.german) snprintf(out, len, "%s, %d. %s", weekday(tm->tm_wday, true), tm->tm_mday, de[tm->tm_mon % 12]);
+    else snprintf(out, len, "%s, %d %s", weekday(tm->tm_wday, true), tm->tm_mday, en[tm->tm_mon % 12]);
+}
+
+static void weather_build(ptdl_widget_t * w, wui_t * u, int width)
+{
+    int inner = width - 40;
+    lv_obj_set_height(u->card, 800);
+    u->icon = icon_label(u->card, i_xl);
+    lv_obj_set_pos(u->icon, 10, 0);
+    u->value = label(u->card, f_l, COL_TEXT, "");                 /* temperature and condition */
+    lv_obj_set_pos(u->value, 260, 8);
+    u->clock = label(u->card, f_clock, COL_TEXT, "--:--");
+    lv_obj_set_pos(u->clock, 256, 50);
+    u->date = label(u->card, f_m, COL_DIM, "");
+    lv_obj_set_pos(u->date, 260, 172);
+    u->sub = label(u->card, f_s, COL_DIM, "");                    /* humidity, wind */
+    lv_obj_set_pos(u->sub, 260, 210);
+
+    lv_obj_t * line = box(u->card, inner, 2, COL_TRACK, 0);
+    lv_obj_set_pos(line, 0, 250);
+    int cw = inner / PTDL_FC_HOURLY;
+    for(int i = 0; i < PTDL_FC_HOURLY; i++) {
+        lv_obj_t * col = box(u->card, cw, 150, COL_CARD, 0);
+        lv_obj_set_pos(col, i * cw, 262);
+        u->h_time[i] = label(col, f_s, COL_DIM, "");
+        lv_obj_align(u->h_time[i], LV_ALIGN_TOP_MID, 0, 4);
+        u->h_icon[i] = icon_label(col, i_m);
+        lv_obj_align(u->h_icon[i], LV_ALIGN_TOP_MID, 0, 36);
+        u->h_temp[i] = label(col, f_m, COL_TEXT, "");
+        lv_obj_align(u->h_temp[i], LV_ALIGN_TOP_MID, 0, 100);
     }
+    line = box(u->card, inner, 2, COL_TRACK, 0);
+    lv_obj_set_pos(line, 0, 424);
+    u->track_w = inner - 330;
+    for(int i = 0; i < PTDL_FC_DAILY; i++) {
+        int y = 440 + i * 62;
+        u->d_day[i] = label(u->card, f_m, COL_TEXT, "");
+        lv_obj_set_pos(u->d_day[i], 0, y + 6);
+        u->d_icon[i] = icon_label(u->card, i_s);
+        lv_obj_set_pos(u->d_icon[i], 70, y + 4);
+        u->d_lo[i] = label(u->card, f_m, COL_TEXT, "");
+        lv_obj_set_width(u->d_lo[i], 90);
+        lv_obj_set_style_text_align(u->d_lo[i], LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_set_pos(u->d_lo[i], 120, y + 6);
+        lv_obj_t * track = box(u->card, u->track_w, 24, COL_TRACK, 12);
+        lv_obj_set_pos(track, 226, y + 10);
+        u->d_fill[i] = box(track, 0, 24, 0x5fc7a8, 12);
+        u->d_hi[i] = label(u->card, f_m, COL_TEXT, "");
+        lv_obj_set_width(u->d_hi[i], 90);
+        lv_obj_set_style_text_align(u->d_hi[i], LV_TEXT_ALIGN_RIGHT, 0);
+        lv_obj_set_pos(u->d_hi[i], inner - 90, y + 6);
+    }
+}
 
-    lbl_status = lv_label_create(scr);
-    lv_obj_set_style_text_line_space(lbl_status, 10, 0);
-    lv_obj_set_pos(lbl_status, 40, 410);
-    lv_label_set_text(lbl_status, "");
+static void fmt_temp(char * out, size_t len, double t, const char * unit)
+{
+    snprintf(out, len, "%.0f %s", t, unit);
+    if(!strncmp(out, "-0 ", 3)) memmove(out, out + 1, strlen(out));
+}
 
-    lbl_touch = lv_label_create(scr);
-    lv_label_set_text(lbl_touch, "Touch: no input yet");
-    lv_obj_set_style_text_font(lbl_touch, &lv_font_montserrat_28, 0);
-    lv_obj_set_pos(lbl_touch, 40, 640);
+static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
+{
+    char buf[96], t[24];
+    const char * unit = ptdl_entity_attr_str(e, "temperature_unit");
+    if(!unit) unit = "°C";
+    if(is_unavailable(e)) {
+        lv_label_set_text(u->value, ptdl_info.german ? "Keine Wetterdaten" : "No weather data");
+        lv_label_set_text(u->icon, "");
+        lv_label_set_text(u->sub, e ? e->id : "");
+    }
+    else {
+        const cond_t * c = cond_find(e->state);
+        double v;
+        set_icon(u->icon, e->state);
+        if(ptdl_entity_attr_num(e, "temperature", &v)) fmt_temp(t, sizeof t, v, unit); else t[0] = 0;
+        snprintf(buf, sizeof buf, "%s   %s", t, c ? (ptdl_info.german ? c->de : c->en) : e->state);
+        lv_label_set_text(u->value, buf);
+        buf[0] = 0;
+        if(ptdl_entity_attr_num(e, "humidity", &v)) snprintf(buf, sizeof buf, "%s %.0f %%", ptdl_info.german ? "Feuchte" : "Humidity", v);
+        if(ptdl_entity_attr_num(e, "wind_speed", &v)) {
+            const char * wu = ptdl_entity_attr_str(e, "wind_speed_unit");
+            snprintf(buf + strlen(buf), sizeof buf - strlen(buf), "%sWind %.0f %s", buf[0] ? "   " : "", v, wu ? wu : "");
+        }
+        lv_label_set_text(u->sub, buf);
+    }
+    for(int i = 0; i < PTDL_FC_HOURLY; i++) {
+        bool on = e && i < e->nhourly;
+        if(on) {
+            struct tm tm;
+            localtime_r(&e->hourly[i].t, &tm);
+            lv_label_set_text_fmt(u->h_time[i], "%02d:%02d", tm.tm_hour, tm.tm_min);
+            set_icon(u->h_icon[i], e->hourly[i].condition);
+            fmt_temp(t, sizeof t, e->hourly[i].temp, unit);
+            lv_label_set_text(u->h_temp[i], t);
+        }
+        else { lv_label_set_text(u->h_time[i], ""); lv_label_set_text(u->h_icon[i], ""); lv_label_set_text(u->h_temp[i], ""); }
+    }
+    double lo = 1e9, hi = -1e9;
+    for(int i = 0; e && i < e->ndaily; i++) {
+        double a = e->daily[i].has_low ? e->daily[i].templow : e->daily[i].temp;
+        if(a < lo) lo = a;
+        if(e->daily[i].temp > hi) hi = e->daily[i].temp;
+    }
+    if(hi - lo < 1) hi = lo + 1;
+    for(int i = 0; i < PTDL_FC_DAILY; i++) {
+        bool on = e && i < e->ndaily;
+        if(on) {
+            const ptdl_forecast_t * f = &e->daily[i];
+            struct tm tm;
+            localtime_r(&f->t, &tm);
+            double a = f->has_low ? f->templow : f->temp;
+            lv_label_set_text(u->d_day[i], weekday(tm.tm_wday, false));
+            set_icon(u->d_icon[i], f->condition);
+            if(f->has_low) { fmt_temp(t, sizeof t, a, unit); lv_label_set_text(u->d_lo[i], t); } else lv_label_set_text(u->d_lo[i], "");
+            fmt_temp(t, sizeof t, f->temp, unit);
+            lv_label_set_text(u->d_hi[i], t);
+            int x0 = (int)((a - lo) / (hi - lo) * u->track_w), x1 = (int)((f->temp - lo) / (hi - lo) * u->track_w);
+            if(x1 - x0 < 24) { x0 = x0 > 12 ? x0 - 12 : 0; x1 = x0 + 24; }
+            lv_obj_set_pos(u->d_fill[i], x0, 0);
+            lv_obj_set_width(u->d_fill[i], x1 - x0);
+        }
+        else {
+            lv_label_set_text(u->d_day[i], ""); lv_label_set_text(u->d_icon[i], "");
+            lv_label_set_text(u->d_lo[i], ""); lv_label_set_text(u->d_hi[i], "");
+            lv_obj_set_width(u->d_fill[i], 0);
+        }
+    }
+}
 
-    lv_obj_t * hint = lv_label_create(scr);
-    lv_label_set_text(hint, "Tap the four red corners one after another.\nThey turn green when touch is correct there.");
-    lv_obj_set_style_text_color(hint, lv_color_hex(0x9aa0a6), 0);
-    lv_obj_set_pos(hint, 40, 700);
+/* ---------- gauge, bar, value ---------- */
 
-    lv_obj_t * slider = lv_slider_create(scr);
-    lv_obj_set_size(slider, w - 160, 24);
-    lv_obj_align(slider, LV_ALIGN_TOP_MID, 0, 830);
-    lv_slider_set_value(slider, 40, LV_ANIM_OFF);
+static lv_obj_t * arc_segment(lv_obj_t * parent, double f0, double f1, uint32_t color, int width)
+{
+    lv_obj_t * a = lv_arc_create(parent);
+    lv_obj_remove_style_all(a);
+    lv_obj_set_size(a, GAUGE_D, GAUGE_D);
+    lv_obj_align(a, LV_ALIGN_TOP_MID, 0, 40);
+    lv_arc_set_rotation(a, 135);
+    lv_arc_set_bg_angles(a, (lv_value_precise_t)(f0 * GAUGE_SWEEP), (lv_value_precise_t)(f1 * GAUGE_SWEEP));
+    lv_obj_set_style_arc_color(a, lv_color_hex(color), 0);
+    lv_obj_set_style_arc_width(a, width, 0);
+    lv_obj_set_style_arc_opa(a, LV_OPA_COVER, 0);
+    lv_obj_set_style_arc_opa(a, LV_OPA_TRANSP, LV_PART_INDICATOR);
+    lv_obj_remove_flag(a, LV_OBJ_FLAG_CLICKABLE);
+    return a;
+}
 
-    lv_obj_t * btn = lv_button_create(scr);
-    lv_obj_set_size(btn, 360, 110);
-    lv_obj_align(btn, LV_ALIGN_TOP_MID, 0, 920);
-    lv_obj_add_event_cb(btn, button_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_t * bl = lv_label_create(btn);
-    lv_label_set_text(bl, "Tap");
-    lv_obj_set_style_text_font(bl, &lv_font_montserrat_28, 0);
-    lv_obj_center(bl);
+static void gauge_build(ptdl_widget_t * w, wui_t * u)
+{
+    lv_obj_set_height(u->card, 336);
+    u->name = label(u->card, f_s, COL_DIM, name_of(w));
+    lv_obj_align(u->name, LV_ALIGN_TOP_MID, 0, 0);
+    arc_segment(u->card, 0, 1, COL_TRACK, 22);
+    for(int i = 0; i < w->nzones; i++) {
+        double f0 = i == 0 ? 0 : fraction(w, w->zones[i].from), f1 = i + 1 < w->nzones ? fraction(w, w->zones[i + 1].from) : 1;
+        if(f1 > f0) arc_segment(u->card, f0, f1, w->zones[i].color, 22);
+    }
+    if(!w->nzones) {                 /* no zones: the arc fills up to the value */
+        u->arc = arc_segment(u->card, 0, 1, COL_TRACK, 22);
+        lv_arc_set_range(u->arc, 0, 1000);
+        lv_arc_set_bg_angles(u->arc, 0, GAUGE_SWEEP);
+        lv_obj_set_style_arc_color(u->arc, lv_color_hex(w->color), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_width(u->arc, 22, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_opa(u->arc, LV_OPA_COVER, LV_PART_INDICATOR);
+    }
+    u->needle = lv_line_create(u->card);
+    lv_obj_align(u->needle, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_set_size(u->needle, GAUGE_D, GAUGE_D);
+    lv_obj_set_style_line_width(u->needle, 6, 0);
+    lv_obj_set_style_line_rounded(u->needle, true, 0);
+    lv_obj_set_style_line_color(u->needle, lv_color_hex(COL_TEXT), 0);
+    u->value = label(u->card, f_l, COL_TEXT, "—");
+    lv_obj_align(u->value, LV_ALIGN_TOP_MID, 0, 40 + GAUGE_D / 2 + 34);
+    u->sub = label(u->card, f_s, COL_DIM, "");
+    lv_obj_align(u->sub, LV_ALIGN_TOP_MID, 0, 40 + GAUGE_D / 2 + 78);
+    char buf[24];
+    fmt_number(buf, sizeof buf, w->min, -1);
+    lv_obj_t * l = label(u->card, f_s, COL_DIM, buf);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, -GAUGE_D / 2 + 26, 40 + GAUGE_D - 22);
+    fmt_number(buf, sizeof buf, w->max, -1);
+    l = label(u->card, f_s, COL_DIM, buf);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, GAUGE_D / 2 - 26, 40 + GAUGE_D - 22);
+}
 
-    lbl_count = lv_label_create(scr);
-    lv_label_set_text(lbl_count, "Taps: 0   Corners: 0/4");
-    lv_obj_align(lbl_count, LV_ALIGN_TOP_MID, 0, 1060);
+static void bar_build(ptdl_widget_t * w, wui_t * u, int width)
+{
+    int inner = width - 40;
+    lv_obj_set_height(u->card, 156);
+    u->name = label(u->card, f_s, COL_DIM, name_of(w));
+    u->value = label(u->card, f_l, COL_TEXT, "—");
+    lv_obj_set_pos(u->value, 0, 26);
+    u->sub = label(u->card, f_s, COL_DIM, "");
+    u->bar = lv_bar_create(u->card);
+    lv_obj_remove_style_all(u->bar);
+    lv_obj_set_size(u->bar, inner, 26);
+    lv_obj_set_pos(u->bar, 0, 78);
+    lv_bar_set_range(u->bar, 0, 1000);
+    lv_obj_set_style_bg_color(u->bar, lv_color_hex(COL_TRACK), 0);
+    lv_obj_set_style_bg_opa(u->bar, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(u->bar, 8, 0);
+    lv_obj_set_style_bg_opa(u->bar, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(u->bar, 8, LV_PART_INDICATOR);
+    for(int i = 0; i < w->nzones; i++) {        /* thin strip that shows where the zones are */
+        double f0 = i == 0 ? 0 : fraction(w, w->zones[i].from), f1 = i + 1 < w->nzones ? fraction(w, w->zones[i + 1].from) : 1;
+        if(f1 <= f0) continue;
+        lv_obj_t * z = box(u->card, (int)((f1 - f0) * inner), 5, w->zones[i].color, 0);
+        lv_obj_set_pos(z, (int)(f0 * inner), 110);
+    }
+}
 
-    dot = lv_obj_create(scr);
-    lv_obj_remove_style_all(dot);
-    lv_obj_set_size(dot, 40, 40);
-    lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_width(dot, 3, 0);
-    lv_obj_set_style_border_color(dot, lv_color_hex(0xf1c40f), 0);
-    lv_obj_add_flag(dot, LV_OBJ_FLAG_HIDDEN | LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
+static void value_build(ptdl_widget_t * w, wui_t * u)
+{
+    lv_obj_set_height(u->card, 156);
+    u->name = label(u->card, f_s, COL_DIM, name_of(w));
+    u->value = label(u->card, f_xl, COL_TEXT, "—");
+    lv_obj_set_pos(u->value, 0, 38);
+    u->sub = label(u->card, f_m, COL_DIM, "");
+}
 
-    lv_timer_create(status_timer, 1000, NULL);
-    status_timer(NULL);
+static void number_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
+{
+    double v = 0;
+    bool ok = state_number(e, &v);
+    char buf[72];
+    if(ok) fmt_number(buf, sizeof buf, v, w->decimals);
+    else snprintf(buf, sizeof buf, "%s", is_unavailable(e) || w->type != PTDL_W_VALUE ? "—" : e->state);
+    lv_label_set_text(u->value, buf);
+    lv_obj_set_style_text_color(u->value, lv_color_hex(ok || !is_unavailable(e) ? COL_TEXT : COL_DIM), 0);
+    lv_label_set_text(u->sub, unit_of(w, e));
+    if(w->type != PTDL_W_GAUGE) {     /* unit follows the number on the same baseline */
+        lv_obj_update_layout(u->value);
+        lv_obj_align_to(u->sub, u->value, LV_ALIGN_OUT_RIGHT_BOTTOM, 8, w->type == PTDL_W_VALUE ? -8 : -4);
+    }
+    double f = ok ? fraction(w, v) : 0;
+    if(u->bar) {
+        lv_bar_set_value(u->bar, (int32_t)(f * 1000), LV_ANIM_OFF);
+        lv_obj_set_style_bg_color(u->bar, lv_color_hex(zone_color(w, v)), LV_PART_INDICATOR);
+    }
+    if(u->arc) lv_arc_set_value(u->arc, (int32_t)(f * 1000));
+    if(u->needle) {
+        double a = (135 + f * GAUGE_SWEEP) * M_PI / 180, c = GAUGE_D / 2.0;
+        u->pts[0] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * 34), (lv_value_precise_t)(c + sin(a) * 34)};
+        u->pts[1] = (lv_point_precise_t){(lv_value_precise_t)(c + cos(a) * (c - 30)), (lv_value_precise_t)(c + sin(a) * (c - 30))};
+        lv_line_set_points(u->needle, u->pts, 2);
+        lv_obj_set_style_line_opa(u->needle, ok ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    }
+}
+
+/* ---------- switch ---------- */
+
+static void switch_clicked(lv_event_t * e)
+{
+    ptdl_widget_t * w = lv_event_get_user_data(e);
+    ptdl_ha_toggle(w->entity);
+}
+
+static void switch_build(ptdl_widget_t * w, wui_t * u)
+{
+    lv_obj_add_flag(u->card, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(u->card, LV_OPA_70, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(u->card, switch_clicked, LV_EVENT_CLICKED, w);
+    u->name = label(u->card, w->tab < 0 ? f_s : f_m, COL_TEXT, name_of(w));
+    lv_obj_set_width(u->name, lv_pct(100));
+    lv_label_set_long_mode(u->name, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_style_text_align(u->name, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(u->name, LV_ALIGN_CENTER, 0, -16);
+    u->value = label(u->card, f_s, COL_DIM, "—");
+    lv_obj_align(u->value, LV_ALIGN_CENTER, 0, 22);
+}
+
+static void switch_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
+{
+    bool gone = is_unavailable(e), on = !gone && !strcmp(e->state, "on");
+    lv_obj_set_style_bg_color(u->card, lv_color_hex(on ? w->color : COL_CARD), 0);
+    lv_obj_set_style_text_color(u->name, lv_color_hex(on ? COL_DARK : gone ? COL_DIM : COL_TEXT), 0);
+    lv_obj_set_style_text_color(u->value, lv_color_hex(on ? COL_DARK : COL_DIM), 0);
+    lv_obj_set_style_border_color(u->card, lv_color_hex(gone ? COL_TRACK : w->color), 0);
+    const char * txt = gone ? "—" : on ? (ptdl_info.german ? "Ein" : "On") : !strcmp(e->state, "off") ? (ptdl_info.german ? "Aus" : "Off") : e->state;
+    lv_label_set_text(u->value, txt);
+}
+
+/* ---------- common ---------- */
+
+static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e)
+{
+    wui_t * u = w->ui;
+    if(!u) return;
+    switch(w->type) {
+        case PTDL_W_WEATHER: weather_update(w, u, e); break;
+        case PTDL_W_SWITCH: switch_update(w, u, e); break;
+        default: number_update(w, u, e); break;
+    }
+}
+
+static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width, int height)
+{
+    wui_t * u = calloc(1, sizeof *u);
+    if(!u) return;
+    w->ui = u;
+    u->card = box(parent, width, height, COL_CARD, 18);
+    lv_obj_set_style_pad_all(u->card, 20, 0);
+    if(w->type == PTDL_W_SWITCH) {
+        lv_obj_set_style_border_width(u->card, 3, 0);
+        lv_obj_set_style_border_opa(u->card, LV_OPA_COVER, 0);
+        lv_obj_set_style_pad_all(u->card, 8, 0);
+    }
+    switch(w->type) {
+        case PTDL_W_WEATHER: weather_build(w, u, width); break;
+        case PTDL_W_GAUGE: gauge_build(w, u); break;
+        case PTDL_W_BAR: bar_build(w, u, width); break;
+        case PTDL_W_VALUE: value_build(w, u); break;
+        case PTDL_W_SWITCH: switch_build(w, u); break;
+    }
+    widget_update(w, ptdl_entity_get(w->entity));
+}
+
+void ptdl_ui_entity_changed(const ptdl_entity_t * e)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) if(!strcmp(ptdl_info.widgets[i].entity, e->id)) widget_update(&ptdl_info.widgets[i], e);
+    for(int i = 0; i < ptdl_info.nfooter; i++) if(!strcmp(ptdl_info.footer[i].entity, e->id)) widget_update(&ptdl_info.footer[i], e);
+}
+
+void ptdl_ui_ha_state(ptdl_ha_state_t s)
+{
+    if(!lbl_ha) return;
+    static const char * en[] = {"Home Assistant offline", "Connecting ...", "", "No Home Assistant token", "Home Assistant refused login"};
+    static const char * de[] = {"Home Assistant offline", "Verbinde ...", "", "Kein Home-Assistant-Token", "Home Assistant lehnt Anmeldung ab"};
+    lv_label_set_text(lbl_ha, (ptdl_info.german ? de : en)[s]);
+}
+
+static void clock_timer(lv_timer_t * t)
+{
+    time_t now = time(NULL);
+    struct tm tm;
+    localtime_r(&now, &tm);
+    char date[64];
+    fmt_date(date, sizeof date, &tm);
+    lv_label_set_text_fmt(lbl_time, "%02d:%02d   %s", tm.tm_hour, tm.tm_min, date);
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        wui_t * u = ptdl_info.widgets[i].ui;
+        if(!u || !u->clock) continue;
+        lv_label_set_text_fmt(u->clock, "%02d:%02d", tm.tm_hour, tm.tm_min);
+        lv_label_set_text(u->date, date);
+    }
+}
+
+void ptdl_ui_create(int start_tab)
+{
+    load_fonts();
+    lv_display_t * disp = lv_display_get_default();
+    int W = lv_display_get_horizontal_resolution(disp), H = lv_display_get_vertical_resolution(disp);
+    lv_theme_t * th = lv_theme_default_init(disp, lv_color_hex(0x4a9eff), lv_color_hex(0x8b949e), true, f_m);
+    lv_display_set_theme(disp, th);
+    lv_obj_t * scr = lv_screen_active();
+    lv_obj_set_style_bg_color(scr, lv_color_hex(COL_BG), 0);
+    lv_obj_set_style_text_color(scr, lv_color_hex(COL_TEXT), 0);
+    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+
+    lbl_time = label(scr, f_s, COL_DIM, "");
+    lv_obj_set_pos(lbl_time, 16, 12);
+    lbl_ha = label(scr, f_s, 0xf08c2e, "");
+    lv_obj_align(lbl_ha, LV_ALIGN_TOP_RIGHT, -16, 12);
+
+    int footer_h = ptdl_info.nfooter ? FOOTER_H : 0;
+    lv_obj_t * tv = lv_tabview_create(scr);
+    lv_obj_set_pos(tv, 0, TOP_H);
+    lv_obj_set_size(tv, W, H - TOP_H - footer_h);
+    lv_obj_set_style_bg_color(tv, lv_color_hex(COL_BG), 0);
+    lv_tabview_set_tab_bar_size(tv, ptdl_info.ntabs > 1 ? TAB_H : 0);
+    lv_obj_set_style_bg_color(lv_tabview_get_tab_bar(tv), lv_color_hex(COL_BG), 0);
+    int half = (W - 3 * GAP) / 2, full = W - 2 * GAP;
+    lv_obj_t * pages[PTDL_MAX_TABS] = {0};
+    for(int i = 0; i < ptdl_info.ntabs; i++) {
+        lv_obj_t * p = pages[i] = lv_tabview_add_tab(tv, ptdl_info.tabs[i]);
+        lv_obj_set_style_bg_opa(p, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_pad_all(p, GAP, 0);
+        lv_obj_set_style_pad_gap(p, GAP, 0);
+        lv_obj_set_flex_flow(p, LV_FLEX_FLOW_ROW_WRAP);
+        lv_obj_set_scroll_dir(p, LV_DIR_VER);
+    }
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(w->tab < 0 || w->tab >= ptdl_info.ntabs || !pages[w->tab]) continue;
+        widget_build(w, pages[w->tab], w->full ? full : half, 156);
+    }
+    if(start_tab > 0 && start_tab < ptdl_info.ntabs) lv_tabview_set_active(tv, (uint32_t)start_tab, LV_ANIM_OFF);
+
+    if(ptdl_info.nfooter) {
+        lv_obj_t * foot = box(scr, W, footer_h, COL_BG, 0);
+        lv_obj_set_pos(foot, 0, H - footer_h);
+        lv_obj_set_style_pad_all(foot, GAP, 0);
+        lv_obj_set_style_pad_gap(foot, GAP, 0);
+        lv_obj_set_flex_flow(foot, LV_FLEX_FLOW_ROW);
+        int bw = (W - GAP * (ptdl_info.nfooter + 1)) / ptdl_info.nfooter;
+        for(int i = 0; i < ptdl_info.nfooter; i++) widget_build(&ptdl_info.footer[i], foot, bw, footer_h - 2 * GAP);
+    }
+    lv_timer_create(clock_timer, 1000, NULL);
+    clock_timer(NULL);
 }

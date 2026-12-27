@@ -1,0 +1,323 @@
+/* Home Assistant connection: WebSocket API through the Supervisor proxy, live entity states, service calls. */
+#define _GNU_SOURCE
+#include "ptdl.h"
+#include <cjson/cJSON.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static ptdl_entity_t entities[PTDL_MAX_ENTITIES];
+static int nentities;
+
+static ptdl_ws_t ws = {.fd = -1};
+static ptdl_ha_state_t state = PTDL_HA_OFFLINE;
+static const char * token;
+static uint32_t next_try_ms, last_rx_ms, last_ping_ms;
+static int next_id, id_config, id_entities;
+static int id_fc[PTDL_MAX_ENTITIES][2];     /* forecast subscriptions: hourly, daily */
+static bool drop;                           /* close the connection after the current message */
+
+ptdl_entity_t * ptdl_entity_get(const char * id)
+{
+    for(int i = 0; i < nentities; i++) if(!strcmp(entities[i].id, id)) return &entities[i];
+    return NULL;
+}
+
+static ptdl_entity_t * entity_add(const char * id)
+{
+    ptdl_entity_t * e = ptdl_entity_get(id);
+    if(e || nentities >= PTDL_MAX_ENTITIES) return e;
+    e = &entities[nentities++];
+    snprintf(e->id, sizeof e->id, "%s", id);
+    return e;
+}
+
+bool ptdl_entity_attr_num(const ptdl_entity_t * e, const char * key, double * out)
+{
+    const cJSON * v = e && e->attrs ? cJSON_GetObjectItem(e->attrs, key) : NULL;
+    if(!cJSON_IsNumber(v)) return false;
+    *out = v->valuedouble;
+    return true;
+}
+
+const char * ptdl_entity_attr_str(const ptdl_entity_t * e, const char * key)
+{
+    const cJSON * v = e && e->attrs ? cJSON_GetObjectItem(e->attrs, key) : NULL;
+    return cJSON_IsString(v) ? v->valuestring : NULL;
+}
+
+static void set_state(ptdl_ha_state_t s)
+{
+    if(s == state) return;
+    state = s;
+    ptdl_ui_ha_state(s);
+}
+
+static void send_json(cJSON * j)
+{
+    char * s = cJSON_PrintUnformatted(j);
+    if(s && ptdl_ws_send(&ws, s) != 0) drop = true;
+    cJSON_free(s);
+    cJSON_Delete(j);
+}
+
+static cJSON * command(const char * type, int * id_out)
+{
+    cJSON * j = cJSON_CreateObject();
+    int id = ++next_id;
+    cJSON_AddNumberToObject(j, "id", id);
+    cJSON_AddStringToObject(j, "type", type);
+    if(id_out) *id_out = id;
+    return j;
+}
+
+static void subscribe_all(void)
+{
+    send_json(command("get_config", &id_config));
+    cJSON * j = command("subscribe_entities", &id_entities);
+    cJSON * ids = cJSON_AddArrayToObject(j, "entity_ids");
+    for(int i = 0; i < nentities; i++) cJSON_AddItemToArray(ids, cJSON_CreateString(entities[i].id));
+    send_json(j);
+    for(int i = 0; i < nentities; i++) {
+        id_fc[i][0] = id_fc[i][1] = 0;
+        if(strncmp(entities[i].id, "weather.", 8) != 0) continue;
+        for(int k = 0; k < 2; k++) {
+            j = command("weather/subscribe_forecast", &id_fc[i][k]);
+            cJSON_AddStringToObject(j, "entity_id", entities[i].id);
+            cJSON_AddStringToObject(j, "forecast_type", k ? "daily" : "hourly");
+            send_json(j);
+        }
+    }
+}
+
+/* "2026-12-27T03:00:00+01:00" -> UTC seconds */
+static time_t parse_time(const char * s)
+{
+    struct tm tm = {0};
+    int off_h = 0, off_m = 0;
+    if(!s || sscanf(s, "%d-%d-%dT%d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 5) return 0;
+    tm.tm_year -= 1900;
+    tm.tm_mon -= 1;
+    time_t t = timegm(&tm);
+    const char * z = strlen(s) > 19 ? strpbrk(s + 19, "+-") : NULL;
+    if(z && sscanf(z + 1, "%d:%d", &off_h, &off_m) >= 1) t -= (*z == '-' ? -1 : 1) * (off_h * 3600 + off_m * 60);
+    return t;
+}
+
+static void apply_forecast(ptdl_entity_t * e, bool daily, const cJSON * ev)
+{
+    ptdl_forecast_t * out = daily ? e->daily : e->hourly;
+    int max = daily ? PTDL_FC_DAILY : PTDL_FC_HOURLY, n = 0;
+    const cJSON * it;
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "forecast")) {
+        if(n >= max) break;
+        ptdl_forecast_t * f = &out[n];
+        memset(f, 0, sizeof *f);
+        const cJSON * v = cJSON_GetObjectItem(it, "datetime");
+        f->t = parse_time(cJSON_IsString(v) ? v->valuestring : NULL);
+        v = cJSON_GetObjectItem(it, "condition");
+        if(cJSON_IsString(v)) snprintf(f->condition, sizeof f->condition, "%s", v->valuestring);
+        v = cJSON_GetObjectItem(it, "temperature");
+        if(!cJSON_IsNumber(v)) continue;
+        f->temp = v->valuedouble;
+        v = cJSON_GetObjectItem(it, "templow");
+        if(cJSON_IsNumber(v)) { f->templow = v->valuedouble; f->has_low = true; }
+        n++;
+    }
+    if(daily) e->ndaily = n; else e->nhourly = n;
+    ptdl_ui_entity_changed(e);
+}
+
+static void merge_attrs(ptdl_entity_t * e, const cJSON * add)
+{
+    if(!cJSON_IsObject(add)) return;
+    if(!e->attrs) e->attrs = cJSON_CreateObject();
+    const cJSON * it;
+    cJSON_ArrayForEach(it, add) {
+        cJSON_DeleteItemFromObjectCaseSensitive(e->attrs, it->string);
+        cJSON_AddItemToObject(e->attrs, it->string, cJSON_Duplicate(it, true));
+    }
+}
+
+static void apply_entities(const cJSON * ev)
+{
+    const cJSON * it, * v;
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "a")) {          /* added: full state */
+        ptdl_entity_t * e = ptdl_entity_get(it->string);
+        if(!e) continue;
+        if(cJSON_IsString(v = cJSON_GetObjectItem(it, "s"))) snprintf(e->state, sizeof e->state, "%s", v->valuestring);
+        cJSON_Delete(e->attrs);
+        e->attrs = NULL;
+        merge_attrs(e, cJSON_GetObjectItem(it, "a"));
+        e->known = true;
+        ptdl_ui_entity_changed(e);
+    }
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "c")) {          /* changed: differences only */
+        ptdl_entity_t * e = ptdl_entity_get(it->string);
+        if(!e) continue;
+        const cJSON * plus = cJSON_GetObjectItem(it, "+"), * minus = cJSON_GetObjectItem(it, "-"), * k;
+        if(cJSON_IsString(v = cJSON_GetObjectItem(plus, "s"))) snprintf(e->state, sizeof e->state, "%s", v->valuestring);
+        merge_attrs(e, cJSON_GetObjectItem(plus, "a"));
+        cJSON_ArrayForEach(k, cJSON_GetObjectItem(minus, "a"))
+            if(cJSON_IsString(k) && e->attrs) cJSON_DeleteItemFromObjectCaseSensitive(e->attrs, k->valuestring);
+        e->known = true;
+        ptdl_ui_entity_changed(e);
+    }
+    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "r")) {          /* removed */
+        ptdl_entity_t * e = cJSON_IsString(it) ? ptdl_entity_get(it->valuestring) : NULL;
+        if(!e) continue;
+        e->known = false;
+        ptdl_ui_entity_changed(e);
+    }
+}
+
+static void on_message(const char * text, size_t len)
+{
+    last_rx_ms = ptdl_uptime_ms();
+    cJSON * j = cJSON_ParseWithLength(text, len);
+    if(!j) return;
+    const cJSON * t = cJSON_GetObjectItem(j, "type"), * idj = cJSON_GetObjectItem(j, "id");
+    const char * type = cJSON_IsString(t) ? t->valuestring : "";
+    int id = cJSON_IsNumber(idj) ? idj->valueint : 0;
+    if(!strcmp(type, "auth_required")) {
+        cJSON * a = cJSON_CreateObject();
+        cJSON_AddStringToObject(a, "type", "auth");
+        cJSON_AddStringToObject(a, "access_token", token ? token : "");
+        send_json(a);
+    }
+    else if(!strcmp(type, "auth_ok")) {
+        const cJSON * v = cJSON_GetObjectItem(j, "ha_version");
+        ptdl_log("Home Assistant: connected (version %s), watching %d entities", cJSON_IsString(v) ? v->valuestring : "?", nentities);
+        set_state(PTDL_HA_ONLINE);
+        subscribe_all();
+    }
+    else if(!strcmp(type, "auth_invalid")) {
+        const cJSON * v = cJSON_GetObjectItem(j, "message");
+        ptdl_log("Home Assistant: login refused (%s)", cJSON_IsString(v) ? v->valuestring : "?");
+        set_state(PTDL_HA_AUTH_FAILED);
+        next_try_ms = ptdl_uptime_ms() + 60000;
+        drop = true;
+    }
+    else if(!strcmp(type, "result")) {
+        if(cJSON_IsFalse(cJSON_GetObjectItem(j, "success"))) {
+            const cJSON * m = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "error"), "message");
+            ptdl_log("Home Assistant: request %d failed: %s", id, cJSON_IsString(m) ? m->valuestring : "?");
+        }
+        else if(id == id_config) {
+            const cJSON * tz = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "result"), "time_zone");
+            if(cJSON_IsString(tz) && tz->valuestring[0]) {
+                setenv("TZ", tz->valuestring, 1);
+                tzset();
+                ptdl_log("Home Assistant: time zone %s", tz->valuestring);
+            }
+        }
+    }
+    else if(!strcmp(type, "event")) {
+        const cJSON * ev = cJSON_GetObjectItem(j, "event");
+        if(id == id_entities) apply_entities(ev);
+        else for(int i = 0; i < nentities; i++)
+            for(int k = 0; k < 2; k++) if(id && id == id_fc[i][k]) apply_forecast(&entities[i], k == 1, ev);
+    }
+    cJSON_Delete(j);
+}
+
+static void disconnect(const char * why)
+{
+    if(ws.fd >= 0) ptdl_log("Home Assistant: connection lost (%s), retrying", why);
+    ptdl_ws_close(&ws);
+    drop = false;
+    if(state == PTDL_HA_ONLINE || state == PTDL_HA_CONNECTING) set_state(PTDL_HA_OFFLINE);
+}
+
+void ptdl_ha_init(void)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) entity_add(ptdl_info.widgets[i].entity);
+    for(int i = 0; i < ptdl_info.nfooter; i++) entity_add(ptdl_info.footer[i].entity);
+    token = getenv("SUPERVISOR_TOKEN");
+    if(!token || !token[0]) {
+        ptdl_log("Home Assistant: no SUPERVISOR_TOKEN, running without connection");
+        state = PTDL_HA_NO_TOKEN;
+    }
+}
+
+void ptdl_ha_poll(void)
+{
+    if(state == PTDL_HA_NO_TOKEN) return;
+    uint32_t now = ptdl_uptime_ms();
+    if(ws.fd < 0) {
+        if(now < next_try_ms) return;
+        next_try_ms = now + 5000;
+        const char * host = getenv("PTDL_HA_HOST"), * port = getenv("PTDL_HA_PORT"), * path = getenv("PTDL_HA_PATH");
+        static bool told;
+        if(ptdl_ws_open(&ws, host ? host : "supervisor", port ? port : "80", path ? path : "/core/websocket") != 0) {
+            if(!told) ptdl_log("Home Assistant: cannot connect yet, retrying every 5 s");
+            told = true;
+            return;
+        }
+        told = false;
+        last_rx_ms = last_ping_ms = now;
+        if(state != PTDL_HA_AUTH_FAILED) set_state(PTDL_HA_CONNECTING);
+        return;
+    }
+    if(ptdl_ws_poll(&ws, on_message) < 0) { disconnect("closed by server"); return; }
+    if(drop) { disconnect("closed"); return; }
+    now = ptdl_uptime_ms();           /* the poll above may have moved last_rx_ms past the old value */
+    if(state == PTDL_HA_ONLINE && now - last_ping_ms > 30000) {
+        last_ping_ms = now;
+        send_json(command("ping", NULL));
+    }
+    if(now - last_rx_ms > 75000) disconnect("no answer");
+}
+
+void ptdl_ha_toggle(const char * entity_id)
+{
+    if(state != PTDL_HA_ONLINE) return;
+    cJSON * j = command("call_service", NULL);
+    cJSON_AddStringToObject(j, "domain", "homeassistant");
+    cJSON_AddStringToObject(j, "service", "toggle");
+    cJSON * target = cJSON_AddObjectToObject(j, "target");
+    cJSON_AddStringToObject(target, "entity_id", entity_id);
+    send_json(j);
+}
+
+/* Invented values for the development snapshot, so every widget shows something */
+void ptdl_ha_demo(void)
+{
+    static const char * conds[] = {"rainy", "pouring", "cloudy", "partlycloudy", "sunny", "clear-night", "fog", "snowy"};
+    time_t now = time(NULL);
+    int n = 0;
+    for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
+        const ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
+        ptdl_entity_t * e = ptdl_entity_get(w->entity);
+        if(!e || e->known) continue;
+        e->known = true;
+        e->attrs = cJSON_CreateObject();
+        if(w->type == PTDL_W_WEATHER) {
+            snprintf(e->state, sizeof e->state, "rainy");
+            cJSON_AddNumberToObject(e->attrs, "temperature", 8);
+            cJSON_AddNumberToObject(e->attrs, "humidity", 87);
+            cJSON_AddNumberToObject(e->attrs, "wind_speed", 14.4);
+            cJSON_AddStringToObject(e->attrs, "temperature_unit", "°C");
+            cJSON_AddStringToObject(e->attrs, "wind_speed_unit", "km/h");
+            for(int k = 0; k < PTDL_FC_HOURLY; k++) {
+                e->hourly[k] = (ptdl_forecast_t){.t = now - now % 3600 + (k + 1) * 3600, .temp = 7 - k * 0.4};
+                snprintf(e->hourly[k].condition, sizeof e->hourly[k].condition, "%s", conds[k % 8]);
+            }
+            for(int k = 0; k < PTDL_FC_DAILY; k++) {
+                static const double lo[] = {5, 6, 6, 8, 4}, hi[] = {9, 9, 8, 9, 8};
+                e->daily[k] = (ptdl_forecast_t){.t = now + k * 86400, .temp = hi[k], .templow = lo[k], .has_low = true};
+                snprintf(e->daily[k].condition, sizeof e->daily[k].condition, "%s", conds[(k * 3) % 8]);
+            }
+            e->nhourly = PTDL_FC_HOURLY;
+            e->ndaily = PTDL_FC_DAILY;
+        }
+        else if(w->type == PTDL_W_SWITCH) {
+            if(n % 4 == 3) snprintf(e->state, sizeof e->state, "unavailable");
+            else snprintf(e->state, sizeof e->state, "%s", n % 2 ? "off" : "on");
+        }
+        else snprintf(e->state, sizeof e->state, "%.2f", w->min + (w->max - w->min) * (0.18 + 0.23 * (n % 4)));
+        n++;
+        ptdl_ui_entity_changed(e);
+    }
+    ptdl_ui_ha_state(PTDL_HA_ONLINE);
+}

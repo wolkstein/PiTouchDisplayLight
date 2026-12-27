@@ -2,23 +2,112 @@
 #define PTDL_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
-#define PTDL_VERSION "0.1.2"
+#define PTDL_VERSION "0.2.0"
+
+#define PTDL_MAX_TABS     8
+#define PTDL_MAX_WIDGETS  48
+#define PTDL_MAX_FOOTER   6
+#define PTDL_MAX_ZONES    8
+#define PTDL_MAX_ENTITIES 64
+#define PTDL_FC_HOURLY    6
+#define PTDL_FC_DAILY     5
+
+typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH } ptdl_wtype_t;
+
+typedef struct { double from; uint32_t color; } ptdl_zone_t;
 
 typedef struct {
-    char drm_device[128];     /* empty = auto-detect */
-    char touch_device[128];   /* empty = auto-detect */
+    ptdl_wtype_t type;
+    int tab;                    /* index into tabs, -1 = footer */
+    char entity[96];
+    char name[64];
+    char unit[16];
+    double min, max;
+    int decimals;               /* -1 = automatic */
+    bool full;                  /* full width instead of half */
+    uint32_t color;
+    ptdl_zone_t zones[PTDL_MAX_ZONES];
+    int nzones;
+    void * ui;                  /* owned by ui.c */
+} ptdl_widget_t;
+
+typedef struct {
+    char drm_device[128];       /* empty = auto-detect */
+    char touch_device[128];     /* empty = auto-detect */
     char drm_used[128];
     char touch_used[160];
-    bool ha_token;            /* SUPERVISOR_TOKEN is set */
+    bool ha_token;              /* SUPERVISOR_TOKEN is set */
     bool snapshot;
+    bool hardware_test;
+    bool german;
+    char tabs[PTDL_MAX_TABS][32];
+    int ntabs;
+    ptdl_widget_t widgets[PTDL_MAX_WIDGETS];
+    int nwidgets;
+    ptdl_widget_t footer[PTDL_MAX_FOOTER];
+    int nfooter;
 } ptdl_info_t;
 
 extern ptdl_info_t ptdl_info;
 
+/* One Home Assistant entity as far as the panel needs it */
+typedef struct {
+    time_t t;
+    char condition[24];
+    double temp, templow;
+    bool has_low;
+} ptdl_forecast_t;
+
+typedef struct {
+    char id[96];
+    char state[64];
+    bool known;                 /* a state has been received */
+    void * attrs;               /* cJSON object or NULL */
+    ptdl_forecast_t hourly[PTDL_FC_HOURLY];
+    int nhourly;
+    ptdl_forecast_t daily[PTDL_FC_DAILY];
+    int ndaily;
+} ptdl_entity_t;
+
+typedef enum { PTDL_HA_OFFLINE, PTDL_HA_CONNECTING, PTDL_HA_ONLINE, PTDL_HA_NO_TOKEN, PTDL_HA_AUTH_FAILED } ptdl_ha_state_t;
+
+void ptdl_log(const char * fmt, ...) __attribute__((format(printf, 1, 2)));
 uint32_t ptdl_uptime_ms(void);
-void ptdl_ui_create(void);
 int ptdl_write_png(const char * path, const uint8_t * px, int w, int h, int stride);
+
+/* config.c */
+void ptdl_config_load(const char * path);
+uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
+
+/* ha.c */
+void ptdl_ha_init(void);
+void ptdl_ha_poll(void);
+void ptdl_ha_demo(void);
+void ptdl_ha_toggle(const char * entity_id);
+ptdl_entity_t * ptdl_entity_get(const char * id);
+bool ptdl_entity_attr_num(const ptdl_entity_t * e, const char * key, double * out);
+const char * ptdl_entity_attr_str(const ptdl_entity_t * e, const char * key);
+
+/* ui.c, test.c */
+void ptdl_ui_create(int start_tab);
+void ptdl_ui_entity_changed(const ptdl_entity_t * e);
+void ptdl_ui_ha_state(ptdl_ha_state_t s);
+void ptdl_test_create(void);
+
+/* ws.c: minimal WebSocket client (plain TCP, text frames) */
+typedef struct {
+    int fd;
+    uint8_t * rx; size_t rx_len, rx_cap;
+    char * msg; size_t msg_len, msg_cap;
+} ptdl_ws_t;
+typedef void (*ptdl_ws_msg_cb)(const char * text, size_t len);
+int ptdl_ws_open(ptdl_ws_t * ws, const char * host, const char * port, const char * path);
+int ptdl_ws_send(ptdl_ws_t * ws, const char * text);
+int ptdl_ws_poll(ptdl_ws_t * ws, ptdl_ws_msg_cb cb);   /* <0: connection is gone */
+void ptdl_ws_close(ptdl_ws_t * ws);
 
 #endif

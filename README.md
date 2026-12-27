@@ -5,10 +5,15 @@ the display attached to the Home Assistant host: [LVGL](https://lvgl.io) on DRM/
 evdev. No X11, no Wayland, no browser. It is meant for hosts with little RAM, such as a Raspberry
 Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
-## Status
+## Features
 
-Version 0.1.0 is a hardware test only: colour bars, touch coordinates, four corners to tap and the
-memory use of the app itself. The actual panel UI and the Home Assistant connection come next.
+- Tabs with configurable widgets: weather with forecast, gauge, bar, value, switch
+- Coloured zones for gauges and bars, e.g. red/yellow/green for a battery or a tank
+- A footer with switches that stays visible on every tab
+- Live values through the Home Assistant WebSocket API, no polling
+- About 10 MB of RAM
+
+The widgets are set up in the app configuration, see [DOCS.md](pi_touch_display_light/DOCS.md).
 
 ## Installation
 
@@ -20,19 +25,18 @@ memory use of the app itself. The actual panel UI and the Home Assistant connect
 
 Other apps that use the same display (an X11 kiosk, for example) must be stopped.
 
-## Options
-
-| Option | Meaning |
-|---|---|
-| `drm_device` | DRM card, e.g. `/dev/dri/card1`. Empty = first card with a connected display. |
-| `touch_device` | Input device, e.g. `/dev/input/event4`. Empty = first touch device. |
-
 ## Development
 
 ```sh
 cd pi_touch_display_light
 docker build -t pi-touch-display-light:dev .
-docker run --rm -v "$PWD:/out" pi-touch-display-light:dev pi-touch-display-light --snapshot /out/snapshot.png
+docker run --rm -v "$PWD:/out" pi-touch-display-light:dev pi-touch-display-light --snapshot /out/snapshot.png --demo
 ```
 
-`--snapshot` renders the UI into a PNG without any hardware (720x1280 by default).
+`--snapshot` renders the UI into a PNG without any hardware (720x1280 by default). `--demo` fills the
+widgets with invented values, `--options file.json` loads a configuration, `--tab N` selects a tab.
+
+## Licences of bundled files
+
+The image contains the fonts DejaVu Sans (Bitstream Vera licence) and Material Design Icons
+(Apache License 2.0), and is built with LVGL (MIT).

@@ -27,7 +27,10 @@
 #define LV_USE_EVDEV 1
 #endif
 
-/* Fonts (ASCII only; other glyphs will come from a custom font later) */
+/* TrueType fonts at run time (text and icons); the built-in ASCII fonts are only the fallback */
+#define LV_USE_TINY_TTF 1
+#define LV_TINY_TTF_CACHE_GLYPH_CNT 160
+
 #define LV_FONT_MONTSERRAT_14 1
 #define LV_FONT_MONTSERRAT_20 1
 #define LV_FONT_MONTSERRAT_28 1
