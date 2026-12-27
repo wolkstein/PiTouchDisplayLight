@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- Places: new category "Help" with hospitals (listed first), doctors, dentists, pharmacies and
+  vets. It starts with the emergency number 112 and, in Germany, the medical advice line 116 117.
+
 ## 0.5.0
 
 - New widget `places`: sights, food, camping (sites, dump stations, water), supplies and culture

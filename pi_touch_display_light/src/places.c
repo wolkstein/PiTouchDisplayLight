@@ -39,6 +39,8 @@ static const struct { const char * tag, * en, * de; } kinds[] = {
     {"marketplace", "Market", "Markt"},
     {"theatre", "Theatre", "Theater"}, {"cinema", "Cinema", "Kino"}, {"arts_centre", "Arts centre", "Kulturzentrum"},
     {"music_venue", "Music venue", "Konzertort"}, {"planetarium", "Planetarium", "Planetarium"},
+    {"hospital", "Hospital", "Krankenhaus"}, {"clinic", "Clinic", "Klinik"}, {"doctors", "Doctor", "Arztpraxis"}, {"doctor", "Doctor", "Arztpraxis"},
+    {"dentist", "Dentist", "Zahnarzt"}, {"veterinary", "Vet", "Tierarzt"},
 };
 #define NKINDS ((int)(sizeof kinds / sizeof kinds[0]))
 
@@ -50,6 +52,7 @@ static const char * queries[PTDL_PL_CATS] = {
     "nwr(%s)[tourism~\"^(caravan_site|camp_site)$\"];nwr(%s)[amenity~\"^(sanitary_dump_station|water_point)$\"];",
     "nwr(%s)[shop~\"^(supermarket|bakery|convenience|butcher|farm|gas|laundry)$\"];nwr(%s)[amenity~\"^(fuel|pharmacy|marketplace)$\"];",
     "nwr(%s)[amenity~\"^(theatre|cinema|arts_centre|music_venue|planetarium)$\"];",
+    "nwr(%s)[amenity~\"^(hospital|clinic|doctors|dentist|pharmacy|veterinary)$\"];nwr(%s)[healthcare~\"^(hospital|clinic|doctor|dentist|pharmacy)$\"];",
 };
 
 typedef struct { int wiki; int cat; double lat, lon; int radius_km; char tag[96]; } job_t;
@@ -66,6 +69,7 @@ static struct {
     ptdl_place_t * items;
     int n;
     bool truncated;
+    char country[4];
     char * text;
     char err[80];
     char server[64];
@@ -208,9 +212,17 @@ static void fill_info(ptdl_place_t * p, const cJSON * tags, int cat, bool de)
         else if(is(tags, "fee", "no")) add(p->info, sizeof p->info, de ? "kostenlos" : "free");
     }
     if(is(tags, "fuel:lpg", "yes")) add(p->info, sizeof p->info, "LPG");
+    if(cat == 5) {
+        if(is(tags, "emergency", "yes")) add(p->info, sizeof p->info, de ? "Notaufnahme" : "emergency department");
+        if((v = tag(tags, "healthcare:speciality"))) {
+            put(buf, sizeof buf, v);
+            for(char * c = buf; *c; c++) if(*c == ';') *c = ','; else if(*c == '_') *c = ' ';
+            add(p->info, sizeof p->info, buf);
+        }
+    }
 }
 
-static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated)
+static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated, char * country)
 {
     cJSON * root = cJSON_Parse(body);
     const cJSON * els = cJSON_GetObjectItemCaseSensitive(root, "elements"), * el;
@@ -221,6 +233,8 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
     bool de = ptdl_info.german;
     cJSON_ArrayForEach(el, els) {
         const cJSON * tags = cJSON_GetObjectItemCaseSensitive(el, "tags"), * pos = cJSON_GetObjectItemCaseSensitive(el, "center");
+        const char * cc = cJSON_IsObject(tags) ? tag(tags, "ISO3166-1") : NULL;
+        if(cc && strlen(cc) == 2 && is(el, "type", "area")) { snprintf(country, 4, "%s", cc); continue; }
         if(!cJSON_IsObject(pos)) pos = el;
         const cJSON * lat = cJSON_GetObjectItemCaseSensitive(pos, "lat"), * lon = cJSON_GetObjectItemCaseSensitive(pos, "lon");
         if(!cJSON_IsObject(tags) || !cJSON_IsNumber(lat) || !cJSON_IsNumber(lon)) continue;
@@ -231,8 +245,8 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
         p->dist_km = (float)ptdl_geo_km(j->lat, j->lon, p->lat, p->lon);
         if(p->dist_km > j->radius_km) continue;
         p->kind = -1;
-        static const char * keys[] = {"historic", "tourism", "amenity", "shop"};
-        for(int k = 0; k < 4 && p->kind < 0; k++) {
+        static const char * keys[] = {"historic", "tourism", "amenity", "shop", "healthcare"};
+        for(int k = 0; k < 5 && p->kind < 0; k++) {
             const char * v = tag(tags, keys[k]);
             for(int i = 0; v && i < NKINDS; i++) if(!strcmp(v, kinds[i].tag)) { p->kind = (int8_t)i; break; }
         }
@@ -254,7 +268,7 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
         v = tag(tags, "phone");
         put(p->phone, sizeof p->phone, v ? v : tag(tags, "contact:phone"));
         put(p->wiki, sizeof p->wiki, tag(tags, "wikipedia"));
-        p->notable = j->cat == 0 && p->wiki[0];
+        p->notable = (j->cat == 0 && p->wiki[0]) || (j->cat == 5 && (is(tags, "amenity", "hospital") || is(tags, "healthcare", "hospital")));
         fill_info(p, tags, j->cat, de);
         n++;
     }
@@ -274,7 +288,10 @@ static void fetch_places(const job_t * j)
     double lat = round(j->lat * 100) / 100, lon = round(j->lon * 100) / 100;
     snprintf(around, sizeof around, "around:%d,%.2f,%.2f", (j->radius_km + 1) * 1000, lat, lon);
     snprintf(sel, sizeof sel, queries[j->cat], around, around);
-    snprintf(q, sizeof q, "[out:json][timeout:25];(%s);out tags center %d;", sel, OUT_LIMIT);
+    /* Medical help also asks which country this is, for the numbers to call there */
+    char where[120] = "";
+    if(j->cat == 5) snprintf(where, sizeof where, "is_in(%.2f,%.2f)->.a;area.a[\"ISO3166-1\"][\"admin_level\"=\"2\"];out tags;", lat, lon);
+    snprintf(q, sizeof q, "[out:json][timeout:25];(%s);out tags center %d;%s", sel, OUT_LIMIT, where);
     char * esc = curl_easy_escape(NULL, q, 0);
     size_t plen = strlen(esc ? esc : "") + 8;
     char * post = malloc(plen);
@@ -282,6 +299,7 @@ static void fetch_places(const job_t * j)
     ptdl_place_t * items = NULL;
     int n = 0;
     bool truncated = false;
+    char country[4] = "";
     const char * used = "";
     if(esc && post) {
         snprintf(post, plen, "data=%s", esc);
@@ -291,7 +309,7 @@ static void fetch_places(const job_t * j)
         for(int i = 0; i < ns && !ok; i++) {
             buf_t b = {0};
             long status = http(servers[i], post, &b, err, sizeof err);
-            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated)) { ok = true; used = servers[i]; }
+            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated, country)) { ok = true; used = servers[i]; }
             else if(status) snprintf(err, sizeof err, status == 200 ? "unexpected answer" : "HTTP %ld", status);
             free(b.p);
         }
@@ -304,6 +322,7 @@ static void fetch_places(const job_t * j)
     wk.items = items;
     wk.n = n;
     wk.truncated = truncated;
+    snprintf(wk.country, sizeof wk.country, "%s", country);
     snprintf(wk.err, sizeof wk.err, "%s", err);
     const char * host = strstr(used, "://");
     snprintf(wk.server, sizeof wk.server, "%.*s", (int)strcspn(host ? host + 3 : used, "/"), host ? host + 3 : used);
@@ -393,6 +412,8 @@ static void demo_fill(int cat, double lat, double lon, int radius_km)
         {{"Edeka", 24, 0.5, 0.7, "", "Mo-Sa 07:00-20:00", ""}, {"Bäckerei Krätz", 25, 0.2, -0.2, "", "Mo-Sa 06:00-18:00; Su 07:00-11:00", ""}, {"Aral", 31, 1.1, -0.9, "LPG", "24/7", ""},
          {"Marien-Apotheke", 32, 0.3, 0.1, "", "Mo-Fr 08:30-18:30", ""}},
         {{"Kleines Theater", 34, 0.4, 0.3, "", "", ""}, {"Hochland-Kino", 35, 0.6, -0.2, "", "", ""}, {"Kongresshaus", 36, 0.5, 0.5, "", "", ""}},
+        {{"Klinikum Garmisch-Partenkirchen", 39, 1.2, -0.8, "Notaufnahme", "24/7", ""}, {"Marien-Apotheke", 32, 0.3, 0.1, "", "Mo-Fr 08:30-18:30", ""},
+         {"Dr. Huber", 41, 0.2, 0.4, "general", "Mo-Fr 08:00-12:00", ""}, {"Zahnarztpraxis am Markt", 43, 0.5, -0.1, "", "", ""}, {"Tierarztpraxis Loisach", 44, -1.1, 0.9, "", "", ""}},
     };
     ptdl_places_t * c = &cats[cat];
     free(c->items);
@@ -411,11 +432,12 @@ static void demo_fill(int cat, double lat, double lon, int radius_km)
         put(p->wiki, sizeof p->wiki, d[cat][i].wiki);
         put(p->addr, sizeof p->addr, i == 0 ? "Linderhof 12, Ettal" : "");
         put(p->web, sizeof p->web, i == 0 ? "https://www.schlosslinderhof.de" : "");
-        p->notable = cat == 0 && p->wiki[0];
+        p->notable = (cat == 0 && p->wiki[0]) || (cat == 5 && i == 0);
         c->n++;
     }
     if(c->items) qsort(c->items, (size_t)c->n, sizeof *c->items, by_rank);
     c->state = PTDL_PL_OK;
+    snprintf(c->country, sizeof c->country, "DE");
     c->truncated = false;
     c->t = time(NULL);
 }
@@ -474,7 +496,8 @@ void ptdl_places_poll(void)
     ptdl_place_t * items = wk.items;
     int n = wk.n;
     char * text = wk.text;
-    char err[80], server[64];
+    char err[80], server[64], country[4];
+    snprintf(country, sizeof country, "%s", wk.country);
     snprintf(err, sizeof err, "%s", wk.err);
     snprintf(server, sizeof server, "%s", wk.server);
     if(done) { wk.busy = wk.done = false; wk.items = NULL; wk.text = NULL; }
@@ -499,6 +522,7 @@ void ptdl_places_poll(void)
             c->items = items;
             c->n = n;
             c->truncated = truncated;
+            snprintf(c->country, sizeof c->country, "%s", country);
             c->state = PTDL_PL_OK;
             c->t = time(NULL);
             ptdl_log("Places: %d result(s) in category %d within %d km, from %s", n, j.cat, j.radius_km, server);

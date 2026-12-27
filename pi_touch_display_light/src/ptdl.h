@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.5.0"
+#define PTDL_VERSION "0.5.1"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -110,12 +110,12 @@ typedef struct {
 extern ptdl_energy_t ptdl_energy;
 
 /* Places around the current position (places.c) */
-#define PTDL_PL_CATS 5          /* sights, food, camping, supplies, culture */
+#define PTDL_PL_CATS 6          /* sights, food, camping, supplies, culture, medical help */
 #define PTDL_PL_MAX  60         /* nearest places kept per category */
 typedef struct {
     char name[72];
     int8_t kind;                /* see ptdl_place_kind() */
-    bool notable;               /* has a Wikipedia article; listed first among the sights */
+    bool notable;               /* listed first: a sight with a Wikipedia article, a hospital */
     double lat, lon;
     float dist_km;              /* from the position of the request */
     char info[120], addr[96], hours[120], web[96], phone[32], wiki[96];
@@ -129,6 +129,7 @@ typedef struct {
     double lat, lon;            /* position and radius of the last request */
     int radius_km;
     time_t t, t_try;            /* last answer, last request */
+    char country[4];            /* medical help: ISO code of the country the position is in, as far as known */
     char err[80];
 } ptdl_places_t;
 void ptdl_places_request(int cat, double lat, double lon, int radius_km);

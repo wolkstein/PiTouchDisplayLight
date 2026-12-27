@@ -83,7 +83,7 @@ right, top to bottom.
 | `bar` | Horizontal bar. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
 | `trip` | Trip meter: what a total, such as an energy meter in kWh, has gained since it was started. Start, pause and resume like a stopwatch; hold "Zero" to reset. | `name`, `unit`, `decimals`, `price`, `currency`, `color` |
-| `places` | Places around the current position: sights, food, camping (sites, dump stations, water), supplies, culture. Needs internet, see below. | `entity` (position, default `zone.home`), `color` |
+| `places` | Places around the current position: sights, food, camping (sites, dump stations, water), supplies, culture, medical help. Needs internet, see below. | `entity` (position, default `zone.home`), `color` |
 | `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
 - `location` (weather widgets): an entity whose state is shown as the name of the place, for
@@ -102,9 +102,13 @@ Footer entries take `entity`, `name` and `color` and behave like `switch` widget
 ## Places nearby
 
 The `places` widget lists what is around the current position, nearest first, with distance and
-compass direction. Five categories can be chosen on the panel: sights, food, camping (motorhome
+compass direction. Six categories can be chosen on the panel: sights, food, camping (motorhome
 sites, campsites, dump stations, water points), supplies (supermarket, bakery, fuel, pharmacy,
-gas bottles, laundry) and culture (theatre, cinema, arts centres). The button on the right
+gas bottles, laundry), culture (theatre, cinema, arts centres) and help (hospitals first, then
+doctors, dentists, pharmacies, vets). The help list starts with the
+European emergency number 112, which is shown also without internet. In Germany it also shows
+116 117, the medical on-call service for cases that are not an emergency; advice lines of other
+countries are not listed yet. The button on the right
 changes the radius. A tap on a place shows its details: address, opening hours, phone, website
 and, where the map names one, the introduction of the Wikipedia article. Among the sights, the
 ones with a Wikipedia article are marked with a star and listed first.

@@ -888,7 +888,7 @@ static void energy_update(wui_t * u)
 
 /* ---------- places ---------- */
 
-static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15}, page_h;
+static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15, 10}, page_h;
 static ptdl_place_t pl_item;            /* the place whose details are open */
 
 static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
@@ -952,6 +952,26 @@ static void places_render(ptdl_widget_t * w, wui_t * u)
     places_status(w, u);
     lv_obj_clean(u->p_list);
     lv_obj_scroll_to_y(u->p_list, 0, LV_ANIM_OFF);
+    if(pl_cat == 5) {           /* always there, with or without internet */
+        bool de = ptdl_info.german;
+        lv_obj_t * row = box(u->p_list, inner, 92, 0x5a1d22, 12);
+        lv_obj_set_style_pad_hor(row, 16, 0);
+        lv_obj_t * n = label(row, f_l, 0xffffff, de ? "Notruf 112" : "Emergency 112");
+        lv_obj_set_pos(n, 0, 6);
+        lv_obj_t * s = label(row, f_s, 0xf0c8cb, de ? "Rettungsdienst, Feuerwehr, Polizei · EU-weit, kostenlos" : "Ambulance, fire, police · EU-wide, free of charge");
+        lv_obj_set_pos(s, 0, 54);
+        /* Advice lines differ from country to country. Only numbers that were checked are listed here;
+         * for any other country the row is left out rather than guessed. */
+        if(!strcmp(p->country, "DE")) {
+            row = box(u->p_list, inner, 92, 0x1d3a5a, 12);
+            lv_obj_set_style_pad_hor(row, 16, 0);
+            lv_obj_set_style_margin_top(row, 8, 0);
+            n = label(row, f_l, 0xffffff, de ? "Ärztlicher Rat 116 117" : "Medical advice 116 117");
+            lv_obj_set_pos(n, 0, 6);
+            s = label(row, f_s, 0xc8d8f0, de ? "Bereitschaftsdienst, wenn es kein Notfall ist · Deutschland" : "On-call doctors, when it is not an emergency · Germany");
+            lv_obj_set_pos(s, 0, 54);
+        }
+    }
     for(int i = 0; i < p->n; i++) {
         const ptdl_place_t * it = &p->items[i];
         char buf[220], dist[24];
@@ -1108,8 +1128,8 @@ static void places_row_clicked(lv_event_t * ev)
 
 static void places_build(ptdl_widget_t * w, wui_t * u, int width)
 {
-    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur"};
-    int inner = width - 40, alone = 1, cw = (inner - 4 * 8) / PTDL_PL_CATS;
+    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture", "Help"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur", "Hilfe"};
+    int inner = width - 40, alone = 1, cw = (inner - (PTDL_PL_CATS - 1) * 6) / PTDL_PL_CATS;
     for(int i = 0; i < ptdl_info.nwidgets; i++) if(&ptdl_info.widgets[i] != w && ptdl_info.widgets[i].tab == w->tab) alone = 0;
     int h = alone || page_h < 700 ? page_h : 700;
     const char * tc = getenv("PTDL_TEST_CATEGORY");       /* development */
@@ -1118,7 +1138,7 @@ static void places_build(ptdl_widget_t * w, wui_t * u, int width)
     lv_obj_set_height(u->card, h);
     for(int i = 0; i < PTDL_PL_CATS; i++) {
         lv_obj_t * c = u->p_chip[i] = box(u->card, cw, 56, COL_TRACK, 12);
-        lv_obj_set_pos(c, i * (cw + 8), 0);
+        lv_obj_set_pos(c, i * (cw + 6), 0);
         lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_opa(c, LV_OPA_70, LV_STATE_PRESSED);
         lv_obj_set_user_data(c, (void *)(intptr_t)i);
