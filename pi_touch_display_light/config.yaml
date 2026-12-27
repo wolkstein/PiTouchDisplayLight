@@ -1,0 +1,38 @@
+name: Pi Touch Display Light
+version: "0.1.0"
+slug: pi_touch_display_light
+url: https://github.com/wolkstein/PiTouchDisplayLight
+image: ghcr.io/wolkstein/pi-touch-display-light
+description: Lightweight touch panel drawn straight onto the display of the Home Assistant host, without X11 or a browser
+arch:
+  - aarch64
+startup: application
+boot: auto
+homeassistant_api: true
+# Display (DRM/KMS) and input devices. Entries that do not exist are harmless.
+devices:
+  - /dev/dri/card0
+  - /dev/dri/card1
+  - /dev/dri/card2
+  - /dev/input/event0
+  - /dev/input/event1
+  - /dev/input/event2
+  - /dev/input/event3
+  - /dev/input/event4
+  - /dev/input/event5
+  - /dev/input/event6
+  - /dev/input/event7
+  - /dev/input/event8
+  - /dev/input/event9
+  - /dev/input/event10
+  - /dev/input/event11
+  - /dev/input/event12
+  - /dev/input/event13
+  - /dev/input/event14
+  - /dev/input/event15
+options:
+  drm_device: ""
+  touch_device: ""
+schema:
+  drm_device: str?
+  touch_device: str?

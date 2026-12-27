@@ -1,0 +1,35 @@
+# Builds the aarch64 image and publishes it to the GitHub Container Registry,
+# so the Raspberry Pi only has to pull it instead of building it.
+name: Build image
+
+on:
+  push:
+    branches: [main]
+    paths: ["pi_touch_display_light/**", ".github/workflows/image.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: echo "version=$(sed -n 's/^version: *"\(.*\)"/\1/p' pi_touch_display_light/config.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: pi_touch_display_light
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pi-touch-display-light:${{ steps.v.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/pi-touch-display-light:latest
