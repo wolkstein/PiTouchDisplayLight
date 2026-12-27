@@ -22,7 +22,7 @@
 ptdl_info_t ptdl_info;
 static volatile sig_atomic_t stop_flag;
 
-static void on_signal(int sig) { stop_flag = sig; }
+static void on_signal(int sig) { stop_flag = sig; alarm(4); }      /* see on_alarm */
 
 /* Fatal signals: say what happened before dying, the log is the only trace we get on the device */
 static void put_str(const char * s) { if(write(STDOUT_FILENO, s, strlen(s)) < 0) {} }
@@ -45,8 +45,17 @@ static void on_fatal(int sig, siginfo_t * si, void * ctx)
     signal(sig, SIG_DFL);
     raise(sig);
 }
+/* A stop request that the main loop does not act on within four seconds: leave anyway, and say so.
+ * Otherwise the Supervisor kills the process without any trace in the log. */
+static void on_alarm(int sig)
+{
+    put_str("Stopped by signal, but the main loop was blocked: forced exit\n");
+    _exit(0);
+}
+
 static void install_signal_handlers(void)
 {
+    signal(SIGALRM, on_alarm);
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
     sa.sa_sigaction = on_fatal;
