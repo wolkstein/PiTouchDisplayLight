@@ -24,6 +24,7 @@ typedef struct {
     ptdl_wtype_t type;
     int tab;                    /* index into tabs, -1 = footer */
     char entity[96];
+    char location[96];          /* weather: entity whose state names the place */
     char name[64];
     char unit[16];
     double min, max;

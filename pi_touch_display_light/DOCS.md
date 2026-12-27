@@ -71,6 +71,8 @@ right, top to bottom.
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
 | `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
+- `location` (weather widgets): an entity whose state is shown as the name of the place, for
+  example a sensor with a reverse-geocoded address.
 - `min`, `max`: range of a gauge or bar, 0 to 100 if omitted.
 - `unit`: taken from the entity if omitted.
 - `zones`: coloured ranges, written as `value:colour` pairs. Each colour applies from its value

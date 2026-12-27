@@ -51,6 +51,7 @@ schema:
     - tab: str
       type: list(weather|weather_compact|energy|gauge|bar|value|switch)
       entity: str?
+      location: str?
       name: str?
       unit: str?
       min: float?

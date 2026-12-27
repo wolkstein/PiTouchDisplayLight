@@ -334,6 +334,7 @@ void ptdl_ha_init(void)
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
         if(ptdl_info.widgets[i].type == PTDL_W_ENERGY) want_energy = true;
         else entity_add(ptdl_info.widgets[i].entity);
+        if(ptdl_info.widgets[i].location[0]) entity_add(ptdl_info.widgets[i].location);
     }
     for(int i = 0; i < ptdl_info.nfooter; i++) entity_add(ptdl_info.footer[i].entity);
     token = getenv("SUPERVISOR_TOKEN");
@@ -420,6 +421,11 @@ void ptdl_ha_demo(void)
             }
             ptdl_ui_energy_changed();
             continue;
+        }
+        if(w->location[0] && ptdl_entity_get(w->location)) {
+            ptdl_entity_t * l = ptdl_entity_get(w->location);
+            l->known = true;
+            snprintf(l->state, sizeof l->state, "Garmisch-Partenkirchen");
         }
         if(!e || e->known) continue;
         e->known = true;

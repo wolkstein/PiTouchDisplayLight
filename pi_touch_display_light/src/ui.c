@@ -33,7 +33,9 @@ typedef struct {
     /* energy */
     lv_obj_t * e_val[5][3], * e_seg[7][3], * e_day[7], * e_sum[7], * e_msg;
     /* weather */
-    lv_obj_t * clock, * date, * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];
+    lv_obj_t * clock, * date, * place;
+    char place_txt[64];
+    lv_obj_t * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];
     lv_obj_t * d_day[PTDL_FC_DAILY], * d_icon[PTDL_FC_DAILY], * d_lo[PTDL_FC_DAILY], * d_fill[PTDL_FC_DAILY], * d_hi[PTDL_FC_DAILY];
     int track_w;
 } wui_t;
@@ -227,6 +229,11 @@ static void weather_build(ptdl_widget_t * w, wui_t * u, int width)
     lv_obj_set_pos(u->clock, 256, 50);
     u->date = label(u->card, f_m, COL_DIM, "");
     lv_obj_set_pos(u->date, 260, 172);
+    u->place = label(u->card, f_s, COL_TEXT, "");
+    lv_obj_set_size(u->place, 240, 26);
+    lv_label_set_long_mode(u->place, LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_style_text_align(u->place, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(u->place, 0, 204);
     u->sub = label(u->card, f_s, COL_DIM, "");                    /* humidity, wind */
     lv_obj_set_pos(u->sub, 260, 210);
 
@@ -281,6 +288,8 @@ static void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width)
     lv_label_set_long_mode(u->value, LV_LABEL_LONG_MODE_DOTS);
     u->date = label(u->card, f_s, COL_DIM, "");
     lv_obj_set_pos(u->date, 140, 130);
+    lv_obj_set_width(u->date, inner - 140 - 3 * 84 - 8);
+    lv_label_set_long_mode(u->date, LV_LABEL_LONG_MODE_DOTS);
     int n = 3, cw = 84;
     for(int i = 0; i < n; i++) {
         lv_obj_t * col = box(u->card, cw, 176, COL_CARD, 0);
@@ -294,6 +303,14 @@ static void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width)
     }
 }
 
+static void set_date(wui_t * u, const struct tm * tm)
+{
+    char date[64];
+    fmt_date(date, sizeof date, tm);
+    if(u->place || !u->place_txt[0]) lv_label_set_text(u->date, date);
+    else lv_label_set_text_fmt(u->date, "%s, %d.%d. · %s", weekday(tm->tm_wday, false), tm->tm_mday, tm->tm_mon + 1, u->place_txt);   /* compact: one line for both */
+}
+
 static void fmt_temp(char * out, size_t len, double t, const char * unit)
 {
     snprintf(out, len, "%.0f %s", t, unit);
@@ -303,6 +320,13 @@ static void fmt_temp(char * out, size_t len, double t, const char * unit)
 static void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
 {
     char buf[96], t[24];
+    const ptdl_entity_t * loc = w->location[0] ? ptdl_entity_get(w->location) : NULL;
+    snprintf(u->place_txt, sizeof u->place_txt, "%s", is_unavailable(loc) ? "" : loc->state);
+    if(u->place) lv_label_set_text(u->place, u->place_txt);
+    time_t now = time(NULL);
+    struct tm tm_now;
+    localtime_r(&now, &tm_now);
+    set_date(u, &tm_now);
     const char * unit = ptdl_entity_attr_str(e, "temperature_unit");
     if(!unit) unit = "°C";
     if(is_unavailable(e)) {
@@ -687,7 +711,11 @@ static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width)
 
 void ptdl_ui_entity_changed(const ptdl_entity_t * e)
 {
-    for(int i = 0; i < ptdl_info.nwidgets; i++) if(!strcmp(ptdl_info.widgets[i].entity, e->id)) widget_update(&ptdl_info.widgets[i], e);
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(!strcmp(w->entity, e->id)) widget_update(w, e);
+        else if(w->location[0] && !strcmp(w->location, e->id)) widget_update(w, ptdl_entity_get(w->entity));
+    }
     for(int i = 0; i < ptdl_info.nfooter; i++) if(!strcmp(ptdl_info.footer[i].entity, e->id)) widget_update(&ptdl_info.footer[i], e);
 }
 
@@ -716,7 +744,7 @@ static void clock_timer(lv_timer_t * t)
         wui_t * u = ptdl_info.widgets[i].ui;
         if(!u || !u->clock) continue;
         lv_label_set_text_fmt(u->clock, "%02d:%02d", tm.tm_hour, tm.tm_min);
-        lv_label_set_text(u->date, date);
+        set_date(u, &tm);
     }
 }
 

@@ -83,6 +83,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
     copy_str(j, "entity", w->entity, sizeof w->entity);
     copy_str(j, "name", w->name, sizeof w->name);
+    copy_str(j, "location", w->location, sizeof w->location);
     copy_str(j, "unit", w->unit, sizeof w->unit);
     char buf[128] = "";
     if(footer) { w->type = PTDL_W_SWITCH; w->tab = -1; }
