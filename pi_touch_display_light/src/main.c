@@ -219,8 +219,9 @@ static int run_drm(void)
     }
     else ptdl_log("WARNING: no touch device found, display runs without input");
 
-    if(ptdl_info.hardware_test) ptdl_test_create();
+    if(ptdl_info.hardware_test) { ptdl_log("Showing the hardware test screen"); ptdl_test_create(); }
     else { ptdl_ha_init(); ptdl_ui_create(0); }
+    ptdl_log("Panel is running");
     uint32_t next_beat = 60000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
     unsigned long loops = 0;
     if(off_after && !ptdl_info.hardware_test) power_init(disp);
@@ -289,7 +290,7 @@ int main(int argc, char ** argv)
     }
     setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
     setvbuf(stderr, NULL, _IONBF, 0);
-    ptdl_log("Pi Touch Display Light %s", PTDL_VERSION);
+    ptdl_log("Pi Touch Display Light %s (process %d)", PTDL_VERSION, (int)getpid());
     install_signal_handlers();
     ptdl_uptime_ms();
     ptdl_info.ha_token = getenv("SUPERVISOR_TOKEN") != NULL;

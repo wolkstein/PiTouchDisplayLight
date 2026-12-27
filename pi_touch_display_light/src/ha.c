@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "ptdl.h"
 #include <cjson/cJSON.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +17,27 @@ static uint32_t next_try_ms, last_rx_ms, last_ping_ms;
 static int next_id, id_config, id_entities;
 static int id_fc[PTDL_MAX_ENTITIES][2];     /* forecast subscriptions: hourly, daily */
 static bool drop;                           /* close the connection after the current message */
+
+/* Connecting happens in a helper thread: name lookup and handshake can block for many seconds while
+ * Home Assistant or the Supervisor restart, and the main loop must keep drawing and reacting to signals. */
+static struct {
+    pthread_mutex_t mu;
+    bool running, done, ok;
+    ptdl_ws_t ws;
+    char host[128], port[16], path[128];
+} conn = {.mu = PTHREAD_MUTEX_INITIALIZER};
+
+static void * connect_thread(void * arg)
+{
+    ptdl_ws_t w;
+    int r = ptdl_ws_open(&w, conn.host, conn.port, conn.path);
+    pthread_mutex_lock(&conn.mu);
+    conn.ws = w;
+    conn.ok = r == 0;
+    conn.done = true;
+    pthread_mutex_unlock(&conn.mu);
+    return NULL;
+}
 
 ptdl_energy_t ptdl_energy;
 static time_t parse_time(const char * s);
@@ -349,18 +371,36 @@ void ptdl_ha_poll(void)
     if(state == PTDL_HA_NO_TOKEN) return;
     uint32_t now = ptdl_uptime_ms();
     if(ws.fd < 0) {
-        if(now < next_try_ms) return;
-        next_try_ms = now + 5000;
-        const char * host = getenv("PTDL_HA_HOST"), * port = getenv("PTDL_HA_PORT"), * path = getenv("PTDL_HA_PATH");
         static bool told;
-        if(ptdl_ws_open(&ws, host ? host : "supervisor", port ? port : "80", path ? path : "/core/websocket") != 0) {
-            if(!told) ptdl_log("Home Assistant: cannot connect yet, retrying every 5 s");
-            told = true;
+        pthread_mutex_lock(&conn.mu);
+        if(conn.running) {
+            bool done = conn.done, ok = conn.ok;
+            if(done) { conn.running = false; if(ok) ws = conn.ws; }
+            pthread_mutex_unlock(&conn.mu);
+            if(!done) return;
+            next_try_ms = now + 5000;
+            if(!ok) {
+                if(!told) ptdl_log("Home Assistant: cannot connect yet, retrying every 5 s");
+                told = true;
+                return;
+            }
+            told = false;
+            ptdl_log("Home Assistant: link to the Supervisor is open, waiting for the login prompt");
+            last_rx_ms = last_ping_ms = now;
+            if(state != PTDL_HA_AUTH_FAILED) set_state(PTDL_HA_CONNECTING);
             return;
         }
-        told = false;
-        last_rx_ms = last_ping_ms = now;
-        if(state != PTDL_HA_AUTH_FAILED) set_state(PTDL_HA_CONNECTING);
+        pthread_mutex_unlock(&conn.mu);
+        if(now < next_try_ms) return;
+        const char * host = getenv("PTDL_HA_HOST"), * port = getenv("PTDL_HA_PORT"), * path = getenv("PTDL_HA_PATH");
+        snprintf(conn.host, sizeof conn.host, "%s", host ? host : "supervisor");
+        snprintf(conn.port, sizeof conn.port, "%s", port ? port : "80");
+        snprintf(conn.path, sizeof conn.path, "%s", path ? path : "/core/websocket");
+        conn.running = true;
+        conn.done = false;
+        pthread_t th;
+        if(pthread_create(&th, NULL, connect_thread, NULL) != 0) { conn.running = false; next_try_ms = now + 5000; }
+        else pthread_detach(th);
         return;
     }
     if(ptdl_ws_poll(&ws, on_message) < 0) { disconnect("closed by server"); return; }
@@ -371,7 +411,7 @@ void ptdl_ha_poll(void)
         send_json(command("ping", NULL));
     }
     if(state == PTDL_HA_ONLINE && nesrc && now > energy_next_ms) request_energy();
-    if(now - last_rx_ms > 75000) disconnect("no answer");
+    if(now - last_rx_ms > (state == PTDL_HA_ONLINE ? 75000u : 20000u)) disconnect(state == PTDL_HA_ONLINE ? "no answer" : "no login prompt, Home Assistant is probably still starting");
 }
 
 /* Entities that are triggered instead of switched on and off */
