@@ -78,7 +78,7 @@ static int tab_index(const char * name)
 
 static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
 {
-    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy"};
+    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip"};
     memset(w, 0, sizeof *w);
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
     copy_str(j, "entity", w->entity, sizeof w->entity);
@@ -90,7 +90,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     else {
         copy_str(j, "type", buf, sizeof buf);
         int t = -1;
-        for(int i = 0; i < 7; i++) if(!strcmp(buf, types[i])) t = i;
+        for(int i = 0; i < 8; i++) if(!strcmp(buf, types[i])) t = i;
         if(t < 0) { ptdl_log("Options: unknown widget type \"%s\" for %s", buf, w->entity); return false; }
         w->type = (ptdl_wtype_t)t;
         buf[0] = 0;
@@ -101,7 +101,11 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
         w->div = !strcmp(buf, "full") ? 1 : !strcmp(buf, "third") ? 3 : !strcmp(buf, "quarter") ? 4 : 2;
         if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_ENERGY || w->type == PTDL_W_WEATHER_COMPACT) w->div = 1;
     }
+    if(w->type == PTDL_W_TRIP && w->div > 2) w->div = 2;       /* needs room for its two buttons */
     if(!w->entity[0] && w->type != PTDL_W_ENERGY) { ptdl_log("Options: entry without entity ignored"); return false; }
+    get_num(j, "price", &w->price);
+    snprintf(w->currency, sizeof w->currency, "€");
+    copy_str(j, "currency", w->currency, sizeof w->currency);
     get_num(j, "min", &w->min);
     get_num(j, "max", &w->max);
     if(w->max <= w->min) w->max = w->min + 1;
@@ -223,4 +227,68 @@ int ptdl_config_panel_save(const char * json, size_t len)
     if(r != 0) ptdl_log("Layout: cannot write %s (%s)", panel_file(), strerror(errno));
     cJSON_free(out);
     return r;
+}
+
+/* ---------- trip meters: their state is kept in its own file, keyed by entity and label ---------- */
+
+static cJSON * trips;
+
+static const char * trip_file(void)
+{
+    const char * p = getenv("PTDL_TRIP_FILE");
+    return p ? p : "/data/trips.json";
+}
+
+static void trip_key(const ptdl_widget_t * w, char * out, size_t len)
+{
+    snprintf(out, len, "%s|%s", w->entity, w->name);
+}
+
+void ptdl_trip_load(ptdl_widget_t * w)
+{
+    if(!trips) {
+        trips = read_json(trip_file(), false);
+        if(!cJSON_IsObject(trips)) { cJSON_Delete(trips); trips = cJSON_CreateObject(); }
+    }
+    char key[200];
+    trip_key(w, key, sizeof key);
+    const cJSON * j = cJSON_GetObjectItemCaseSensitive(trips, key);
+    memset(&w->trip, 0, sizeof w->trip);
+    w->trip.price = w->price;
+    if(!j) return;
+    double v;
+    if(get_num(j, "state", &v) && v >= 0 && v <= 2) w->trip.state = (ptdl_trip_state_t)(int)v;
+    get_num(j, "acc", &w->trip.acc);
+    get_num(j, "base", &w->trip.base);
+    if(get_num(j, "last", &w->trip.last)) w->trip.has_last = true;
+    if(get_num(j, "since", &v)) w->trip.since = (time_t)v;
+    if(get_num(j, "elapsed", &v)) w->trip.elapsed = (long)v;
+    if(get_num(j, "from", &v)) w->trip.from = (time_t)v;
+    if(w->price > 0 && get_num(j, "price", &v) && v >= 0) w->trip.price = v;
+}
+
+void ptdl_trip_save(const ptdl_widget_t * w)
+{
+    if(!trips) trips = cJSON_CreateObject();
+    char key[200], tmp[256];
+    trip_key(w, key, sizeof key);
+    cJSON * j = cJSON_CreateObject();
+    cJSON_AddNumberToObject(j, "state", w->trip.state);
+    cJSON_AddNumberToObject(j, "acc", w->trip.acc);
+    cJSON_AddNumberToObject(j, "base", w->trip.base);
+    if(w->trip.has_last) cJSON_AddNumberToObject(j, "last", w->trip.last);
+    cJSON_AddNumberToObject(j, "since", (double)w->trip.since);
+    cJSON_AddNumberToObject(j, "elapsed", (double)w->trip.elapsed);
+    cJSON_AddNumberToObject(j, "from", (double)w->trip.from);
+    cJSON_AddNumberToObject(j, "price", w->trip.price);
+    cJSON_DeleteItemFromObjectCaseSensitive(trips, key);
+    cJSON_AddItemToObject(trips, key, j);
+    char * out = cJSON_Print(trips);
+    if(!out) return;
+    snprintf(tmp, sizeof tmp, "%s.tmp", trip_file());
+    FILE * f = fopen(tmp, "wb");
+    bool ok = f && fputs(out, f) >= 0;
+    if(f && fclose(f) != 0) ok = false;
+    if(!ok || rename(tmp, trip_file()) != 0) ptdl_log("Trip meter: cannot write %s (%s)", trip_file(), strerror(errno));
+    cJSON_free(out);
 }

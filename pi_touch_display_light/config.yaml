@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.3.2"
+version: "0.4.0"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
@@ -53,7 +53,7 @@ schema:
     - str
   widgets:
     - tab: str
-      type: list(weather|weather_compact|energy|gauge|bar|value|switch)
+      type: list(weather|weather_compact|energy|gauge|bar|value|switch|trip)
       entity: str?
       location: str?
       name: str?
@@ -63,6 +63,8 @@ schema:
       decimals: int(0,4)?
       zones: str?
       color: str?
+      price: float?
+      currency: str?
       size: list(full|half|third|quarter)?
   footer:
     - entity: str

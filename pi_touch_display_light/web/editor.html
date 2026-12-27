@@ -49,27 +49,27 @@ const T = {
   en: { general:"General", language:"Language", screenOff:"Display off after (minutes, 0 = never)", tabs:"Tabs", addTab:"Add tab", tabName:"Tab name",
         addWidget:"Add widget", footer:"Buttons below the tabs", footerCols:"Buttons per row", addButton:"Add button", type:"Type", entity:"Entity",
         location:"Place name from entity", name:"Label", unit:"Unit", min:"Minimum", max:"Maximum", decimals:"Decimals", zones:"Colour zones",
-        zonesHint:"e.g. 0:red, 20:yellow, 40:green", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
+        zonesHint:"e.g. 0:red, 20:yellow, 40:green", price:"Start price per unit, e.g. 0.65 (shows cost, adjustable on the panel)", currency:"Currency", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
         failed:"Saving failed", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
         auto:"automatic", noWidgets:"No widgets on this tab yet.", refresh:"Reload entity list", del:"Delete", up:"Up", down:"Down",
-        types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", switch:"Button / switch"},
+        types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", trip:"Trip meter (resettable)", switch:"Button / switch"},
         sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"} },
   de: { general:"Allgemein", language:"Sprache", screenOff:"Display aus nach (Minuten, 0 = nie)", tabs:"Tabs", addTab:"Tab hinzufügen", tabName:"Name des Tabs",
         addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
         location:"Ortsname aus Entität", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
-        zonesHint:"z. B. 0:red, 20:yellow, 40:green", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
+        zonesHint:"z. B. 0:red, 20:yellow, 40:green", price:"Startpreis je Einheit, z. B. 0.65 (zeigt Kosten, am Display einstellbar)", currency:"Währung", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
         failed:"Speichern fehlgeschlagen", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
         auto:"automatisch", noWidgets:"Auf diesem Tab sind noch keine Widgets.", refresh:"Entitätenliste neu laden", del:"Löschen", up:"Nach oben", down:"Nach unten",
-        types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", switch:"Taste / Schalter"},
+        types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", trip:"Zähler (rücksetzbar)", switch:"Taste / Schalter"},
         sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"} }
 };
 const COLORS = { red:"#e5484d", orange:"#f08c2e", yellow:"#f2c94c", green:"#3fb950", cyan:"#39c5cf", blue:"#4a9eff", purple:"#a371f7", pink:"#f778ba", white:"#f0f3f6", grey:"#8b949e" };
 const FIELDS = { weather:["entity","location"], weather_compact:["entity","location"], energy:[],
                  gauge:["entity","name","unit","min","max","decimals","zones","color","size"], bar:["entity","name","unit","min","max","decimals","zones","color","size"],
-                 value:["entity","name","unit","decimals","size"], switch:["entity","name","color","size"] };
+                 value:["entity","name","unit","decimals","size"], trip:["entity","name","unit","decimals","price","currency","color","size"], switch:["entity","name","color","size"] };
 const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],
                   toggle:["switch","light","input_boolean","fan","cover","climate","automation","media_player","button","input_button","scene","script","siren","valve","humidifier"], any:null };
-const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", value:"any", switch:"toggle" };
+const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", trip:"number", value:"any", switch:"toggle" };
 
 let cfg = { language:"en", tabs:[], widgets:[], footer:[] }, entities = [], dirty = false, entState = "";
 const $ = id => document.getElementById(id);
@@ -147,6 +147,8 @@ function widgetFields(w, footer) {
     else if (f === "max") g.append(field(L.max, text(w, "max", { number:true, placeholder:"100" })));
     else if (f === "decimals") g.append(field(L.decimals, text(w, "decimals", { number:true, step:"1", placeholder:L.auto })));
     else if (f === "zones") g.append(field(L.zones, text(w, "zones", { placeholder:L.zonesHint }), true));
+    else if (f === "price") g.append(field(L.price, text(w, "price", { number:true, placeholder:"0.00" })));
+    else if (f === "currency") g.append(field(L.currency, text(w, "currency", { placeholder:"€" })));
     else if (f === "color") g.append(field(L.color, colorSelect(w)));
     else if (f === "size") g.append(field(L.size, select(w, "size", Object.entries(L.sizes), { fallback:"half" })));
   }

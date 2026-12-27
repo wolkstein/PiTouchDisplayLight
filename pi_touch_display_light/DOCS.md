@@ -81,6 +81,7 @@ right, top to bottom.
 | `gauge` | Round gauge with needle. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `bar` | Horizontal bar. | `name`, `unit`, `min`, `max`, `decimals`, `zones`, `color` |
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
+| `trip` | Trip meter: what a total, such as an energy meter in kWh, has gained since it was started. Start, pause and resume like a stopwatch; hold "Zero" to reset. | `name`, `unit`, `decimals`, `price`, `currency`, `color` |
 | `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
 - `location` (weather widgets): an entity whose state is shown as the name of the place, for
@@ -95,6 +96,20 @@ right, top to bottom.
 
 Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
 `homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+## Trip meter
+
+The `trip` widget does no maths on power values. It takes an entity that already counts up, for
+example the integral sensor of the AC input in kWh, remembers its reading at "Start" and shows
+how much has been added since. "Pause" holds the count, "Resume" continues it without counting
+what happened in between, and a long press on "Zero" sets it back to 0. The count and its running
+time survive restarts of the app and of the host. If the source is reset, the meter keeps what it
+has counted and continues from the new reading.
+
+With `price` set (cost per unit, for example 0.65 per kWh) the meter also shows what the count
+costs, and the price can be changed on the panel itself: a tap on − or + changes it by 0.1 ct,
+holding the button by 1 ct per step. The price set on the panel is kept, also across a reset of
+the count. `currency` defaults to €. Only a single price is supported, no price tiers.
 
 ## Energy
 

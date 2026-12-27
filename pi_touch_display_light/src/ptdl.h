@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.3.2"
+#define PTDL_VERSION "0.4.0"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -16,9 +16,24 @@
 #define PTDL_FC_HOURLY    6
 #define PTDL_FC_DAILY     5
 
-typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY } ptdl_wtype_t;
+typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP } ptdl_wtype_t;
 
 typedef struct { double from; uint32_t color; } ptdl_zone_t;
+
+/* Trip meter: counts what a total (for example an energy meter in kWh) has gained since it was
+ * started, like a stopwatch. Survives restarts. */
+typedef enum { PTDL_TRIP_STOPPED, PTDL_TRIP_RUNNING, PTDL_TRIP_PAUSED } ptdl_trip_state_t;
+typedef struct {
+    ptdl_trip_state_t state;
+    double acc;                 /* counted before the current run */
+    double base;                /* reading of the entity when the current run began */
+    double last;                /* last reading seen */
+    bool has_last;
+    time_t since;               /* first start after the last reset */
+    long elapsed;               /* seconds counted before the current run */
+    time_t from;                /* start of the current run */
+    double price;               /* cost per unit, adjustable on the panel */
+} ptdl_trip_t;
 
 typedef struct {
     ptdl_wtype_t type;
@@ -33,6 +48,9 @@ typedef struct {
     uint32_t color;
     ptdl_zone_t zones[PTDL_MAX_ZONES];
     int nzones;
+    double price;               /* trip meter: cost per unit, 0 = do not show a cost */
+    char currency[8];
+    ptdl_trip_t trip;
     void * ui;                  /* owned by ui.c */
 } ptdl_widget_t;
 
@@ -101,6 +119,8 @@ void ptdl_config_load(const char * path);
 void ptdl_config_reload_panel(void);
 char * ptdl_config_panel_json(void);      /* free with free() */
 int ptdl_config_panel_save(const char * json, size_t len);
+void ptdl_trip_load(ptdl_widget_t * w);
+void ptdl_trip_save(const ptdl_widget_t * w);
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
 
 /* ha.c */

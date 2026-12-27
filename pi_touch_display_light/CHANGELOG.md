@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- New widget `trip`: a resettable meter for a total such as shore power in kWh, with start, pause,
+  resume and reset to zero. It keeps counting across restarts and can show the cost at a
+  price per unit that is set on the panel with − and +.
+
 ## 0.3.2
 
 - A tap on the switched-off display only wakes it and never switches anything, however short the tap is.
