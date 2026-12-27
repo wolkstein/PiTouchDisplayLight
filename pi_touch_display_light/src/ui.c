@@ -30,6 +30,7 @@ typedef struct {
     lv_obj_t * card, * name, * value, * sub, * bar, * arc, * needle, * icon;
     lv_point_precise_t pts[2];
     int d;                      /* gauge diameter */
+    lv_timer_t * pending;       /* switch: tapped, waiting for Home Assistant to report the new state */
     /* energy */
     lv_obj_t * e_val[5][3], * e_seg[7][3], * e_day[7], * e_sum[7], * e_msg;
     /* weather */
@@ -524,10 +525,29 @@ static void number_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
 
 /* ---------- switch ---------- */
 
+static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e);
+
+static void switch_pending_over(lv_timer_t * t)
+{
+    ptdl_widget_t * w = lv_timer_get_user_data(t);
+    ((wui_t *)w->ui)->pending = NULL;           /* the timer deletes itself after this call */
+    widget_update(w, ptdl_entity_get(w->entity));
+}
+
+/* The button never guesses: it shows "..." until Home Assistant reports the state the device
+ * really has, or falls back to the last known state when nothing comes back. */
 static void switch_clicked(lv_event_t * e)
 {
     ptdl_widget_t * w = lv_event_get_user_data(e);
+    wui_t * u = w->ui;
+    if(ptdl_ha_state() != PTDL_HA_ONLINE) return;
     ptdl_ha_activate(w->entity);
+    lv_label_set_text(u->value, "...");
+    if(u->pending) lv_timer_reset(u->pending);
+    else {
+        u->pending = lv_timer_create(switch_pending_over, ptdl_is_push_entity(w->entity) ? 1000 : 10000, w);
+        lv_timer_set_repeat_count(u->pending, 1);
+    }
 }
 
 static void switch_build(ptdl_widget_t * w, wui_t * u, int width)
@@ -548,6 +568,7 @@ static void switch_build(ptdl_widget_t * w, wui_t * u, int width)
 static void switch_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
 {
     bool push = ptdl_is_push_entity(w->entity);
+    if(u->pending) { lv_timer_delete(u->pending); u->pending = NULL; }
     bool gone = push ? !e || !e->known || !strcmp(e->state, "unavailable") : is_unavailable(e), on = !gone && !push && !strcmp(e->state, "on");
     lv_obj_set_style_bg_color(u->card, lv_color_hex(on ? w->color : COL_CARD), 0);
     lv_obj_set_style_text_color(u->name, lv_color_hex(on ? COL_DARK : gone ? COL_DIM : COL_TEXT), 0);
@@ -819,6 +840,11 @@ void ptdl_ui_destroy(void)
     clock_tm = NULL;
     lv_obj_clean(lv_screen_active());
     lbl_time = lbl_ha = tabview = NULL;
-    for(int i = 0; i < ptdl_info.nwidgets; i++) { free(ptdl_info.widgets[i].ui); ptdl_info.widgets[i].ui = NULL; }
-    for(int i = 0; i < ptdl_info.nfooter; i++) { free(ptdl_info.footer[i].ui); ptdl_info.footer[i].ui = NULL; }
+    for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
+        ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
+        wui_t * u = w->ui;
+        if(u && u->pending) lv_timer_delete(u->pending);
+        free(u);
+        w->ui = NULL;
+    }
 }
