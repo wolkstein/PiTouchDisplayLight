@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Trip meter: the count no longer drops when the source goes down a little; a lower reading is
+  treated as a reset of the source.
+- Trip meter: warns when the chosen entity is a momentary reading (such as power in W) instead of
+  a meter that counts up (such as energy in kWh).
+
 ## 0.4.0
 
 - New widget `trip`: a resettable meter for a total such as shore power in kWh, with start, pause,

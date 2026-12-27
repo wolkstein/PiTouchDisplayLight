@@ -596,8 +596,9 @@ static void trip_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
     double cur = 0;
     bool ok = state_number(e, &cur);
     if(ok) {
-        /* The source was reset or replaced: go on counting from its new reading, keep what was counted */
-        if(t->state == PTDL_TRIP_RUNNING && cur < t->base - 1e-9) {
+        /* The source went down, so it was reset or replaced: keep what was counted and go on from its
+         * new reading. The count itself never goes down. */
+        if(t->state == PTDL_TRIP_RUNNING && cur < (t->has_last ? t->last : t->base) - 1e-9) {
             if(t->has_last && t->last > t->base) t->acc += t->last - t->base;
             t->base = cur;
             ptdl_trip_save(w);
@@ -640,6 +641,13 @@ static void trip_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
         lv_label_set_text_fmt(u->t_since, de ? "seit %d.%d. %02d:%02d" : "since %d/%d %02d:%02d", tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
     }
     else lv_label_set_text(u->t_since, ok || is_unavailable(e) == false ? "" : (de ? "Quelle nicht erreichbar" : "Source unavailable"));
+    /* A momentary reading such as power in W is not something a trip meter can count */
+    const char * sc = ptdl_entity_attr_str(e, "state_class");
+    if(sc && !strcmp(sc, "measurement")) {
+        lv_label_set_text(u->t_since, de ? "Quelle ist ein Messwert, kein Zähler" : "Source is a reading, not a meter");
+        lv_obj_set_style_text_color(u->t_since, lv_color_hex(0xf0913a), 0);
+    }
+    else lv_obj_set_style_text_color(u->t_since, lv_color_hex(COL_DIM), 0);
     lv_label_set_text(u->t_go_lbl, t->state == PTDL_TRIP_RUNNING ? (de ? "Pause" : "Pause") : t->state == PTDL_TRIP_PAUSED ? (de ? "Weiter" : "Resume") : "Start");
     lv_obj_set_style_bg_color(u->t_go, lv_color_hex(t->state == PTDL_TRIP_RUNNING ? COL_TRACK : w->color), 0);
     lv_obj_set_style_text_color(u->t_go_lbl, lv_color_hex(t->state == PTDL_TRIP_RUNNING ? COL_TEXT : COL_DARK), 0);
