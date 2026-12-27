@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PTDL_VERSION "0.1.1"
+#define PTDL_VERSION "0.1.2"
 
 typedef struct {
     char drm_device[128];     /* empty = auto-detect */
@@ -17,6 +17,7 @@ typedef struct {
 
 extern ptdl_info_t ptdl_info;
 
+uint32_t ptdl_uptime_ms(void);
 void ptdl_ui_create(void);
 int ptdl_write_png(const char * path, const uint8_t * px, int w, int h, int stride);
 

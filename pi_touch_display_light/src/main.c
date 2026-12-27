@@ -67,7 +67,9 @@ static long rss_kb(void)
     return v;
 }
 
-static uint32_t tick_cb(void)
+/* Milliseconds since the app started. Not lv_tick_get(): the LVGL DRM driver installs its own
+ * tick source, which counts from host boot. */
+uint32_t ptdl_uptime_ms(void)
 {
     static struct timespec t0;
     struct timespec ts;
@@ -75,6 +77,7 @@ static uint32_t tick_cb(void)
     if(!t0.tv_sec && !t0.tv_nsec) t0 = ts;
     return (uint32_t)((ts.tv_sec - t0.tv_sec) * 1000 + (ts.tv_nsec - t0.tv_nsec) / 1000000);
 }
+static uint32_t tick_cb(void) { return ptdl_uptime_ms(); }
 
 static void logf_(const char * fmt, ...)
 {
@@ -198,13 +201,13 @@ static int run_drm(void)
         if(t == LV_NO_TIMER_READY || t > 100) t = LV_DEF_REFR_PERIOD;
         usleep(t * 1000);
         loops++;
-        uint32_t now = lv_tick_get();
+        uint32_t now = ptdl_uptime_ms();
         if(now >= next_beat) {
             logf_("Alive: uptime %u min, RSS %.1f MB, %lu loops", (unsigned)(now / 60000), rss_kb() / 1024.0, loops);
             next_beat += now < 600000 ? 60000 : 600000;
         }
     }
-    logf_("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(lv_tick_get() / 1000));
+    logf_("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
     return 0;
 }
 #endif
@@ -245,6 +248,7 @@ int main(int argc, char ** argv)
     setvbuf(stderr, NULL, _IONBF, 0);
     logf_("Pi Touch Display Light %s", PTDL_VERSION);
     install_signal_handlers();
+    ptdl_uptime_ms();
     ptdl_info.ha_token = getenv("SUPERVISOR_TOKEN") != NULL;
     ptdl_info.snapshot = snap != NULL;
     if(!snap) load_options(options);
