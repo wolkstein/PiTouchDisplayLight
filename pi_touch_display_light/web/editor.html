@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pi Touch Display Light</title>
 <style>
-  :root { color-scheme: dark; --bg:#0f1318; --card:#1a2029; --line:#2a323d; --text:#e6e9ee; --dim:#8b949e; --accent:#4a9eff; --bad:#e5484d; }
+  /* Colours: the Home Assistant theme when the page runs inside Home Assistant (set by script below),
+     otherwise the light or dark preference of the browser */
+  :root { color-scheme: light; --bg:#fafafa; --card:#ffffff; --line:#d5d9de; --text:#1c1c1e; --dim:#6b7280; --accent:#03a9f4; --on-accent:#ffffff; --bad:#db4437; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#0f1318; --card:#1a2029; --line:#2a323d; --text:#e6e9ee; --dim:#8b949e; --accent:#4a9eff; --on-accent:#0f1318; --bad:#e5484d; }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; padding:12px 12px 96px; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 var(--font, system-ui, sans-serif); padding:12px 12px 96px; }
   h1 { font-size:20px; margin:4px 0 12px; }
   h2 { font-size:17px; margin:0; }
-  .card { background:var(--card); border-radius:14px; padding:12px; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin:0 0 12px; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-top:8px; }
   label { display:block; font-size:12px; color:var(--dim); }
@@ -19,7 +24,7 @@
   input:focus, select:focus { outline:2px solid var(--accent); outline-offset:-1px; }
   button { min-height:42px; padding:8px 14px; font:inherit; color:var(--text); background:var(--line); border:0; border-radius:9px; cursor:pointer; }
   button.icon { min-width:42px; padding:8px; }
-  button.primary { background:var(--accent); color:#0f1318; font-weight:600; }
+  button.primary { background:var(--accent); color:var(--on-accent); font-weight:600; }
   button.danger { color:var(--bad); }
   button:disabled { opacity:.4; }
   .item { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; }
@@ -258,6 +263,38 @@ async function load() {
   } catch (e) { status(String(e), true); }
   render();
 }
+/* Inside Home Assistant the page is an iframe of the same origin, so the theme of the surrounding
+   page can be read: take its colours and font, and follow it when the user switches themes. */
+function applyHaTheme() {
+  let root, body;
+  try {
+    if (window.parent === window) return;
+    root = getComputedStyle(window.parent.document.documentElement);
+    body = getComputedStyle(window.parent.document.body);
+  } catch (e) { return; }
+  const map = { "--bg":"--primary-background-color", "--card":"--card-background-color", "--line":"--divider-color", "--text":"--primary-text-color",
+                "--dim":"--secondary-text-color", "--accent":"--primary-color", "--on-accent":"--text-primary-color", "--bad":"--error-color" };
+  const s = document.documentElement.style;
+  let bg = "";
+  for (const [mine, theirs] of Object.entries(map)) {
+    const v = root.getPropertyValue(theirs).trim();
+    if (!v) continue;
+    s.setProperty(mine, v);
+    if (mine === "--bg") bg = v;
+  }
+  if (body.fontFamily) s.setProperty("--font", body.fontFamily);
+  if (bg) {            /* native controls (dropdowns, scrollbars) follow the brightness of the background */
+    const probe = document.createElement("span");
+    probe.style.color = bg;
+    document.body.append(probe);
+    const rgb = getComputedStyle(probe).color.match(/[\d.]+/g) || [];
+    probe.remove();
+    if (rgb.length >= 3) s.colorScheme = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 128 ? "dark" : "light";
+  }
+}
+applyHaTheme();
+window.addEventListener("focus", applyHaTheme);
+setInterval(applyHaTheme, 3000);
 $("save").addEventListener("click", save);
 $("reload").addEventListener("click", load);
 window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
