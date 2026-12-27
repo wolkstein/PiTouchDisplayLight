@@ -17,6 +17,10 @@
 #define LV_LOG_LEVEL LV_LOG_LEVEL_ERROR
 #define LV_LOG_PRINTF 1
 
+/* A failed assertion must end the process visibly instead of spinning forever */
+#define LV_ASSERT_HANDLER_INCLUDE <stdlib.h>
+#define LV_ASSERT_HANDLER abort();
+
 /* Linux drivers: DRM/KMS with software rendering into dumb buffers, touch through evdev */
 #ifdef PTDL_WITH_DRM
 #define LV_USE_LINUX_DRM 1

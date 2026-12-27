@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define PTDL_VERSION "0.1.0"
+#define PTDL_VERSION "0.1.1"
 
 typedef struct {
     char drm_device[128];     /* empty = auto-detect */

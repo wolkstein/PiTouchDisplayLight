@@ -21,7 +21,51 @@
 ptdl_info_t ptdl_info;
 static volatile sig_atomic_t stop_flag;
 
-static void on_signal(int sig) { stop_flag = 1; }
+static void on_signal(int sig) { stop_flag = sig; }
+
+/* Fatal signals: say what happened before dying, the log is the only trace we get on the device */
+static void put_str(const char * s) { if(write(STDOUT_FILENO, s, strlen(s)) < 0) {} }
+static void put_hex(unsigned long v)
+{
+    char b[2 + 2 * sizeof v + 1];
+    int n = 0;
+    b[n++] = '0'; b[n++] = 'x';
+    for(int i = 2 * (int)sizeof v - 1; i >= 0; i--) b[n++] = "0123456789abcdef"[(v >> (4 * i)) & 15];
+    b[n] = 0;
+    put_str(b);
+}
+static void on_fatal(int sig, siginfo_t * si, void * ctx)
+{
+    put_str("FATAL: signal ");
+    put_str(sig == SIGSEGV ? "SIGSEGV" : sig == SIGBUS ? "SIGBUS" : sig == SIGFPE ? "SIGFPE" : sig == SIGILL ? "SIGILL" : sig == SIGABRT ? "SIGABRT" : "?");
+    put_str(" at address ");
+    put_hex((unsigned long)si->si_addr);
+    put_str("\n");
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+static void install_signal_handlers(void)
+{
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_sigaction = on_fatal;
+    sa.sa_flags = SA_SIGINFO | SA_RESETHAND;
+    static const int fatal[] = {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
+    for(unsigned i = 0; i < sizeof fatal / sizeof fatal[0]; i++) sigaction(fatal[i], &sa, NULL);
+    static const int stop[] = {SIGTERM, SIGINT, SIGHUP, SIGQUIT};
+    for(unsigned i = 0; i < sizeof stop / sizeof stop[0]; i++) signal(stop[i], on_signal);
+    signal(SIGPIPE, SIG_IGN);
+}
+
+static long rss_kb(void)
+{
+    FILE * f = fopen("/proc/self/status", "r");
+    char line[128]; long v = -1;
+    if(!f) return -1;
+    while(fgets(line, sizeof line, f)) if(sscanf(line, "VmRSS: %ld", &v) == 1) break;
+    fclose(f);
+    return v;
+}
 
 static uint32_t tick_cb(void)
 {
@@ -147,12 +191,20 @@ static int run_drm(void)
     else logf_("WARNING: no touch device found, display runs without input");
 
     ptdl_ui_create();
+    uint32_t next_beat = 60000;
+    unsigned long loops = 0;
     while(!stop_flag) {
         uint32_t t = lv_timer_handler();
         if(t == LV_NO_TIMER_READY || t > 100) t = LV_DEF_REFR_PERIOD;
         usleep(t * 1000);
+        loops++;
+        uint32_t now = lv_tick_get();
+        if(now >= next_beat) {
+            logf_("Alive: uptime %u min, RSS %.1f MB, %lu loops", (unsigned)(now / 60000), rss_kb() / 1024.0, loops);
+            next_beat += now < 600000 ? 60000 : 600000;
+        }
     }
-    logf_("Stopped.");
+    logf_("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(lv_tick_get() / 1000));
     return 0;
 }
 #endif
@@ -189,9 +241,10 @@ int main(int argc, char ** argv)
         else if(!strcmp(argv[i], "--options") && i + 1 < argc) options = argv[++i];
         else { fprintf(stderr, "Usage: %s [--snapshot image.png] [--size WxH] [--options file.json]\n", argv[0]); return 2; }
     }
+    setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
+    setvbuf(stderr, NULL, _IONBF, 0);
     logf_("Pi Touch Display Light %s", PTDL_VERSION);
-    signal(SIGTERM, on_signal);
-    signal(SIGINT, on_signal);
+    install_signal_handlers();
     ptdl_info.ha_token = getenv("SUPERVISOR_TOKEN") != NULL;
     ptdl_info.snapshot = snap != NULL;
     if(!snap) load_options(options);
