@@ -1,0 +1,70 @@
+---
+id: T-0043
+title: Describe how to get a place name for the weather widget from OpenStreetMap
+type: docs
+state: draft
+tier: small
+created: 2026-12-29
+updated: 2026-12-29
+depends: []
+context: [docs/PROJECT.md, docs/development/builder.md, README.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md]
+commits: []
+---
+
+## Goal
+
+A user who wants a place name in the weather widget should find in the documentation how to get one in Home Assistant, with OpenStreetMap's geocoder Nominatim, without an account or token. Decision of the maintainer, 29 December 2026; it follows T-0040, which left the service unnamed.
+
+## Context
+
+- The app itself stays as it is and contacts nothing for this (D-016). The sensor lives in Home Assistant, and Home Assistant sends the position to the service.
+- Facts read on 29 December 2026:
+  - Nominatim reverse: `https://nominatim.openstreetmap.org/reverse?lat=..&lon=..`, `format=jsonv2`, `zoom` 10 is city level, 12 town, 13 village. The answer has `name` and an `address` object whose keys depend on the place (`city`, `town`, `village`, ...).
+  - Usage policy (operations.osmfoundation.org/policies/nominatim/): at most 1 request per second; a User-Agent or Referer that identifies the application; results must be cached, and "clients sending repeatedly the same query may be classified as faulty and blocked"; "periodic requests from apps are considered bulk geocoding and as such are strongly discouraged. It may be okay if your app has very few users and applies appropriate caching of results"; the service can be withdrawn at any time.
+  - Home Assistant's `rest:` integration has `resource_template`, `headers`, `scan_interval` and a `sensor:` list with `value_template` and `value_json`.
+- What follows for the hint: ask only when the position has moved, not on a timer; round the position to two decimals (about a kilometre, as D-017 does); name the policy and link it.
+- Candidate configuration, NOT tried in a Home Assistant yet. The maintainer tries it first; only what worked goes into the documentation:
+
+```yaml
+template:
+  - sensor:
+      - name: "Position rounded"
+        state: "{{ state_attr('zone.home', 'latitude') | round(2) }},{{ state_attr('zone.home', 'longitude') | round(2) }}"
+
+rest:
+  - resource_template: "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat={{ state_attr('zone.home', 'latitude') | round(2) }}&lon={{ state_attr('zone.home', 'longitude') | round(2) }}"
+    headers:
+      User-Agent: "Home Assistant place name sensor (your contact address)"
+    scan_interval: 86400
+    sensor:
+      - name: "Place name"
+        value_template: "{{ value_json.name }}"
+
+automation:
+  - alias: "Place name follows the position"
+    triggers:
+      - trigger: state
+        entity_id: sensor.position_rounded
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.place_name
+```
+
+## Scope
+
+Not ready to build: waits for the maintainer's try of the candidate. Then: a part "A place name for the weather widget" in `DOCS.md` with the configuration that worked, the two rules above and the link to the policy; one line in `README.md` that points to it; a changelog line. Not in scope: any change to the app.
+
+## Acceptance criteria
+
+- [ ] The configuration in the documentation was tried in a Home Assistant and gave a place name
+- [ ] `DOCS.md` names the usage policy, links it and says that the position leaves Home Assistant
+- [ ] `README.md` points to that part
+
+## Verification
+
+_To be filled in after the work._
+
+## Log
+
+## Result
