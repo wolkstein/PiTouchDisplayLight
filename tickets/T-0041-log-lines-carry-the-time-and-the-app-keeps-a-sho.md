@@ -5,7 +5,7 @@ type: feature
 state: done
 tier: standard
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check.py]
 commits: [6b8103b]
@@ -95,6 +95,7 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 - 2026-12-28 ticket-builder: in_progress -> review. Times in the app log and /data/runs.log built, version 0.5.4; check.py passes; device check open
 - 2026-12-28 wolkstein: finished ticket/T-0041 at 9aaf0aa578a08b05bdc72a42013e80cebe52411c
 - 2026-12-28 planner-fable: review -> done. Reviewed by the planner, see Result; four items wait for the device
+- 2026-12-29 wolkstein: Device, 0.5.4, 29 December 2026: the maintainer installed the update; the app log now carries clean times. Whether they match the Supervisor log was not said, so no item is ticked yet
 
 ## Result
 
