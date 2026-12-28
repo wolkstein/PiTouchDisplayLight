@@ -2,13 +2,13 @@
 id: T-0023
 title: Quick tickets and learning from blocked tickets
 type: chore
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0022]
 context: [tools/tickets.py, docs/development/workflow.md]
-commits: []
+commits: [6be90a4]
 ---
 
 ## Goal
@@ -59,6 +59,8 @@ Noticed, for its own ticket: `check` counts a multi-line italic placeholder as f
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 ticket-builder-small: ready -> in_progress
 - 2026-12-28 ticket-builder-small: in_progress -> review. quick tickets (new --quick), workflow.md section, blocked tickets in session show/end, log keeps BLOCKED on blocked tickets; check passes
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+Quick tickets, the blocked report and the log fix are in the tool. Reviewed by the planner: diff read, check run. The builder found that a placeholder spanning two lines counts as filled; that is T-0029.
