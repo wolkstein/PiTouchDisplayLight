@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+- The log shows the system's memory: a start line "System: N MB RAM, N MB available", and the
+  heartbeat gets "system N MB free". Heartbeats also at 5 and 20 seconds after the start. This is
+  to find out whether a shortage of memory was behind the restarts without a closing log line.
+
 ## 0.5.2
 
 - Places: new category "Repair" with garages, car parts, tyres, DIY and hardware stores, building

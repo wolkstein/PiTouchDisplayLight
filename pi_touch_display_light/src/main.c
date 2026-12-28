@@ -68,10 +68,11 @@ static void install_signal_handlers(void)
     signal(SIGPIPE, SIG_IGN);
 }
 
-/* A value in kB from /proc/self/status: "VmRSS" for the memory in use, "VmHWM" for its peak */
-static long status_kb(const char * key)
+/* A value in kB from a file of "key: N kB" lines: /proc/self/status ("VmRSS" for the memory in use,
+ * "VmHWM" for its peak) or /proc/meminfo ("MemAvailable"). -1 if the file or the key is missing. */
+static long proc_kb(const char * file, const char * key)
 {
-    FILE * f = fopen("/proc/self/status", "r");
+    FILE * f = fopen(file, "r");
     char line[128]; long v = -1;
     if(!f) return -1;
     size_t len = strlen(key);
@@ -244,7 +245,7 @@ static int run_drm(void)
     if(ptdl_info.hardware_test) { ptdl_log("Showing the hardware test screen"); ptdl_test_create(); }
     else { ptdl_ha_init(); ptdl_ui_create(0); ptdl_web_init(); }
     ptdl_log("Panel is running");
-    uint32_t next_beat = 60000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
+    uint32_t next_beat = 5000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
     unsigned long loops = 0;
     if(!ptdl_info.hardware_test) power_init(disp);
     while(!stop_flag) {
@@ -269,8 +270,14 @@ static int run_drm(void)
         loops++;
         uint32_t now = ptdl_uptime_ms();
         if(now >= next_beat) {
-            ptdl_log("Alive: uptime %u min, RSS %.1f MB, %lu loops", (unsigned)(now / 60000), status_kb("VmRSS") / 1024.0, loops);
-            next_beat += now < 600000 ? 60000 : 600000;
+            char sys[40] = "";     /* left out when /proc/meminfo cannot be read */
+            long avail = proc_kb("/proc/meminfo", "MemAvailable");
+            if(avail >= 0) snprintf(sys, sizeof sys, ", system %ld MB free", avail / 1024);
+            double rss = proc_kb("/proc/self/status", "VmRSS") / 1024.0;
+            if(next_beat < 60000) ptdl_log("Alive: uptime %u s, RSS %.1f MB%s, %lu loops", (unsigned)(now / 1000), rss, sys, loops);
+            else ptdl_log("Alive: uptime %u min, RSS %.1f MB%s, %lu loops", (unsigned)(now / 60000), rss, sys, loops);
+            if(next_beat < 60000) next_beat = next_beat < 20000 ? 20000 : 60000;    /* early beats at 5 s and 20 s */
+            else next_beat += now < 600000 ? 60000 : 600000;
         }
     }
     if(ptdl_screen_off) screen_power(disp, true);
@@ -343,7 +350,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
     lv_refr_now(disp);
     if(ptdl_write_png(out, buf, w, h, w * 4) != 0) { ptdl_log("ERROR: cannot write %s", out); return 1; }
     ptdl_log("Snapshot written: %s (%dx%d)", out, w, h);
-    ptdl_log("Peak memory: %ld kB", status_kb("VmHWM"));     /* tools/check.py holds it against a limit */
+    ptdl_log("Peak memory: %ld kB", proc_kb("/proc/self/status", "VmHWM"));     /* tools/check.py holds it against a limit */
     return 0;
 }
 
@@ -374,6 +381,8 @@ int main(int argc, char ** argv)
     setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
     setvbuf(stderr, NULL, _IONBF, 0);
     ptdl_log("Pi Touch Display Light %s (process %d)", PTDL_VERSION, (int)getpid());
+    long mem_total = proc_kb("/proc/meminfo", "MemTotal"), mem_avail = proc_kb("/proc/meminfo", "MemAvailable");
+    if(mem_total >= 0 && mem_avail >= 0) ptdl_log("System: %ld MB RAM, %ld MB available", mem_total / 1024, mem_avail / 1024);
     install_signal_handlers();
     ptdl_uptime_ms();
     ptdl_info.ha_token = getenv("SUPERVISOR_TOKEN") != NULL;

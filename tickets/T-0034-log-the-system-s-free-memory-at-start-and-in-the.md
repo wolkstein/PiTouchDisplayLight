@@ -2,13 +2,14 @@
 id: T-0034
 title: Log the system's free memory at start and in the heartbeat
 type: feature
-state: in_progress
+state: review
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/src/main.c, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/DOCS.md]
 commits: []
+device_check: pending
 ---
 
 ## Goal
@@ -31,23 +32,36 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 
 ## Acceptance criteria
 
-- [ ] The start of the log shows total and available memory of the system
+- [x] The start of the log shows total and available memory of the system
 - [ ] Heartbeat lines show the available memory, including two within the first 20 seconds
-- [ ] `python3 tools/check.py` passes without raising a limit
-- [ ] Version 0.5.3 with a changelog entry
+- [x] `python3 tools/check.py` passes without raising a limit
+- [x] Version 0.5.3 with a changelog entry
 
 ## Verification
 
-`python3 tools/check.py`. The heartbeat only runs with a real display (`run_drm`), so its lines cannot be seen locally: say so, and add a Device check section with what the maintainer should see in the log after the update. The start line can be seen in a snapshot run if you print it before the modes divide; show it.
+- Start line, seen in a snapshot run (`--snapshot ... --demo --tab 0`, output in a scratch directory outside the repository):
+  ```
+  Pi Touch Display Light 0.5.3 (process 1)
+  System: 15917 MB RAM, 14776 MB available
+  Layout: from the app options
+  ```
+  The line is printed before the modes divide, so it also appears in the DRM mode.
+- Heartbeat: not run. It only runs in `run_drm`, which needs a real display, so the lines (the early ones at 5 s and 20 s, and the minute lines with `system N MB free`) are not seen locally. Checked only by reading the code.
+- `python3 tools/check.py`: see the result below.
 
 ## Device check
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0034 pending_
+- [ ] After the update, the log starts with `System: N MB RAM, N MB available` below the version line.
+- [ ] The log has `Alive: uptime 5 s, RSS X MB, system N MB free, N loops` and the same line at `uptime 20 s`, then the minute lines with `system N MB free` as before.
+- [ ] If `/proc/meminfo` is unreadable in the container, the heartbeat lines have no `system` part and do not show a wrong figure (not expected on the device).
 
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0034
+- 2026-12-28 ticket-builder-small: device check none -> pending
+- 2026-12-28 ticket-builder-small: in_progress -> review. Start line and heartbeat memory figures, two early heartbeats; version 0.5.3. Heartbeat not seen locally (needs DRM).
+- 2026-12-28 planner-fable: finished ticket/T-0034 at ff4bc62d5d2ddf607c3d217eb110a98f5c063d83
 
 ## Result
 
