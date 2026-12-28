@@ -40,6 +40,7 @@ Rendered with demo data. Not yet verified with a real entity on the device.
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
 - 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer reports that the weather widget shows no place name. Device check stays pending; the cause is not known yet, see T-0040
+- 2026-12-28 wolkstein: The try of 28 December 2026 was made with an empty location field (see T-0040), so it was not a try of this item. Device check stays pending until an entity with a place name exists
 
 ## Result
 
