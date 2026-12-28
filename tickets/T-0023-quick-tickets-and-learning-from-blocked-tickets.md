@@ -2,7 +2,7 @@
 id: T-0023
 title: Quick tickets and learning from blocked tickets
 type: chore
-state: ready
+state: review
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
@@ -30,19 +30,35 @@ Not in scope: statistics over time, changes to states.
 
 ## Acceptance criteria
 
-- [ ] `new --quick` produces a ticket that becomes `ready` after filling in goal, context and the files to read
-- [ ] workflow.md says when a quick ticket is appropriate
-- [ ] `session show` lists the tickets blocked since the session began, with their reasons
-- [ ] `log` on a blocked ticket leaves the ticket valid
-- [ ] `python3 tools/tickets.py check` passes
+- [x] `new --quick` produces a ticket that becomes `ready` after filling in goal, context and the files to read
+- [x] workflow.md says when a quick ticket is appropriate
+- [x] `session show` lists the tickets blocked since the session began, with their reasons
+- [x] `log` on a blocked ticket leaves the ticket valid
+- [x] `python3 tools/tickets.py check` passes
 
 ## Verification
 
 Try the commands in a throwaway copy of the repository (`git clone` of this repository into a scratch directory, then copy your changed files over; a copy without history fails the check, because done tickets name commits), including a ticket that is set to blocked during an open session.
 
+What was run, in a throwaway clone at commit d745235 with `tools/tickets.py` and `workflow.md` copied over (the real checkout was not used for these experiments):
+
+- `new "Fix a typo in the status line" --quick` created T-0029 (tier small, compact template, Scope and criterion pre-filled). `state ready` was refused while goal, context and files were still prompts; after filling them in it became `ready` and `check` passed.
+- `new --quick --tier standard` was refused.
+- `state T-0023 blocked` during the open session S-2026-12-28-2: `session show` listed T-0023 with its `BLOCKED:` text under "Tickets blocked since 2026-12-28". `session end` printed the same list, then refused for uncommitted changes outside `tickets/` (expected in the clone).
+- `log` on the blocked T-0023 added an entry that ends in `Still BLOCKED: ...`; `check` still passed. `device T-0023 pending` without a Device check section was refused and left the ticket unchanged.
+- The date filter: blocked since 2026-12-29 lists nothing; since 2026-12-28 lists T-0023.
+- In the real checkout after copying `tools/tickets.py` and `docs/development/workflow.md`: `check` passes (28 tickets, 0 problems).
+
+Not verified: the change is in the ticket tool and docs only, so no app build or render applies. Not verified: a real session with a real planner's work over several days; this is only covered by the date comparison above.
+
+Noticed, for its own ticket: `check` counts a multi-line italic placeholder as filled when only its first line is a placeholder, so a normal ticket with an unfilled two-line Goal can become `ready` (reproduced with a probe ticket in the clone, since dropped).
+
+
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 ticket-builder-small: ready -> in_progress
+- 2026-12-28 ticket-builder-small: in_progress -> review. quick tickets (new --quick), workflow.md section, blocked tickets in session show/end, log keeps BLOCKED on blocked tickets; check passes
 
 ## Result
 

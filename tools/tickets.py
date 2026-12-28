@@ -11,6 +11,7 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py next                   tickets that can be started now
     tools/tickets.py show T-0007
     tools/tickets.py new "Title" --type feature --tier standard
+    tools/tickets.py new "Title" --quick                  one-line fix: compact ticket, tier small
     tools/tickets.py state T-0007 in_progress [-m "note"] [--who NAME]
     tools/tickets.py log T-0007 "text" [--who NAME]
     tools/tickets.py device T-0007 pending | confirmed [-m "note"] [--who NAME]
@@ -118,7 +119,49 @@ _What this session is meant to achieve, and which tickets it works on (also list
 ## Review
 
 _Filled in at the end: what was done, what was verified and how, what stays open, what was
-learned. Then `tools/tickets.py session end`._
+learned. For each ticket that `session show` lists as blocked: what was missing in the ticket.
+Then `tools/tickets.py session end`._
+
+"""
+
+# A quick ticket for a one-line fix: every section holds a short prompt on one line, which the
+# check treats as empty, so the ticket is not ready until it is filled in.
+QUICK_TEMPLATE = """---
+id: {id}
+title: {title}
+type: {type}
+state: draft
+tier: small
+created: {today}
+updated: {today}
+depends: [{depends}]
+context: []
+commits: []
+---
+
+## Goal
+
+_What to change and why, in one or two lines._
+
+## Context
+
+_How the affected part works today, and the files to read (name them in `context:` above)._
+
+## Scope
+
+Only what the goal says.
+
+## Acceptance criteria
+
+- [ ] {title}
+
+## Verification
+
+_How it is checked; after the work: what was run and what could not be verified._
+
+## Log
+
+## Result
 
 """
 
@@ -496,11 +539,15 @@ def cmd_show(args):
 
 def cmd_new(args):
     TICKETS.mkdir(exist_ok=True)
+    if args.quick and args.tier not in (None, "small"):
+        raise SystemExit("--quick makes a small ticket; drop --tier or use --tier small")
+    tier = args.tier or ("small" if args.quick else "standard")
     numbers = [int(m.group(1)) for p in TICKETS.glob("T-*.md") if (m := re.match(r"T-(\d{4})", p.name))]
     tid = f"T-{max(numbers, default=0) + 1:04d}"
     slug = re.sub(r"[^a-z0-9]+", "-", args.title.lower()).strip("-")[:48].strip("-") or "ticket"
     path = TICKETS / f"{tid}-{slug}.md"
-    path.write_text(TEMPLATE.format(id=tid, title=args.title, type=args.type, tier=args.tier, today=today(),
+    template = QUICK_TEMPLATE if args.quick else TEMPLATE
+    path.write_text(template.format(id=tid, title=args.title, type=args.type, tier=tier, today=today(),
                                     depends=", ".join(d.upper() for d in args.depends)), encoding="utf-8")
     print(path.relative_to(ROOT))
     return 0
@@ -543,17 +590,21 @@ def save_if_valid(t, before, what):
     return True
 
 
+def carried_block_reason(t):
+    """For a blocked ticket: the reason to repeat in a new log entry, so that its last entry says BLOCKED."""
+    if t.meta.get("state") != "blocked":
+        return ""
+    reasons = [line for line in t.sections().get("Log", "").splitlines() if "BLOCKED:" in line]
+    return (". Still BLOCKED:" + reasons[-1].rsplit("BLOCKED:", 1)[1]) if reasons else ""
+
+
 def cmd_device(args):
     t = find(load_tickets(), args.id)
     old = t.meta.get("device_check", "none")
     before = t.path.read_text(encoding="utf-8")
     note = " ".join((args.message or "").split())
     entry = f"- {today()} {args.who or default_who()}: device check {old} -> {args.value}" + (f". {note}" if note else "")
-    if t.meta.get("state") == "blocked":
-        # The last log entry of a blocked ticket has to say what blocks it: carry that along.
-        reasons = [line for line in t.sections().get("Log", "").splitlines() if "BLOCKED:" in line]
-        if reasons:
-            entry += ". Still BLOCKED:" + reasons[-1].rsplit("BLOCKED:", 1)[1]
+    entry += carried_block_reason(t)
     t.set("device_check", args.value)
     t.set("updated", today())
     t.append_to_section("Log", entry)
@@ -564,11 +615,41 @@ def cmd_device(args):
 
 
 def cmd_log(args):
-    t = find(load_tickets(), args.id)
+    tickets = load_tickets()
+    t = find(tickets, args.id)
+    before = t.path.read_text(encoding="utf-8")
+    text = " ".join(args.text.split())
     t.set("updated", today())
-    t.append_to_section("Log", f"- {today()} {args.who or default_who()}: {' '.join(args.text.split())}")
-    t.save()
+    t.append_to_section("Log", f"- {today()} {args.who or default_who()}: {text}{carried_block_reason(t)}")
+    if not save_if_valid(t, before, "take this log entry"):
+        return 1
+    print(f"{t.meta['id']}: log entry added")
     return 0
+
+
+def blocked_since(tickets, since):
+    """Tickets that were set to blocked on or after the date 'since', with the latest BLOCKED: text of their log."""
+    found = []
+    for t in tickets:
+        lines = [line for line in t.sections().get("Log", "").splitlines() if line.startswith("- ")]
+        dated = [(m.group(1), line) for line in lines if (m := re.match(r"- (\d{4}-\d{2}-\d{2}) ", line))]
+        if not any(day >= since and "-> blocked" in line for day, line in dated):
+            continue
+        reasons = [line.rsplit("BLOCKED:", 1)[1].strip() for day, line in dated if day >= since and "BLOCKED:" in line]
+        found.append((t, reasons[-1] if reasons else "(no BLOCKED: text in the log)"))
+    return found
+
+
+def print_blocked_since(s, tickets):
+    since = s.meta.get("date", "")
+    found = blocked_since(tickets, since)
+    if not found:
+        print(f"No ticket was blocked since {since} (session {s.meta.get('id')}).")
+        return
+    print(f"Tickets blocked since {since} (session {s.meta.get('id')}): what was missing in each ticket?")
+    for t, reason in found:
+        print(f"  {t.meta.get('id')} [{t.meta.get('state')}] {t.meta.get('title', '')}")
+        print(f"      {reason}")
 
 
 def open_session(sessions):
@@ -627,6 +708,7 @@ def cmd_session(args):
             print("No session is open.")
             return 0
         print(s.path.read_text(encoding="utf-8"))
+        print_blocked_since(s, tickets)
         return 0
     if args.action == "start":
         if s:
@@ -644,6 +726,7 @@ def cmd_session(args):
     if not s:
         print("No session is open.")
         return 1
+    print_blocked_since(s, tickets)
     errors = []
     sec = s.sections()
     if not filled(sec.get("Plan", "")):
@@ -705,7 +788,8 @@ def main():
     p = sub.add_parser("new", help="create a draft ticket")
     p.add_argument("title")
     p.add_argument("--type", choices=TYPES, default="feature")
-    p.add_argument("--tier", choices=tuple(TIERS), default="standard")
+    p.add_argument("--tier", choices=tuple(TIERS), default=None, help="default: standard (small with --quick)")
+    p.add_argument("--quick", action="store_true", help="a one-line fix: compact template, tier small")
     p.add_argument("--depends", nargs="*", default=[])
     p.set_defaults(fn=cmd_new)
     p = sub.add_parser("state", help="move a ticket to another state")

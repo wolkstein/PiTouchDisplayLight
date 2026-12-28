@@ -87,6 +87,17 @@ the context window: the builder also needs room for the ticket, its own work and
 If a ticket does not fit, split it or name fewer files (for a long file, say which section
 matters). Raising the tier is the last choice.
 
+### Quick tickets
+
+`python3 tools/tickets.py new "Title" --quick` makes a ticket of tier `small` with a compact
+template: each section holds a short prompt line, Scope is pre-filled with "Only what the goal
+says." and the one acceptance criterion repeats the title. It still needs goal, context and the
+files under `context:` before it can become `ready`, and it goes through the same review.
+
+Use a quick ticket only when all of these hold: the change is one place in one file, it makes
+no design decision, and nothing a user has to learn changes. When in doubt, write a normal
+ticket; a quick ticket that turns out bigger is split or replaced, not stretched.
+
 ### What makes a ticket good
 
 - **Goal**: what and why, for a reader without the history.
@@ -196,25 +207,28 @@ though: nothing is built without a ticket.
 ### Ending a session
 
 1. `python3 tools/tickets.py session show` and `git status`.
-2. For every ticket the session touched:
+2. `python3 tools/tickets.py session show` also lists the tickets that were blocked since the
+   session began, each with its `BLOCKED:` text. For each, the review says what was missing in
+   the ticket, so that the next ticket is better. Nothing is enforced beyond printing.
+3. For every ticket the session touched:
    - built: it is reviewed by someone other than its builder (the planner, or the
      `ticket-reviewer` agent reports and the planner decides). When accepted, record result
      and commits in the ticket and move it to `done`;
    - not finished: move it back to `ready`, or to `blocked`, with a log entry that lets
      someone continue without this conversation;
    - nothing may stay `in_progress`.
-3. Commit what belongs together: code, docs, changelog and the ticket. Nothing outside
+4. Commit what belongs together: code, docs, changelog and the ticket. Nothing outside
    `tickets/` may stay uncommitted; if something should not be committed, tell the user and
    put it aside.
-4. Write the Review section of the session file:
+5. Write the Review section of the session file:
    - what was done (tickets, versions);
    - what was verified and how, and what the maintainer still has to try on the device
      (`python3 tools/tickets.py list --device`);
    - what stays open, and which ticket holds it;
    - what was learned that the next session should know. A lasting rule or fact also goes
      into `docs/` or `CLAUDE.md`.
-5. `python3 tools/tickets.py session end`, and fix whatever it reports.
-6. Commit `tickets/`. Tell the user what is ready to push; pushing `main` publishes a release
+6. `python3 tools/tickets.py session end`, and fix whatever it reports.
+7. Commit `tickets/`. Tell the user what is ready to push; pushing `main` publishes a release
    when the app changed.
 
 ## Commits and releases
