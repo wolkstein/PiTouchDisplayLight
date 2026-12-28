@@ -235,9 +235,35 @@ class Doc:
         self.body = self.body[: m.start(2)] + "\n" + content + "\n" + self.body[m.end(2):]
 
 
+def without_placeholders(text):
+    """The lines of a section without placeholders that run over several lines.
+
+    A placeholder such as `_first line` / `second line._` starts with an underscore at the start
+    of a line and ends with one at the end of a later line, with no blank line in between. Such a
+    block is removed; a single line is left to PLACEHOLDER.
+    """
+    lines = text.splitlines()
+    out, i = [], 0
+    while i < len(lines):
+        if lines[i].startswith("_"):
+            end = None
+            for j in range(i, len(lines)):
+                if not lines[j].strip():
+                    break
+                if lines[j].rstrip().endswith("_") and (j > i or len(lines[j].strip()) > 1):
+                    end = j
+                    break
+            if end is not None and end > i:
+                i = end + 1
+                continue
+        out.append(lines[i])
+        i += 1
+    return out
+
+
 def filled(text):
     """True when a section holds more than the template's placeholder."""
-    return any(not PLACEHOLDER.match(line) for line in text.splitlines())
+    return any(not PLACEHOLDER.match(line) for line in without_placeholders(text))
 
 
 def device_items(text):
