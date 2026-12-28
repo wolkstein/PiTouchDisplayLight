@@ -21,12 +21,13 @@ When the app is found stopped, its log must say when it last ran and how often i
 - The handlers for stop signals and for fatal signals write with `put_str`, not with `ptdl_log`, because they must be safe inside a signal handler. They cannot format a time with `localtime`.
 - The app log starts anew with each start of the container. `/data` survives restarts and updates; the layout of the editor is stored there (`/data/panel.json`).
 - The device may have no network time after a power cycle; a wrong clock must not break anything.
+- On 28 December 2026 the app log stopped after the line at 5 s although the app ran on (see T-0015); the app ignores SIGPIPE, so a lost standard output is silent. The record in `/data` must be written directly to the file and must not depend on standard output.
 - Rule 1 of the project is simplicity and low memory: no log framework, no growing file.
 
 ## Scope
 
 1. Every line written by `ptdl_log` starts with the local time as `HH:MM:SS`. The first line of a start also names the date.
-2. A file in `/data` records each start and each orderly stop, one line each with date, time and, for a stop, the signal and the uptime. It keeps the last 20 lines at most. At a start the app prints the lines of earlier runs after the version line, so that a start following one without a stop line is visible in the app log.
+2. A file in `/data` records each start and each orderly stop, one line each with date, time and, for a stop, the signal and the uptime. Once a minute at most, and only if it changed, the app also notes in that file that a write to standard output failed. It keeps the last 20 lines at most. At a start the app prints the lines of earlier runs after the version line, so that a start following one without a stop line is visible in the app log.
 3. `DOCS.md` says what the times and the record mean.
 
 Not in scope: times in the lines written from signal handlers; sending the log anywhere; any reaction to a missing stop line.

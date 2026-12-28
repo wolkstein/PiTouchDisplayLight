@@ -209,6 +209,25 @@ can be placed.
 An automation in Home Assistant that starts the app when it is not running would cover every
 case seen so far; it is a workaround and explains nothing.
 
+### Addition by the maintainer, same evening
+
+The power cycle may have been at 16:42 itself, so the Supervisor log may begin with that boot.
+After it the display was in use for clearly more than 30 seconds: the maintainer scrolled
+between the tabs and switched a light with a button, then left.
+
+This contradicts the app log, which has the line at 5 s and no line at 20 s. So for this start
+the app log is incomplete: the app ran on while nothing more reached the log. The app ignores
+SIGPIPE (`signal(SIGPIPE, SIG_IGN)` in `main.c`), so when the other end of its standard output
+goes away it keeps running and every later line is lost, the closing line included. For this
+start a missing closing line therefore proves nothing about how the app ended.
+
+Not shown: that the output was cut, and by what. A restart of the Supervisor or of the
+container engine within the first 20 seconds of the app would fit the times (Supervisor start
+at 16:42:47) and the three other apps found ended at 16:42:52, but nothing in hand shows it.
+It also leaves open why the Supervisor took a boot for its own restart, and when and how the
+app ended later. T-0041 records starts and stops in `/data`, which does not depend on the
+standard output.
+
 ## Scope
 
 Diagnosis first. A fix belongs to this ticket only if it is small; otherwise write a new ticket.
@@ -230,6 +249,7 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 - 2026-12-28 planner-fable: Third reboot recorded in Context: with 2 GB swap the app was off after the boot and its log shows no start attempt. BLOCKED: needs the Supervisor log of that boot (phase 'application', lines for this app, a restart of the Supervisor). Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Supervisor log of the third boot evaluated, see Context: the Supervisor logged 'Detected Supervisor restart' and skipped the phase that starts the apps; the app had ended with code 0, so the watchdog did not act. BLOCKED: needs the host log of that boot (was the Supervisor started twice?) and the maintainer's answer on when the app log's start happened. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Correction: the Supervisor log from 16:42 belongs to a fourth start (power cycle of about 16:30), not to the third reboot. The maintainer saw the app come up at that boot; its log ends 5 to 20 s after the start without a closing line. Context rewritten accordingly. BLOCKED: needs the host log of 16:25 to 16:45, or the next occurrence with the times of T-0041. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2026-12-28 wolkstein: Maintainer: after the power cycle (possibly at 16:42) the display was used for more than 30 s, tabs and a light button. The app log lacks the 20 s line, so it is incomplete for this start; the app ignores SIGPIPE and runs on silently when its output is gone. Still BLOCKED: needs the host log of 16:25 to 16:50, or the next occurrence with T-0041 in place. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 
 ## Result
 
