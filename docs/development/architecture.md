@@ -39,22 +39,45 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `ha.c` | 565 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |
 | `web.c` | 145 | Minimal HTTP server for the editor (ingress, port 8099) |
-| `ui.c` | 1350 | The panel: fonts, tabs, every widget, footer. The largest file; see below. |
+| `ui.c` | 320 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets |
+| `ui_common.h` | 55 | What the `ui*.c` files share: `wui_t`, colours, sizes, fonts, helper prototypes. Private to them |
+| `ui_<name>.c`, `ui_<name>.h` | 20 to 315 | One module per widget; see below |
 | `places.c` | 545 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |
 
-### `ui.c` by section
+### The widgets
 
-The file is divided by comment banners `/* ---------- name ---------- */`: fonts, helpers,
-weather, numbers (gauge, bar, value), switch, trip meter, places, energy, common. A ticket that
-touches one widget usually needs `ptdl.h`, the widget's section and the section "common"
-(`widget_build`, `widget_update`, `ptdl_ui_create`). When a ticket names `ui.c` as context, say
-which sections matter.
+Every widget is a module `ui_<name>.c` with a small header `ui_<name>.h`. The header declares only
+what `ui.c` calls; everything else in the module is `static`.
 
-Every widget has a `*_build` function that creates its LVGL objects once and a `*_update`
-function that is called when its entity changes. Per-widget objects live in `wui_t`.
+| Module | Lines | Widget types |
+|---|---|---|
+| `ui_weather` | 230 | `weather` and `weather_compact`: one condition table, one update function |
+| `ui_gauge` | 80 | `gauge` |
+| `ui_bar` | 45 | `bar` |
+| `ui_value` | 20 | `value` |
+| `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
+| `ui_switch` | 55 | `switch`, and every footer button |
+| `ui_trip` | 190 | `trip` |
+| `ui_places` | 315 | `places`: what is on screen. The data comes from `places.c` |
+| `ui_energy` | 115 | `energy` |
+
+- `*_build` creates the LVGL objects of a widget once, `*_update` runs when its entity changes.
+  `weather_clock` and `places_check` are called by the clock timer of `ui.c`, once a second.
+- The objects of all widgets live in one struct, `wui_t` in `ui_common.h`, reached through `w->ui`.
+- A widget module never includes the header of another widget. What two of them need becomes a
+  helper in `ui.c`, declared in `ui_common.h`.
+- A ticket for one widget usually needs `ptdl.h`, `ui_common.h` and the two files of the widget.
+
+To add a widget:
+
+1. `ui_<name>.c` and `ui_<name>.h` with the build and update functions; its objects go into `wui_t`.
+2. `ui.c`: include the header, one `case` each in `widget_build` and `widget_update`. What the widget
+   owns besides LVGL objects (a timer) is released in `ptdl_ui_destroy`.
+3. The file in `CMakeLists.txt`, the type in `ptdl.h` and in `types[]` of `config.c` (same order).
+4. The editor (`web/editor.html`), `DOCS.md`, and a layout in `tools/check/layouts/`.
 
 ### Data flow
 
