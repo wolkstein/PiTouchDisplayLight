@@ -2,13 +2,13 @@
 id: T-0017
 title: Keep the mock Home Assistant server and the test scripts in the repository
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [pi_touch_display_light/src/ha.c, pi_touch_display_light/src/ws.c, pi_touch_display_light/src/main.c, pi_touch_display_light/src/ui.c, docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md]
-commits: []
+commits: [2710351]
 ---
 
 ## Goal
@@ -72,7 +72,8 @@ No device check: the DRM path is not changed (it only never calls the new functi
 - 2026-12-28 planner-fable: blocked -> ready. Ticket corrected, see the entry above
 - 2026-12-28 ticket-builder: ready -> in_progress
 - 2026-12-28 ticket-builder: in_progress -> review. Mock server, test script and docs added; --press and --states in snapshot mode. Test passes locally; see Verification.
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
-
+The mock server and the test are in `tools/`. Reviewed by the planner: the C diff read line by line (the display path only gains two refused options), `python3 tools/test_app.py` run with four PASS. The ticket was blocked once because it gave no way to trigger a service call without a display; the planner added the two test aids. Running the test in CI is part of T-0026.
