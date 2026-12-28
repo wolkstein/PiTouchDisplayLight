@@ -1,13 +1,13 @@
 ---
 id: T-0040
 title: Weather widget shows no place name on the device
-type: bug
-state: draft
+type: docs
+state: ready
 tier: small
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 depends: []
-context: [pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/ui.c, docs/development/workflow.md]
+context: [docs/PROJECT.md, docs/development/builder.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md]
 commits: []
 ---
 
@@ -36,25 +36,46 @@ The expectation behind it: Home Assistant's own location is kept up to date from
 
 What is open is a decision of the maintainer, not a fix: document only, or let the app find the name itself, opt-in, with the rounded position (as the places widget does, D-017).
 
+### Decision of the maintainer, 29 December 2026
+
+Document only. The app does not look up the name itself: Home Assistant is the place for that, and the app should not repeat what is covered there.
+
 ## Scope
 
-Follow "Debugging" in `docs/development/workflow.md`: evidence first. If the maintainer's answers do not show the cause, the first change is a log line that names a `location` entity that is configured but has no usable state. No fix on a guess. Not in scope: looking up place names from a position.
+Text only, three places. No change to how the app works.
+
+1. `pi_touch_display_light/DOCS.md`, the list item that begins with "`location` (weather widgets):". Replace it with:
+
+   ```
+   - `location` (weather widgets): an entity whose state is shown as the name of the place. If it
+     is left empty, no place name is shown: the location of Home Assistant holds coordinates, not a
+     name, and the app does not send the position anywhere to look one up. The name has to come
+     from Home Assistant, for example from a sensor that an integration fills with a
+     reverse-geocoded address. Such an integration sends the position to its service; which one to
+     trust is your choice.
+   ```
+
+2. `pi_touch_display_light/web/editor.html`, the two label texts of the field: `location:"Place name from entity"` becomes `location:"Place name from entity (empty: no place name)"`, and `location:"Ortsname aus Entität"` becomes `location:"Ortsname aus Entität (leer: kein Ortsname)"`.
+
+3. `pi_touch_display_light/CHANGELOG.md`: add one line at the end of the list under `## 0.5.4`: "The documentation and the editor say that a weather widget shows a place name only when `location` names an entity." Do not bump the version: 0.5.4 is not published yet, and this goes out with it (decision of the planner).
+
+Not in scope: any change to C code; naming or recommending a particular geocoding service; looking up place names in the app.
 
 ## Acceptance criteria
 
 - [x] The cause is shown by evidence and written into this ticket
-- [ ] With a `location` entity whose state is a place name, the widget shows that name on the device, or the ticket says why the configuration cannot work and the documentation says what is needed
+- [ ] `DOCS.md` says that an empty `location` means no place name, and where a name has to come from
+- [ ] The editor's label of the field says so in English and in German
+- [ ] Changelog line under 0.5.4; version unchanged
+- [ ] `python3 tools/check.py` passes
 
 ## Verification
 
 _To be filled in after the work._
 
-## Device check
-
-_To be written once the cause is known._
-
 ## Log
 
 - 2026-12-28 wolkstein: Cause named by the maintainer: the field location is empty, so no name is shown, as designed. Open: whether the docs say so, or the app gets an opt-in way to find the name
+- 2026-12-29 wolkstein: draft -> ready. Cause known, the maintainer chose to document it; scope rewritten as a text change
 
 ## Result
