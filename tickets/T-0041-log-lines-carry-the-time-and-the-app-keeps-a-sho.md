@@ -2,13 +2,13 @@
 id: T-0041
 title: Log lines carry the time, and the app keeps a short record of its starts
 type: feature
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check.py]
-commits: []
+commits: [6b8103b]
 device_check: pending
 ---
 
@@ -94,5 +94,12 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 - 2026-12-28 ticket-builder: device check none -> pending
 - 2026-12-28 ticket-builder: in_progress -> review. Times in the app log and /data/runs.log built, version 0.5.4; check.py passes; device check open
 - 2026-12-28 wolkstein: finished ticket/T-0041 at 9aaf0aa578a08b05bdc72a42013e80cebe52411c
+- 2026-12-28 planner-fable: review -> done. Reviewed by the planner, see Result; four items wait for the device
 
 ## Result
+
+Version 0.5.4. `ptdl_log` puts the local time before every line; the version line ends with date, time and zone. `/data/runs.log` (or `PTDL_RUNS_FILE`) holds the last starts and orderly stops and is printed under `Earlier runs:` at each start; a failed write to standard output adds `log output lost` once per run. `tools/check.py` and `tools/test_app.py` skip the time.
+
+Review by the planner: the change was read in full, `python3 tools/check.py` passed in the working tree, and the tries with SIGKILL and with a closed standard output were repeated with the same results. Accepted as built, with two things known and left: a record file of 2048 bytes or more switches the record off until the file is removed (the app itself keeps it near 1 kB), and the file is not synced, so a power cut within seconds of a write can lose a line. `docs/PROJECT.md` now names version 0.5.4; `docs/development/building.md` got the new variable, which the scope had not listed.
+
+Not verified: the stop line in `run_drm` and everything on the device, see Device check.
