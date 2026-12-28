@@ -2,7 +2,7 @@
 id: T-0040
 title: Weather widget shows no place name on the device
 type: docs
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-28
 updated: 2026-12-29
@@ -77,5 +77,6 @@ _To be filled in after the work._
 
 - 2026-12-28 wolkstein: Cause named by the maintainer: the field location is empty, so no name is shown, as designed. Open: whether the docs say so, or the app gets an opt-in way to find the name
 - 2026-12-29 wolkstein: draft -> ready. Cause known, the maintainer chose to document it; scope rewritten as a text change
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0040
 
 ## Result
