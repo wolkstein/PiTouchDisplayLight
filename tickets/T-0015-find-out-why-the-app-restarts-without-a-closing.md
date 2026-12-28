@@ -142,10 +142,23 @@ If the app is not started at boot, neither more swap nor the Supervisor's watchd
 watchdog restarts an app that ended, it does not start one that never ran); an automation in
 Home Assistant that starts the app when Home Assistant has started would.
 
-### Supervisor log of the third boot, 28 December 2026, 16:42 (version 0.5.3)
+### Fourth start, power cycle of about 16:30, 28 December 2026 (version 0.5.3)
 
-The maintainer found the app stopped late in the evening, with the watchdog switched on, and
-sent the Supervisor log from 16:42:47 to 23:02:55. Only the lines about this app and about the
+The third reboot above was recorded at 16:24; this is a later one. The maintainer's account:
+touch tests at about 16:30, then a power cycle with the power bank switched off, everything
+started again between 16:25 and 16:35. The display came up and was ready to use. The
+maintainer left; late in the evening the app was stopped, with the watchdog switched on.
+
+App log, the only start in it: `System: 974 MB RAM, 328 MB available`, a normal connection,
+then
+
+```
+Alive: uptime 5 s, RSS 11.3 MB, system 325 MB free, 153 loops
+```
+
+and nothing after it: no line at 20 s, no closing line. The app log carries no time of day.
+
+Supervisor log, sent from 16:42:47 to 23:02:55. Only the lines about this app and about the
 Supervisor itself are kept here:
 
 ```
@@ -160,41 +173,41 @@ Supervisor itself are kept here:
 Three other apps are reported at 16:42:52 as exited with codes 137, 137 and 128; one of them is
 restarted by the watchdog ten seconds later. For this app there is no `exited` line, no
 `Starting Docker app`, no `Stopping`, no watchdog line and no WebSocket proxy line in the whole
-six hours. There is no `Phase 'application'` line at all.
+six hours.
 
 What this shows:
 
-- The Supervisor did not start the app after this boot. This confirms the third case.
-- The reason is in the log: `Detected Supervisor restart`. In the Supervisor's source
+- The process of the only start in the app log ended, or stopped logging, between 5 and 20
+  seconds after its start, without a closing line. If the app log holds only the last start of
+  the container, the app was gone within 20 seconds of the start the maintainer saw. Free
+  memory five seconds after the start was 325 MB, so the system was not short of memory at
+  that moment.
+- The Supervisor was started again at 16:42:47, minutes after the boot, and took it for a
+  restart of itself (`Detected Supervisor restart`). In the Supervisor's source
   (`supervisor/core.py`, read on 28 December 2026) `Core.start()` returns right after that line
-  and skips the phases `system`, `services` and `application`. The line is logged when the
-  kernel's boot id equals the one the Supervisor stored last, and the Supervisor stores it at
-  the end of a complete start and when it is stopped.
-- The app ends with code 0 after a stop signal (`return 0` in `main.c`), so its container was
-  "stopped", not "failed". That fits the missing `exited with non-zero exit code` line, and it
-  fits that the watchdog left it alone while it restarted an app that had ended with 137.
+  and skips the phases `system`, `services` and `application`: from then on nothing started
+  this app.
+- From 16:42:53 on the watchdog did nothing for this app in six hours.
 
 What is not shown:
 
-- Why the Supervisor took a host reboot for its own restart. The suspicion: as at 15:21, the
-  Supervisor was started twice during this boot, and the first instance stored the boot id
-  when it was stopped, before it had started any app. The log begins with the second instance,
-  so the first is not in it. The host log of that boot would show it (two starts of the
-  Supervisor container).
-- That the watchdog never restarts an app that ended with code 0 in this situation. It was read
-  from the log, not from the Supervisor's code.
+- What happened between the boot and 16:42:47. The log of the Supervisor's first instance is
+  not in what was sent, and the app log has no times.
+- What ended the app. No closing line means it could not catch it (SIGKILL), or it hung; code
+  137 would be expected to give an `exited with non-zero exit code` line at 16:42:52 as for the
+  other three apps, and there is none.
+- Why the Supervisor was started a second time.
+- How the watchdog decides. The app ends with code 0 after a stop signal (`return 0` in
+  `main.c`), which would make its container "stopped" and not "failed"; whether that is what
+  happened here, and whether the watchdog ignores that state, is not known.
 
-App log sent with it: one start of 0.5.3 with `System: 974 MB RAM, 328 MB available`, a normal
-connection, `Alive: uptime 5 s, RSS 11.3 MB, system 325 MB free, 153 loops`, and then nothing.
-The Supervisor log has no start of the app between 16:42 and 23:02, so when this start happened
-and whether the app was still running when the log was copied is not known; the maintainer is
-asked.
+Evidence to get: the host log from 16:25 to 16:45 of that day, reduced to lines about memory
+(`Out of memory`, `Killed process`), the Supervisor container and this app's container. T-0041
+gives the app log a time of day and a record of earlier starts, so that the next occurrence
+can be placed.
 
-Consequence, not built: this case is outside the app. An automation in Home Assistant that
-starts the app when Home Assistant has started would cover it, and would also cover the kill at
-13:46. Whether the app should end with a non-zero code after a stop signal, so that the
-watchdog treats it as failed, is not decided; it would also restart the app after a wanted
-stop, unless the Supervisor's own stop is told apart.
+An automation in Home Assistant that starts the app when it is not running would cover every
+case seen so far; it is a workaround and explains nothing.
 
 ## Scope
 
@@ -216,6 +229,7 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 - 2026-12-28 planner-fable: Second power cycle and the device's memory and swap figures recorded in Context. One kill is explained (restart of the Supervisor during boot), the one of 13:46 is not. BLOCKED: needs a cold start with version 0.5.3, whose log shows the free memory in the first seconds, or the host log of a kill. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 planner-fable: Third reboot recorded in Context: with 2 GB swap the app was off after the boot and its log shows no start attempt. BLOCKED: needs the Supervisor log of that boot (phase 'application', lines for this app, a restart of the Supervisor). Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Supervisor log of the third boot evaluated, see Context: the Supervisor logged 'Detected Supervisor restart' and skipped the phase that starts the apps; the app had ended with code 0, so the watchdog did not act. BLOCKED: needs the host log of that boot (was the Supervisor started twice?) and the maintainer's answer on when the app log's start happened. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2026-12-28 wolkstein: Correction: the Supervisor log from 16:42 belongs to a fourth start (power cycle of about 16:30), not to the third reboot. The maintainer saw the app come up at that boot; its log ends 5 to 20 s after the start without a closing line. Context rewritten accordingly. BLOCKED: needs the host log of 16:25 to 16:45, or the next occurrence with the times of T-0041. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 
 ## Result
 
