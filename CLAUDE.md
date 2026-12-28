@@ -30,6 +30,13 @@ if they are missing; everything also works without them.
   a general agent with the tier's model (small: haiku, standard: sonnet, complex: opus) and
   tell it to read and follow `docs/development/builder.md` for that ticket. The planner builds
   itself only when a ticket is `complex` and no split makes sense, or when the user asks.
+- Building in a working tree (the default for an agent; see "Working trees" in
+  `docs/development/workflow.md`): `python3 tools/tickets.py start T-nnnn` in the main checkout,
+  commit `Start T-nnnn`, then give the builder the working tree path it prints. The builder
+  commits in that tree. Review the branch with `git diff main...ticket/T-nnnn`, then `finish`
+  stages the squash; commit the change with the ticket in `review`, record the commit under
+  `commits:` and `state T-nnnn done`, commit `T-nnnn done`, then `finish T-nnnn --cleanup`. A
+  single small ticket may be built directly in the main checkout instead.
 - A ticket must be buildable from what it names. Put what you learned in the conversation into
   its Context section; the builder will not see the conversation.
 - When a builder reports a problem, solve it together: fix the ticket or the plan. Do not tell

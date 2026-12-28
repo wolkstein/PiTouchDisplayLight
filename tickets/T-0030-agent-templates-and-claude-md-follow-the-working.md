@@ -2,7 +2,7 @@
 id: T-0030
 title: Agent templates and CLAUDE.md follow the working tree routine
 type: docs
-state: in_progress
+state: review
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
@@ -25,16 +25,27 @@ The four templates in `tools/claude/agents/` and `CLAUDE.md`. Not the documents 
 
 ## Acceptance criteria
 
-- [ ] Agent templates and CLAUDE.md follow the working tree routine
+- [x] Agent templates and CLAUDE.md follow the working tree routine
 
 ## Verification
 
-Read the four templates and `CLAUDE.md` against builder.md and reviewer.md: no sentence may contradict them. `python3 tools/tickets.py check` passes.
+- Read the four templates and `CLAUDE.md` against builder.md and reviewer.md. Builder templates
+  (small, standard, complex): "You do not commit" replaced by working-tree commit rule, main
+  checkout no commit, never `done`. Reviewer template: working tree reviews
+  `git diff main...ticket/T-nnnn` with clean `git status`. CLAUDE.md: new bullet with the
+  `start` / `finish` / `finish --cleanup` routine, consistent with workflow.md "Working trees".
+  `grep "do not commit\|You do not commit"` over the templates and CLAUDE.md finds nothing.
+- Command names checked against `tools/tickets.py` (`cmd_start`, `cmd_finish`, `--cleanup`).
+- `python3 tools/tickets.py check`: "30 ticket(s), 2 session(s), 0 problem(s)", exit 0.
+- Not verified: the installed copies in `.claude/` are not refreshed (out of scope; they need
+  refreshing by hand, e.g. `python3 tools/tickets.py claude-setup`). No device check applies.
 
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0030
+- 2026-12-28 ticket-builder-small: in_progress -> review. Agent templates and CLAUDE.md follow the working tree routine
+- 2026-12-28 planner-fable: finished ticket/T-0030 at 4ab1cd1c06cedf7f54c20ab8927e8c0717470b85
 
 ## Result
 

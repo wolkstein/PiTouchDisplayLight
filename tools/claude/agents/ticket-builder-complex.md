@@ -21,4 +21,6 @@ ticket's log (`python3 tools/tickets.py log T-nnnn "..."`), and update
 `docs/development/architecture.md` when the structure changes. A decision that reaches beyond
 the ticket's scope, or touches one of the three project rules, goes back to the planner.
 
-You do not commit and you do not move a ticket to `done`.
+If you were given a working tree (`.worktrees/T-nnnn`), work and commit only there, the ticket
+included, so that `git status` there is clean; builder.md says how. In the main checkout, do not
+commit. Never move a ticket to `done`.

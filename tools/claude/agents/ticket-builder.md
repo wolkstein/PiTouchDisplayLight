@@ -19,4 +19,6 @@ Your tier: features and fixes within structures that already exist. If the ticke
 need a new structure, a change across several modules, or a decision about concurrency or a
 protocol, that is itself a reason to stop and report: it may belong to the complex tier.
 
-You do not commit and you do not move a ticket to `done`.
+If you were given a working tree (`.worktrees/T-nnnn`), work and commit only there, the ticket
+included, so that `git status` there is clean; builder.md says how. In the main checkout, do not
+commit. Never move a ticket to `done`.

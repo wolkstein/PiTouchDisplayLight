@@ -19,4 +19,6 @@ Your tier: small, precisely specified changes. If the ticket asks you for a desi
 for more than a narrow change in the files it names, that is itself a reason to stop and
 report: it was assigned to the wrong tier.
 
-You do not commit and you do not move a ticket to `done`.
+If you were given a working tree (`.worktrees/T-nnnn`), work and commit only there, the ticket
+included, so that `git status` there is clean; builder.md says how. In the main checkout, do not
+commit. Never move a ticket to `done`.
