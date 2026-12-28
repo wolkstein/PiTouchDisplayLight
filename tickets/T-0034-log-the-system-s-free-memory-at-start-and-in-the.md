@@ -2,7 +2,7 @@
 id: T-0034
 title: Log the system's free memory at start and in the heartbeat
 type: feature
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
@@ -47,6 +47,7 @@ _What the maintainer has to try on the device, one "- [ ] ..." each; then: tools
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0034
 
 ## Result
 
