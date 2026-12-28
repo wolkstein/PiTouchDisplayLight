@@ -43,6 +43,7 @@ Tested against the real services with a neutral test position (categories sights
 ## Log
 
 - 2026-12-28 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+- 2026-12-28 planner-fable: device check pending -> pending. Memory of the places widget seen in the night run of 28 December: about 5 to 7 MB while lists are held, released again; the detail view was not looked at separately
 
 ## Result
 
