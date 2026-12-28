@@ -2,13 +2,13 @@
 id: T-0030
 title: Agent templates and CLAUDE.md follow the working tree routine
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/development/builder.md, docs/development/reviewer.md, CLAUDE.md, tools/claude/agents/ticket-builder.md, tools/claude/agents/ticket-builder-small.md, tools/claude/agents/ticket-builder-complex.md, tools/claude/agents/ticket-reviewer.md]
-commits: []
+commits: [8598abb]
 ---
 
 ## Goal
@@ -46,6 +46,8 @@ The four templates in `tools/claude/agents/` and `CLAUDE.md`. Not the documents 
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0030
 - 2026-12-28 ticket-builder-small: in_progress -> review. Agent templates and CLAUDE.md follow the working tree routine
 - 2026-12-28 planner-fable: finished ticket/T-0030 at 4ab1cd1c06cedf7f54c20ab8927e8c0717470b85
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+Templates and `CLAUDE.md` describe the working tree routine. First ticket built in a working tree, on the Windows drive: `start` took three seconds, the builder committed there, `finish` staged the squash next to another builder's uncommitted files. Reviewed by the planner from `git diff main...ticket/T-0030`.
