@@ -2,13 +2,13 @@
 id: T-0022
 title: Track what still has to be tried on the device
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [tools/tickets.py, docs/development/workflow.md, docs/development/builder.md, docs/development/reviewer.md]
-commits: []
+commits: [8743d9a]
 ---
 
 ## Goal
@@ -72,6 +72,8 @@ still to be tried.
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 ticket-builder: ready -> in_progress
 - 2026-12-28 ticket-builder: in_progress -> review. device_check key, section, device command, list --device and status; seven tickets set to pending
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+Device checks are tracked beside the state. Reviewed by the planner: diff read, `list --device` and `check` run on the real tree. Accepted beyond the ticket text: the check rejects a second Device check section and items without a checkbox; a failed try gets a new ticket. Follow-ups noted for later: `log` on a blocked ticket breaks the BLOCKED rule; throwaway copies must be made with `git clone`; T-0009 lacks a device check for the dark theme.
