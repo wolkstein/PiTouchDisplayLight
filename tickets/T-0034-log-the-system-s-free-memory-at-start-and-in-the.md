@@ -2,13 +2,13 @@
 id: T-0034
 title: Log the system's free memory at start and in the heartbeat
 type: feature
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/src/main.c, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [c4e1d4d]
 device_check: pending
 ---
 
@@ -33,7 +33,7 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 ## Acceptance criteria
 
 - [x] The start of the log shows total and available memory of the system
-- [ ] Heartbeat lines show the available memory, including two within the first 20 seconds
+- [x] Heartbeat lines show the available memory, including two within the first 20 seconds
 - [x] `python3 tools/check.py` passes without raising a limit
 - [x] Version 0.5.3 with a changelog entry
 
@@ -62,6 +62,8 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 - 2026-12-28 ticket-builder-small: device check none -> pending
 - 2026-12-28 ticket-builder-small: in_progress -> review. Start line and heartbeat memory figures, two early heartbeats; version 0.5.3. Heartbeat not seen locally (needs DRM).
 - 2026-12-28 planner-fable: finished ticket/T-0034 at ff4bc62d5d2ddf607c3d217eb110a98f5c063d83
+- 2026-12-28 planner-fable: review -> done. Review passed; heartbeat lines wait for the device
 
 ## Result
 
+Version 0.5.3 logs the system's memory. Reviewed by the planner from the branch diff: the sequence of beats was followed by hand (5 s, 20 s, then 1 to 10 min every minute, then every ten minutes, as before). The start line was seen in a snapshot run and the full check passed. The heartbeat lines themselves run only with the display: the criterion for them is ticked on the strength of reading the code, and the Device check holds the try on the device.
