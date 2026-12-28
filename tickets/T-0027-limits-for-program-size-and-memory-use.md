@@ -2,7 +2,7 @@
 id: T-0027
 title: Limits for program size and memory use
 type: chore
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
@@ -41,6 +41,7 @@ Run `python3 tools/check.py`; lower each limit once to see the step fail, and re
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0027
 
 ## Result
 
