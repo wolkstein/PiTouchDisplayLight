@@ -40,6 +40,7 @@ Built and rendered. On the device the power bank answers so fast that the waitin
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+- 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer could not produce the case yet. The only switch in use answers at once; no button with a missing or faulty entity has been tried. Device check stays pending
 
 ## Result
 
