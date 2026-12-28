@@ -3,3 +3,4 @@ build/
 !docs/*.png
 .claude/
 __pycache__/
+.worktrees/

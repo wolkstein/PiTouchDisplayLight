@@ -3,8 +3,12 @@
 For whoever reviews a ticket in state `review`: the planner, another contributor, or the
 `ticket-reviewer` agent. The reviewer is never the one who built it.
 
-1. Read `docs/PROJECT.md`, the ticket, and the change itself: `git status` and `git diff` (new
-   files in full). Judge the change, not the builder's summary of it.
+1. Read `docs/PROJECT.md`, the ticket, and the change itself (new files in full). Judge the
+   change, not the builder's summary of it.
+   - Built in a working tree (`.worktrees/T-nnnn`): `git diff main...ticket/T-nnnn`, and
+     `git status` in the working tree, which must be clean. Read the ticket and run the checks
+     there, without changing anything.
+   - Built in the main checkout: `git status` and `git diff`.
 2. Check, in this order:
    - **Asked for.** Does the change do what the goal and the acceptance criteria say, no less
      and no more? Anything outside the scope is a finding.

@@ -8,8 +8,13 @@ ticket. `<you>` below is your agent name, or your own name.
 1. Read the ticket (`tickets/T-nnnn-*.md`) completely.
 2. Read [PROJECT.md](../PROJECT.md) and every file the ticket names under `context:`. Read
    other files only when the work leads you there.
-3. The ticket must be `ready` (or `in_progress` if you continue it). Otherwise stop and report.
-4. `python3 tools/tickets.py state T-nnnn in_progress --who <you>`
+3. Were you given a working tree (`.worktrees/T-nnnn`)? Then do everything there: run every
+   command from it, change only files in it, and commit there as often as useful. Never change
+   the main checkout.
+4. The ticket must be `ready` or `in_progress` (`start` has already set it in a working tree).
+   In a working tree you may also be asked to continue one in `review` or `blocked`. Otherwise
+   stop and report.
+5. If it is not `in_progress`: `python3 tools/tickets.py state T-nnnn in_progress --who <you>`
 
 ## While you work
 
@@ -35,8 +40,8 @@ Then:
 
 1. `python3 tools/tickets.py state T-nnnn blocked --who <you> -m "what is wrong, what you tried, what you need"`
 2. Report the same to whoever gave you the ticket, with the evidence: file and line, command
-   and output. Leave your changes in the working tree, uncommitted, and say what state they
-   are in.
+   and output, and say what state your changes are in. In a working tree, commit them together
+   with the blocked ticket. In the main checkout, leave them uncommitted.
 
 This is expected and welcome. The planner has context you do not have, and will fix the ticket
 or the plan together with you. What you must never do:
@@ -59,5 +64,7 @@ or the plan together with you. What you must never do:
    version only if the ticket says so.
 4. `python3 tools/tickets.py state T-nnnn review --who <you> -m "short summary"`
 5. `python3 tools/tickets.py check` must pass.
-6. Do not commit, and do not move the ticket to `done`: the review comes first. Report which
-   files you changed, what you verified, and anything you noticed that deserves its own ticket.
+6. In a working tree: commit everything, the ticket included, so that `git status` there is
+   clean. In the main checkout: do not commit. In both, do not move the ticket to `done`: the
+   review comes first. Report which files you changed, what you verified, and anything you
+   noticed that deserves its own ticket.

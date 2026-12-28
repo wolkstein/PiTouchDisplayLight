@@ -53,6 +53,49 @@ draft -> ready -> in_progress -> review -> done
 
 Builders move a ticket to `review` or `blocked`. Only the planner moves it to `done`.
 
+### Working trees
+
+Each ticket that an agent builds gets its own branch `ticket/T-nnnn` and its own git working
+tree `.worktrees/T-nnnn`. That is the default as soon as an agent builds, and required when
+more than one builder works at the same time. A small session may still work directly in the
+main checkout with `tools/tickets.py state T-nnnn in_progress`.
+
+The routine; `start`, `finish` and `abandon` run in the main checkout:
+
+| Who | Does |
+|---|---|
+| Planner | Commits the `ready` ticket, then `python3 tools/tickets.py start T-nnnn` and gives the builder the path it prints. `start` sets the ticket to `in_progress`, commits it as `Start T-nnnn` and makes branch and working tree |
+| Builder | Works only in the working tree and commits there; commits the move to `review` or `blocked` there too |
+| Reviewer | Looks at `git diff main...ticket/T-nnnn` |
+| Planner | `python3 tools/tickets.py finish T-nnnn` stages the squash merge of the branch |
+| Planner | `git commit` of that: the change and the ticket in `review` |
+| Planner | Records that commit's id under `commits:`, writes the Result, `state T-nnnn done`, commits `T-nnnn done` |
+| Planner | `python3 tools/tickets.py finish T-nnnn --cleanup` removes working tree and branch |
+
+**Who holds the ticket.** While the main checkout says `in_progress` and the ticket has a
+working tree, the ticket file in the working tree is the truth: `status`, `list`, `next`,
+`show` and the session commands read it and name the working tree, and `state`, `log` and
+`device` refuse in the main checkout. The planner writes there too, for example the answer to
+a blocker, and commits it there. As soon as `finish` has staged the squash, the main checkout
+says `review` and holds the ticket.
+
+**Sending work back.** Rework after a review happens in the working tree, before the squash is
+committed: `git reset --merge` discards the staged squash, the builder continues, and `finish`
+runs again. After the squash commit, further work is a new ticket.
+
+**When something is in the way.**
+
+- `finish` wants a clean working tree, `review` committed on the branch and nothing staged in
+  the main checkout. On a conflict it changes nothing and names the files: merge the main
+  branch into the ticket branch in its working tree, resolve, commit, and `finish` again.
+- `finish --cleanup` removes only what is safe: the ticket is `done` and committed, the working
+  tree is clean, and the branch is still at the commit that was finished.
+- `python3 tools/tickets.py abandon T-nnnn` shows what would be lost; with `--yes` it removes
+  working tree and branch. The ticket with its log comes back to the main checkout, as `ready`
+  (a `blocked` one stays `blocked`), for the planner to commit.
+
+Working trees are made from WSL and are to be used from WSL: they store absolute paths.
+
 ### Device check
 
 Much of this project can only be confirmed on the real display. That is tracked beside the
@@ -123,7 +166,8 @@ A builder stops and reports back when:
 
 Reporting means: `tools/tickets.py state T-nnnn blocked -m "what is wrong, what was tried, what
 is needed"`, then a short report to whoever assigned the ticket. Work done so far stays
-uncommitted or on its branch and is described in the log.
+uncommitted (in the main checkout) or is committed on its branch (in a working tree) and is
+described in the log.
 
 The planner then decides together with the builder's findings: correct the ticket, add context,
 split it, raise the tier, or change the plan. An escalation is a normal and welcome event; it
@@ -213,7 +257,8 @@ though: nothing is built without a ticket.
 3. For every ticket the session touched:
    - built: it is reviewed by someone other than its builder (the planner, or the
      `ticket-reviewer` agent reports and the planner decides). When accepted, record result
-     and commits in the ticket and move it to `done`;
+     and commits in the ticket and move it to `done` (from a working tree: see
+     "Working trees");
    - not finished: move it back to `ready`, or to `blocked`, with a log entry that lets
      someone continue without this conversation;
    - nothing may stay `in_progress`.

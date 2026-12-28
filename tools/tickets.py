@@ -15,6 +15,10 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py state T-0007 in_progress [-m "note"] [--who NAME]
     tools/tickets.py log T-0007 "text" [--who NAME]
     tools/tickets.py device T-0007 pending | confirmed [-m "note"] [--who NAME]
+    tools/tickets.py start T-0007 [--who NAME]      own branch and working tree for a ticket
+    tools/tickets.py finish T-0007 [--who NAME]     stage its squash merge after the review
+    tools/tickets.py finish T-0007 --cleanup        remove working tree and branch of a done ticket
+    tools/tickets.py abandon T-0007 --yes           drop the work, keep the ticket
     tools/tickets.py list --device          what still has to be tried on the device
     tools/tickets.py session start | end | show
     tools/tickets.py claude-setup           install agents, skills and the status hook into .claude/
@@ -30,6 +34,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TICKETS = ROOT / "tickets"
 SESSIONS = TICKETS / "sessions"
+# The working tree of ticket T-nnnn is .worktrees/T-nnnn in the main checkout, on branch ticket/T-nnnn.
+WORKTREES = ".worktrees"
+# git commands that write a whole tree may be slow, on a Windows drive under WSL for example.
+SLOW = 300
 
 TYPES = ("feature", "bug", "chore", "docs", "investigation")
 STATES = ("draft", "ready", "in_progress", "blocked", "review", "done", "dropped")
@@ -169,13 +177,15 @@ _How it is checked; after the work: what was run and what could not be verified.
 class Doc:
     """A Markdown file with a simple front matter (key: value, lists as [a, b])."""
 
-    def __init__(self, path):
+    def __init__(self, path, text=None):
         self.path = Path(path)
+        self.worktree = None  # set when the ticket was read from its working tree
         self.meta = {}
         self.order = []
         self.body = ""
         self.errors = []
-        text = self.path.read_text(encoding="utf-8")
+        if text is None:
+            text = self.path.read_text(encoding="utf-8")
         m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
         if not m:
             self.errors.append("no front matter (the file must start with a --- block)")
@@ -281,9 +291,10 @@ def device_items(text):
     return items
 
 
-def git(*args):
+def git(*args, root=ROOT, timeout=30):
     try:
-        r = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r
@@ -291,6 +302,58 @@ def git(*args):
 
 def load_tickets():
     return sorted((Doc(p) for p in TICKETS.glob("T-*.md")), key=lambda d: d.path.name)
+
+
+def worktrees():
+    """(main checkout, {ticket id: its working tree}) as git knows them; (None, {}) without git."""
+    r = git("worktree", "list", "--porcelain")
+    if r is None or r.returncode != 0:
+        return None, {}
+    paths = [Path(line[len("worktree "):]).resolve() for line in r.stdout.splitlines() if line.startswith("worktree ")]
+    if not paths:
+        return None, {}
+    main = paths[0]
+    return main, {p.name: p for p in paths[1:] if p.parent == main / WORKTREES and re.fullmatch(r"T-\d{4}", p.name)}
+
+
+def ticket_file(root, tid):
+    return next(iter(sorted((root / "tickets").glob(f"{tid}-*.md"))), None)
+
+
+def holding_tree(tid, main, trees):
+    """The working tree that holds the ticket, or None when the main checkout does.
+
+    The working tree holds it only while the ticket in the main checkout says in_progress.
+    """
+    tree = trees.get(tid)
+    if tree is None:
+        return None
+    in_main = ticket_file(main, tid)
+    if in_main is None or Doc(in_main).meta.get("state") != "in_progress" or ticket_file(tree, tid) is None:
+        return None
+    return tree
+
+
+def load_view():
+    """The tickets as they stand: each read from the working tree that holds it, if one does."""
+    main, trees = worktrees()
+    view = []
+    for t in load_tickets():
+        tid = t.meta.get("id")
+        tree = holding_tree(tid, main, trees)
+        if tree:
+            t = Doc(ticket_file(tree, tid))
+            t.worktree = tree
+        view.append(t)
+    return view
+
+
+def refuse_if_held(t):
+    """state, log and device change a ticket only where it is held."""
+    tid = t.meta.get("id")
+    tree = holding_tree(tid, *worktrees())
+    if tree and tree != ROOT.resolve():
+        raise SystemExit(f"{tid} is held by its working tree. Change it there (and commit it there):\n  {tree}")
 
 
 def load_sessions():
@@ -504,10 +567,15 @@ def default_who():
     return (r.stdout.strip() if r and r.returncode == 0 else "") or "unknown"
 
 
+def tree_mark(t):
+    return f"  [working tree {WORKTREES}/{t.worktree.name}]" if t.worktree else ""
+
+
 def table(tickets):
     for t in tickets:
         m = t.meta
-        print(f"{m.get('id', '?'):7} {m.get('state', '?'):12} {m.get('tier', '?'):9} {m.get('type', '?'):14} {m.get('title', '')}")
+        print(f"{m.get('id', '?'):7} {m.get('state', '?'):12} {m.get('tier', '?'):9} {m.get('type', '?'):14} {m.get('title', '')}"
+              + tree_mark(t))
 
 
 def waiting_for_device(tickets):
@@ -525,7 +593,7 @@ def cmd_check(args):
 
 
 def cmd_list(args):
-    tickets = load_tickets()
+    tickets = load_view()
     if args.state:
         tickets = [t for t in tickets if t.meta.get("state") == args.state]
     if args.device:
@@ -545,21 +613,29 @@ def cmd_list(args):
     return 0
 
 
+def open_dependencies(t, by_id):
+    """The dependencies that are not finished in the main checkout."""
+    return [d for d in t.meta.get("depends", [])
+            if by_id.get(d) is None or by_id[d].worktree or by_id[d].meta.get("state") not in ("done", "dropped")]
+
+
 def startable(tickets):
     by_id = {t.meta.get("id"): t for t in tickets}
-    return [t for t in tickets if t.meta.get("state") == "ready"
-            and all(by_id.get(d) is not None and by_id[d].meta.get("state") in ("done", "dropped") for d in t.meta.get("depends", []))]
+    return [t for t in tickets if t.meta.get("state") == "ready" and not t.worktree and not open_dependencies(t, by_id)]
 
 
 def cmd_next(args):
-    for t in startable(load_tickets()):
+    for t in startable(load_view()):
         m = t.meta
         print(f"{m['id']}  {m['tier']:9} -> {TIERS.get(m['tier'], (0, '?'))[1]:22} {m['title']}")
     return 0
 
 
 def cmd_show(args):
-    print(find(load_tickets(), args.id).path.read_text(encoding="utf-8"))
+    t = find(load_view(), args.id)
+    if t.worktree:
+        print(f"(read from the working tree {t.worktree})")
+    print(t.path.read_text(encoding="utf-8"))
     return 0
 
 
@@ -582,6 +658,7 @@ def cmd_new(args):
 def cmd_state(args):
     tickets = load_tickets()
     t = find(tickets, args.id)
+    refuse_if_held(t)
     old = t.meta.get("state")
     if args.state not in TRANSITIONS.get(old, ()):
         allowed = ", ".join(TRANSITIONS.get(old, ())) or "nothing: open a new ticket instead"
@@ -626,6 +703,7 @@ def carried_block_reason(t):
 
 def cmd_device(args):
     t = find(load_tickets(), args.id)
+    refuse_if_held(t)
     old = t.meta.get("device_check", "none")
     before = t.path.read_text(encoding="utf-8")
     note = " ".join((args.message or "").split())
@@ -643,6 +721,7 @@ def cmd_device(args):
 def cmd_log(args):
     tickets = load_tickets()
     t = find(tickets, args.id)
+    refuse_if_held(t)
     before = t.path.read_text(encoding="utf-8")
     text = " ".join(args.text.split())
     t.set("updated", today())
@@ -693,7 +772,8 @@ def dirty_files():
 
 
 def cmd_status(args):
-    problems, tickets, sessions, _ = run_check()
+    problems, _, sessions, _ = run_check()
+    tickets = load_view()
     s = open_session(sessions)
     if s:
         if s.meta.get("date") != today():
@@ -727,7 +807,8 @@ def cmd_status(args):
 
 
 def cmd_session(args):
-    problems, tickets, sessions, _ = run_check()
+    problems, _, sessions, _ = run_check()
+    tickets = load_view()
     s = open_session(sessions)
     if args.action == "show":
         if not s:
@@ -775,6 +856,186 @@ def cmd_session(args):
     s.set("state", "closed")
     s.save()
     print(f"Session {s.meta['id']} is closed. Commit tickets/ to finish.")
+    return 0
+
+
+def require_main():
+    """The ticket working trees; stops unless this is the main checkout."""
+    main, trees = worktrees()
+    if main is None:
+        raise SystemExit("This needs a git repository.")
+    if main != ROOT.resolve():
+        raise SystemExit(f"Run this in the main checkout: {main}")
+    return trees
+
+
+def git_out(*args, **kwargs):
+    """The output of a git command that has to succeed."""
+    r = git(*args, **kwargs)
+    if r is None or r.returncode != 0:
+        why = (r.stderr or r.stdout).strip() if r else "git did not run or took too long"
+        raise SystemExit(f"git {' '.join(args)} failed: {why}")
+    return r.stdout.strip()
+
+
+def has_branch(branch):
+    r = git("rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    return r is not None and r.returncode == 0
+
+
+def uncommitted(*args, **kwargs):
+    """The lines of git status; empty when everything is committed."""
+    return git_out("status", "--porcelain", *args, **kwargs)
+
+
+def cmd_start(args):
+    require_main()
+    tickets = load_view()
+    t = find(tickets, args.id)
+    tid, state = t.meta["id"], t.meta.get("state")
+    branch, tree = f"ticket/{tid}", ROOT / WORKTREES / tid
+    if state != "ready" or t.worktree:
+        raise SystemExit(f"{tid} is {state}; only a ready ticket can be started")
+    waiting = open_dependencies(t, {x.meta.get("id"): x for x in tickets})
+    if waiting:
+        raise SystemExit(f"{tid} waits for {', '.join(waiting)}")
+    rel = t.path.relative_to(ROOT).as_posix()
+    if uncommitted("--", rel):
+        raise SystemExit(f"Commit {rel} first: the working tree starts from what is committed")
+    if has_branch(branch) or tree.exists():
+        raise SystemExit(f"Branch {branch} or directory {tree} already exists")
+    before = t.path.read_text(encoding="utf-8")
+    t.set("state", "in_progress")
+    t.set("updated", today())
+    t.append_to_section("Log", f"- {today()} {args.who or default_who()}: ready -> in_progress. Branch {branch}")
+    if not save_if_valid(t, before, "be started"):
+        return 1
+    r = git("commit", "-q", "-m", f"Start {tid}", "--", rel)
+    if r is None or r.returncode != 0:
+        t.path.write_text(before, encoding="utf-8")
+        git("reset", "-q", "--", rel)
+        raise SystemExit(f"{tid} was not started, the commit failed: {(r.stderr or r.stdout).strip() if r else 'no git'}")
+    r = git("worktree", "add", "-q", "-b", branch, str(tree), "HEAD", timeout=SLOW)
+    if r is None or r.returncode != 0:
+        raise SystemExit(f"The working tree could not be made: {r.stderr.strip() if r else 'git took too long'}\n"
+                         f"'Start {tid}' is committed; undo it with: tools/tickets.py state {tid} ready, and commit the ticket")
+    print(f"{tid}: started on branch {branch}. Build in this working tree and commit there:\n  {tree}")
+    return 0
+
+
+def cmd_finish(args):
+    trees = require_main()
+    t = find(load_tickets(), args.id)
+    tid, state = t.meta["id"], t.meta.get("state")
+    branch, rel = f"ticket/{tid}", t.path.relative_to(ROOT).as_posix()
+    if not has_branch(branch):
+        raise SystemExit(f"{tid} has no branch {branch}")
+    tree = trees.get(tid)
+    if tree is None and (ROOT / WORKTREES / tid).exists():
+        raise SystemExit(f"{ROOT / WORKTREES / tid} exists but git does not know it as a working tree: look at it first")
+    if args.cleanup:
+        return cleanup(t, branch, tree)
+    if state != "in_progress":
+        raise SystemExit(f"{tid} is {state} in the main checkout, so it was finished already. "
+                         f"After the two commits: tools/tickets.py finish {tid} --cleanup")
+    if tree and tree.is_dir():
+        left = uncommitted(root=tree)
+        if left:
+            raise SystemExit(f"The working tree {tree} has uncommitted changes, commit them there first:\n{left}")
+    sha = git_out("rev-parse", f"refs/heads/{branch}")
+    on_branch = Doc(t.path, git_out("show", f"{sha}:{rel}")).meta.get("state")
+    if on_branch != "review":
+        raise SystemExit(f"{tid} is {on_branch} on {branch}; it can be finished when it is committed there as review")
+    staged = git_out("diff", "--cached", "--name-only")
+    if staged:
+        raise SystemExit(f"Commit or unstage this first, it would become part of the ticket's commit:\n{staged}")
+    r = git("merge", "--squash", "--ff", branch, timeout=SLOW)
+    if r is None or r.returncode != 0:
+        conflicts = git_out("diff", "--name-only", "--diff-filter=U")
+        git_out("reset", "--merge", timeout=SLOW)
+        if conflicts:
+            raise SystemExit(f"{branch} conflicts with the main checkout; nothing was changed. Conflicting files:\n{conflicts}\n"
+                             f"Merge the current branch into {branch} in its working tree, commit, then finish again.")
+        raise SystemExit(f"The merge failed, nothing was changed: {(r.stderr or r.stdout).strip() if r else 'git took too long'}")
+    merged = Doc(t.path)
+    merged.set("updated", today())
+    merged.append_to_section("Log", f"- {today()} {args.who or default_who()}: finished {branch} at {sha}")
+    merged.save()
+    git_out("add", "--", rel)
+    print(f"""{tid}: the changes of {branch} are staged. Next, in this checkout:
+  1. git commit            the change and the ticket, "... ({tid})"
+  2. record that commit's id under commits:, write the Result, then: tools/tickets.py state {tid} done
+  3. git commit            the ticket, "{tid} done"
+  4. tools/tickets.py finish {tid} --cleanup
+To send it back to the builder instead (only before step 1): git reset --merge""")
+    return 0
+
+
+def cleanup(t, branch, tree):
+    tid = t.meta["id"]
+    rel = t.path.relative_to(ROOT).as_posix()
+    if t.meta.get("state") != "done" or uncommitted("--", rel):
+        raise SystemExit(f"{tid} is not done and committed in the main checkout; nothing was removed")
+    found = re.findall(rf"finished {branch} at ([0-9a-f]{{40,64}})", t.sections().get("Log", ""))
+    if not found:
+        raise SystemExit(f"The log of {tid} does not say which commit of {branch} was finished; nothing was removed")
+    tips = [git_out("rev-parse", f"refs/heads/{branch}")]
+    if tree and tree.is_dir():
+        tips.append(git_out("rev-parse", "HEAD", root=tree))
+        left = uncommitted(root=tree)
+        if left:
+            raise SystemExit(f"The working tree {tree} has uncommitted changes; nothing was removed:\n{left}")
+    for tip in tips:
+        if tip != found[-1]:
+            raise SystemExit(f"{branch} or its working tree moved on after finish (finished {found[-1][:9]}, now {tip[:9]}). "
+                             f"Nothing was removed; look at: git log {found[-1][:9]}..{tip[:9]}")
+    if tree:
+        git_out("worktree", "remove", str(tree), timeout=SLOW)
+    git_out("branch", "-D", branch)
+    print(f"{tid}: working tree and branch {branch} removed")
+    return 0
+
+
+def cmd_abandon(args):
+    trees = require_main()
+    t = find(load_tickets(), args.id)
+    tid, state = t.meta["id"], t.meta.get("state")
+    branch, rel = f"ticket/{tid}", t.path.relative_to(ROOT).as_posix()
+    tree = trees.get(tid)
+    if not tree and not has_branch(branch):
+        raise SystemExit(f"{tid} has no working tree and no branch")
+    if state != "in_progress":
+        raise SystemExit(f"{tid} is {state} in the main checkout: its work was finished. Discard a staged squash with "
+                         f"git reset --merge, or remove a done ticket's tree with: tools/tickets.py finish {tid} --cleanup")
+    if uncommitted("--", rel):
+        raise SystemExit(f"{rel} has uncommitted changes in the main checkout, which would be overwritten")
+    in_tree = ticket_file(tree, tid) if tree else None
+    text = in_tree.read_text(encoding="utf-8") if in_tree else git_out("show", f"{branch}:{rel}") + "\n"
+    if not args.yes:
+        print(f"This removes the working tree and branch of {tid}, with all work in them. Lost would be:")
+        if has_branch(branch):
+            print(git_out("log", "--oneline", f"HEAD..{branch}") or "  no commits")
+        if tree and tree.is_dir():
+            print(uncommitted(root=tree) or "  no uncommitted changes")
+        print(f"Run again with --yes: tools/tickets.py abandon {tid} --yes")
+        return 1
+    sha = git_out("rev-parse", "--short", f"refs/heads/{branch}") if has_branch(branch) else "unknown"
+    if tree:
+        git_out("worktree", "remove", "--force", str(tree), timeout=SLOW)
+    doc = Doc(t.path, text)
+    old = doc.meta.get("state")
+    new = "ready" if old in ("in_progress", "review") else old
+    doc.set("state", new)
+    doc.set("updated", today())
+    doc.append_to_section("Log", f"- {today()} {args.who or default_who()}: {old} -> {new}. Abandoned {branch} (was at {sha}), "
+                          f"working tree and branch removed{carried_block_reason(doc) if new == 'blocked' else ''}")
+    doc.save()
+    if has_branch(branch):
+        git_out("branch", "-D", branch)
+    print(f"{tid}: abandoned, now {new}. {rel} is not committed yet: look at it and commit it")
+    problems = [msg for name, msg in run_check()[0] if name == t.path.name]
+    for msg in problems:
+        print(f"!! {rel}: {msg}")
     return 0
 
 
@@ -835,6 +1096,20 @@ def main():
     p.add_argument("-m", "--message")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_device)
+    p = sub.add_parser("start", help="give a ready ticket its own branch and working tree")
+    p.add_argument("id")
+    p.add_argument("--who")
+    p.set_defaults(fn=cmd_start)
+    p = sub.add_parser("finish", help="stage the squash merge of a reviewed ticket branch")
+    p.add_argument("id")
+    p.add_argument("--cleanup", action="store_true", help="remove working tree and branch of a done, committed ticket")
+    p.add_argument("--who")
+    p.set_defaults(fn=cmd_finish)
+    p = sub.add_parser("abandon", help="remove working tree and branch of dropped work, keep the ticket")
+    p.add_argument("id")
+    p.add_argument("--yes", action="store_true", help="really remove, including uncommitted work")
+    p.add_argument("--who")
+    p.set_defaults(fn=cmd_abandon)
     sub.add_parser("claude-setup", help="install agents, skills and the status hook into .claude/").set_defaults(fn=cmd_claude_setup)
     p = sub.add_parser("session", help="start or end a work session")
     p.add_argument("action", choices=("start", "end", "show"))
