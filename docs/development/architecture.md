@@ -18,7 +18,7 @@ to find their way. Update it in the same commit that changes what it describes.
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
-| `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md) and [building.md](building.md) (build, render, check, debug) |
+| `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
 | `tools/claude/` | Templates for a local `.claude/` (agents, skills, session-start hook); installed with `tools/tickets.py claude-setup` |
 
 ## The program

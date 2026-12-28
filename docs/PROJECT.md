@@ -2,7 +2,8 @@
 
 Read this first. It is kept short on purpose: every planner and every build agent reads it
 before anything else. Keep it under 150 lines; details belong in
-[architecture.md](development/architecture.md) and in the tickets.
+[architecture.md](development/architecture.md), [decisions.md](development/decisions.md) and
+the tickets.
 
 ## What this is
 
@@ -48,7 +49,7 @@ Open, see `tools/tickets.py list`:
 
 - Restarts without a closing log line are not explained (T-0015).
 - The tests so far used a mock server that is not in the repository (T-0017).
-- Several things were only verified locally, not on the device; each done ticket says which.
+- Several things were only verified locally, not on the device; `python3 tools/tickets.py list --device` shows which.
 
 ## How the work is organised
 

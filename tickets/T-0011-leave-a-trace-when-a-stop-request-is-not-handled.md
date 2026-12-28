@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0002]
 context: []
 commits: [6bc4f35]
+device_check: pending
 ---
 
 ## Goal
@@ -31,6 +32,10 @@ An alarm armed by the stop signal exits after four seconds with a log line.
 ## Verification
 
 Normal stop tested in a container (exit code 0). The forced path was not triggered in a test.
+
+## Device check
+
+- [ ] A stop that is not handled in time leaves `forced exit` in the log (no way to provoke it on the panel is known; tick it once it was seen).
 
 ## Log
 

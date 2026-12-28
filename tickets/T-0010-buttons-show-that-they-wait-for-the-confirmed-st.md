@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [cac7fa3]
+device_check: pending
 ---
 
 ## Goal
@@ -31,6 +32,10 @@ After a tap the button shows `...` until the state arrives, at most ten seconds.
 ## Verification
 
 Built and rendered. On the device the power bank answers so fast that the waiting state is hardly visible; the fallback after ten seconds was not exercised there.
+
+## Device check
+
+- [ ] Tap a button whose new state does not come back (for example its device is unreachable): after ten seconds it stops showing `...` and shows the last known state.
 
 ## Log
 

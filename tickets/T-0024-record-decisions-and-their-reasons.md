@@ -2,7 +2,7 @@
 id: T-0024
 title: Record decisions and their reasons
 type: docs
-state: ready
+state: review
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
@@ -25,17 +25,25 @@ The planner of 27 and 28 December 2026 holds these reasons and writes this docum
 
 ## Acceptance criteria
 
-- [ ] Every decision named in the context has an entry with its reason
-- [ ] The file is linked from PROJECT.md and architecture.md
-- [ ] workflow.md says how a recorded decision is changed
+- [x] Every decision named in the context has an entry with its reason
+- [x] The file is linked from PROJECT.md and architecture.md
+- [x] workflow.md says how a recorded decision is changed
 
 ## Verification
 
-Read it against the tickets T-0001 to T-0014 for contradictions.
+Read against the tickets T-0001 to T-0014 on 28 December 2026: no contradiction found. One
+statement was corrected while writing (libcurl is initialised on the first request, not loaded
+then). The links from PROJECT.md and architecture.md and the rule in workflow.md are in place.
+
+Not verified: nobody but the author has read it. The reasons come from the planner's memory of
+the conversations of 27 and 28 December; the maintainer is the one who can say whether they
+are right.
 
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 planner-fable: ready -> in_progress. Written by the planner, who holds the reasons; needs the maintainer's review
+- 2026-12-28 planner-fable: in_progress -> review. Written; waits for the maintainer to read the reasons
 
 ## Result
 

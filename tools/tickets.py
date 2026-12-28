@@ -13,6 +13,8 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py new "Title" --type feature --tier standard
     tools/tickets.py state T-0007 in_progress [-m "note"] [--who NAME]
     tools/tickets.py log T-0007 "text" [--who NAME]
+    tools/tickets.py device T-0007 pending | confirmed [-m "note"] [--who NAME]
+    tools/tickets.py list --device          what still has to be tried on the device
     tools/tickets.py session start | end | show
     tools/tickets.py claude-setup           install agents, skills and the status hook into .claude/
 """
@@ -30,6 +32,8 @@ SESSIONS = TICKETS / "sessions"
 
 TYPES = ("feature", "bug", "chore", "docs", "investigation")
 STATES = ("draft", "ready", "in_progress", "blocked", "review", "done", "dropped")
+# Whether something still has to be tried on the real display, independent of the state.
+DEVICE_CHECKS = ("none", "pending", "confirmed")
 # How much a ticket may ask its builder to read (bytes of the files named under "context"),
 # and which agent builds it.  The budgets keep a ticket inside the context window of that agent
 # with room left for the work itself.
@@ -88,6 +92,10 @@ _What belongs to this ticket, and what explicitly does not._
 
 _How it is checked: commands, what to look at. After the work: what was actually run and what
 could not be verified (for example anything that needs the real display)._
+
+## Device check
+
+_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device {id} pending_
 
 ## Log
 
@@ -189,6 +197,21 @@ def filled(text):
     return any(not PLACEHOLDER.match(line) for line in text.splitlines())
 
 
+def device_items(text):
+    """The checklist of a Device check section as (ticked, text); indented lines continue an item."""
+    items, open_item = [], False
+    for line in text.splitlines():
+        m = re.match(r"\s*[-*+] \[([ xX]?)\](.*)$", line)
+        if m:
+            items.append([m.group(1) in ("x", "X"), m.group(2).strip()])
+            open_item = True
+        elif open_item and line[:1].isspace() and line.strip():
+            items[-1][1] += " " + line.strip()
+        else:
+            open_item = False
+    return items
+
+
 def git(*args):
     try:
         r = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=30)
@@ -273,6 +296,20 @@ def check_ticket(t, by_id, have_git):
         if size > budget:
             e.append(f"context is {size // 1000} kB, more than the {budget // 1000} kB a {tier} ticket may ask its builder "
                      f"to read: split the ticket, name fewer files or raise the tier")
+    device = m.get("device_check", "none")
+    if device not in DEVICE_CHECKS:
+        e.append(f"device_check must be one of {', '.join(DEVICE_CHECKS)}")
+    elif device != "none":
+        text = sec.get("Device check", "")
+        items = device_items(text)
+        if len(re.findall(r"^## Device check[ \t]*$", t.body, re.M)) > 1:
+            e.append("there is more than one '## Device check' section")
+        if not items or not all(filled(item) for _, item in items):
+            e.append(f"device_check {device} needs a '## Device check' section with what to try as a checklist (- [ ] ...)")
+        if re.search(r"^[-*+] (?!\[[ xX]?\])", text, re.M):
+            e.append("every point under '## Device check' needs a checkbox (- [ ] ...)")
+        if device == "confirmed" and not all(ticked for ticked, _ in items):
+            e.append("device_check is confirmed although items of the Device check section are unticked")
     log_entries = [line for line in sec["Log"].splitlines() if line.startswith("- ")]
     for line in log_entries:
         if not re.match(r"- \d{4}-\d{2}-\d{2} [^:]+: \S", line):
@@ -404,6 +441,10 @@ def table(tickets):
         print(f"{m.get('id', '?'):7} {m.get('state', '?'):12} {m.get('tier', '?'):9} {m.get('type', '?'):14} {m.get('title', '')}")
 
 
+def waiting_for_device(tickets):
+    return [t for t in tickets if t.meta.get("device_check") == "pending"]
+
+
 def cmd_check(args):
     problems, tickets, sessions, have_git = run_check()
     for name, msg in problems:
@@ -418,7 +459,18 @@ def cmd_list(args):
     tickets = load_tickets()
     if args.state:
         tickets = [t for t in tickets if t.meta.get("state") == args.state]
-    elif not args.all:
+    if args.device:
+        # Mostly done tickets wait for the device, so do not hide them here.
+        for t in waiting_for_device(tickets):
+            table([t])
+            items = device_items(t.sections().get("Device check", ""))
+            for ticked, item in items:
+                if not ticked:
+                    print(f"        - [ ] {item}")
+            if items and all(ticked for ticked, _ in items):
+                print(f"        all items ticked: tools/tickets.py device {t.meta.get('id')} confirmed")
+        return 0
+    if not args.state and not args.all:
         tickets = [t for t in tickets if t.meta.get("state") not in ("done", "dropped")]
     table(tickets)
     return 0
@@ -470,17 +522,44 @@ def cmd_state(args):
     t.set("state", args.state)
     t.set("updated", today())
     t.append_to_section("Log", f"- {today()} {args.who or default_who()}: {old} -> {args.state}" + (f". {note}" if note and args.state != "blocked" else f". {note}" if note else ""))
+    if not save_if_valid(t, before, f"become {args.state}"):
+        return 1
+    print(f"{t.meta['id']}: {old} -> {args.state}")
+    return 0
+
+
+def save_if_valid(t, before, what):
+    """Saves a changed ticket; restores the text 'before' and says why when the check refuses it."""
     t.save()
     by_id = {x.meta.get("id"): x for x in load_tickets()}
     r = git("rev-parse", "--is-shallow-repository")
     errors = check_ticket(Doc(t.path), by_id, r is not None and r.returncode == 0 and r.stdout.strip() == "false")
     if errors:
         t.path.write_text(before, encoding="utf-8")
-        print(f"{t.meta['id']} cannot become {args.state} yet:")
+        print(f"{t.meta['id']} cannot {what} yet:")
         for msg in errors:
             print("  " + msg)
+        return False
+    return True
+
+
+def cmd_device(args):
+    t = find(load_tickets(), args.id)
+    old = t.meta.get("device_check", "none")
+    before = t.path.read_text(encoding="utf-8")
+    note = " ".join((args.message or "").split())
+    entry = f"- {today()} {args.who or default_who()}: device check {old} -> {args.value}" + (f". {note}" if note else "")
+    if t.meta.get("state") == "blocked":
+        # The last log entry of a blocked ticket has to say what blocks it: carry that along.
+        reasons = [line for line in t.sections().get("Log", "").splitlines() if "BLOCKED:" in line]
+        if reasons:
+            entry += ". Still BLOCKED:" + reasons[-1].rsplit("BLOCKED:", 1)[1]
+    t.set("device_check", args.value)
+    t.set("updated", today())
+    t.append_to_section("Log", entry)
+    if not save_if_valid(t, before, f"get device_check {args.value}"):
         return 1
-    print(f"{t.meta['id']}: {old} -> {args.state}")
+    print(f"{t.meta['id']}: device check {old} -> {args.value}")
     return 0
 
 
@@ -524,6 +603,10 @@ def cmd_status(args):
         if sel:
             print(label + ":")
             table(sel)
+    sel = waiting_for_device(tickets)
+    if sel:
+        print("Waiting for a try on the device (what to try: tools/tickets.py list --device):")
+        table(sel)
     can = startable(tickets)
     if can:
         print("Can be started:")
@@ -613,6 +696,7 @@ def main():
     p = sub.add_parser("list", help="tickets that are not finished")
     p.add_argument("--state", choices=STATES)
     p.add_argument("--all", action="store_true", help="also done and dropped tickets")
+    p.add_argument("--device", action="store_true", help="tickets that wait for a try on the device, with what to try")
     p.set_defaults(fn=cmd_list)
     sub.add_parser("next", help="tickets that can be started now, with their agent").set_defaults(fn=cmd_next)
     p = sub.add_parser("show")
@@ -635,6 +719,12 @@ def main():
     p.add_argument("text")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_log)
+    p = sub.add_parser("device", help="set whether a ticket still has to be tried on the device")
+    p.add_argument("id")
+    p.add_argument("value", choices=DEVICE_CHECKS[1:])
+    p.add_argument("-m", "--message")
+    p.add_argument("--who")
+    p.set_defaults(fn=cmd_device)
     sub.add_parser("claude-setup", help="install agents, skills and the status hook into .claude/").set_defaults(fn=cmd_claude_setup)
     p = sub.add_parser("session", help="start or end a work session")
     p.add_argument("action", choices=("start", "end", "show"))

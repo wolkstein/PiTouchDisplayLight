@@ -52,7 +52,9 @@ or the plan together with you. What you must never do:
    to tick it.
 2. Under Verification, write what you actually ran and saw, and what you could not verify. You
    have no display hardware and no Home Assistant: name the checks the maintainer has to do on
-   the device.
+   the device. Put each of them as a `- [ ]` item into the section `## Device check` (add it
+   after Verification if the ticket has none) and run
+   `python3 tools/tickets.py device T-nnnn pending --who <you>`. Do not tick these items.
 3. If a user can notice the change: a line in `pi_touch_display_light/CHANGELOG.md`. Bump the
    version only if the ticket says so.
 4. `python3 tools/tickets.py state T-nnnn review --who <you> -m "short summary"`

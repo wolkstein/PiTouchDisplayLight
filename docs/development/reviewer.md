@@ -17,7 +17,10 @@ For whoever reviews a ticket in state `review`: the planner, another contributor
    - **Evidence.** For a bug fix: does the ticket show the cause, or is the fix a guess? A
      guess is a finding unless the ticket says so and stays open.
    - **Verification.** Is it honest and sufficient? Repeat the checks you can repeat (see
-     [building.md](building.md)). Name what only the maintainer can check on the device.
+     [building.md](building.md)). Name what only the maintainer can check on the device: each
+     such check is an item under `## Device check` with `device_check: pending`, concrete enough
+     to be tried without reading the code. A missing one is a finding, and so is an item ticked
+     without a try on the device. Pending items do not stand in the way of accepting a ticket.
    - **Paperwork.** Changelog line where a user can notice the change; docs and
      `docs/development/architecture.md` still true; `python3 tools/tickets.py check` passes.
 3. Report a verdict (accept, or return to the builder), then the findings ordered by severity,

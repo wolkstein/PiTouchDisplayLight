@@ -2,7 +2,7 @@
 id: T-0022
 title: Track what still has to be tried on the device
 type: chore
-state: ready
+state: review
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
@@ -35,20 +35,43 @@ Not in scope: any change to the meaning of `done`.
 
 ## Acceptance criteria
 
-- [ ] A ticket can be done with `device_check: pending`, and the check accepts it
-- [ ] `confirmed` is refused while an item of the Device check section is unticked
-- [ ] `status` shows the tickets that wait for a try on the device
-- [ ] The seven tickets named in the context carry their open device checks
-- [ ] Tickets without the key or the section are still valid
-- [ ] `python3 tools/tickets.py check` passes
+- [x] A ticket can be done with `device_check: pending`, and the check accepts it
+- [x] `confirmed` is refused while an item of the Device check section is unticked
+- [x] `status` shows the tickets that wait for a try on the device
+- [x] The seven tickets named in the context carry their open device checks
+- [x] Tickets without the key or the section are still valid
+- [x] `python3 tools/tickets.py check` passes
 
 ## Verification
 
 Run the commands in a throwaway copy of the repository (copy the tree, `git init`, commit) so that experiments do not touch the real tickets; then apply the real changes and run `python3 tools/tickets.py check` and `status`.
 
+Run on 28 December 2026 by ticket-builder.
+
+- Throwaway copy: the copy made as described above (tree without history, `git init`) reports
+  22 missing commit ids for the done tickets, so it cannot show how done tickets behave. A
+  second copy (`git clone` plus the working files) was used; `check` there: 0 problems.
+- There: `device T-0013 confirmed` refused with one and with two items unticked, file
+  unchanged; accepted with all ticked, log entry written (a two-line `-m` becomes one line).
+- A new ticket went ready, `device pending`, in_progress, review, done; `check` passed.
+- `check` reports a hand-edited `confirmed` with unticked items, an unknown value, a second
+  Device check section, an item without checkbox. `device` refuses a ticket without the
+  section, also one whose section holds only the template's hint.
+- `list --device` (alone and with `--state`), and `status`, show the pending tickets.
+- On a blocked ticket `device` repeats the BLOCKED reason in its log entry, so that the rule
+  for the last log entry of a blocked ticket still holds; that rule is unchanged.
+- Real tickets: the diff of the seven tickets is only the added key and section. They were
+  edited by hand, not with `device`, which would also have written a log entry.
+- `python3 tools/tickets.py check` and `status` on the real tree: 28 tickets, 0 problems; seven tickets listed as waiting.
+
+Not verified: the CI job. Nothing here needs the device; the listed device checks are all
+still to be tried.
+
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 ticket-builder: ready -> in_progress
+- 2026-12-28 ticket-builder: in_progress -> review. device_check key, section, device command, list --device and status; seven tickets set to pending
 
 ## Result
 

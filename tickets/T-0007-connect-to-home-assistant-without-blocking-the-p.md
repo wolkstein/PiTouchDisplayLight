@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [ded708c]
+device_check: pending
 ---
 
 ## Goal
@@ -31,6 +32,10 @@ Connecting moves to a helper thread; the main loop only polls its result.
 ## Verification
 
 Tested against the mock server: server reachable, nothing listening, unresolvable host. The effect on the start failures after a Home Assistant restart is NOT confirmed, see T-0015.
+
+## Device check
+
+- [ ] Restart Home Assistant: the app is not stopped during its start (before: `Stopped by signal 15 after 7 s`) and the panel connects again.
 
 ## Log
 

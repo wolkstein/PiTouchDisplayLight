@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0004]
 context: []
 commits: [c0fe8d8]
+device_check: pending
 ---
 
 ## Goal
@@ -30,6 +31,10 @@ Widget option `location`.
 ## Verification
 
 Rendered with demo data. Not yet verified with a real entity on the device.
+
+## Device check
+
+- [ ] Set `location` of a weather widget to a real entity whose state is a place name: the widget shows that name.
 
 ## Log
 

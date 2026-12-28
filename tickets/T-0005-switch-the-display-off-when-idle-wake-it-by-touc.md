@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [8e9dee3, 3c3610c, 57f262f]
+device_check: pending
 ---
 
 ## Goal
@@ -33,6 +34,10 @@ Option `screen_off_minutes`; the touch that wakes the display must not operate a
 ## Verification
 
 Verified on the maintainer's device (Raspberry Pi 5 with 1 GB RAM, Home Assistant OS, Touch Display 2 in portrait): off after two minutes, power draw fell from 6 W to 3 W, a touch wakes it at once. The error lines of 0.2.1 are gone from later logs. Whether a tap on the dark display can still switch something after 0.3.2 has NOT been confirmed on the device, see T-0016.
+
+## Device check
+
+- [ ] With the display switched off, tap where a button is: the tap only wakes the display and nothing switches (version 0.3.2 or later; the same try as T-0016).
 
 ## Log
 

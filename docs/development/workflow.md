@@ -53,6 +53,25 @@ draft -> ready -> in_progress -> review -> done
 
 Builders move a ticket to `review` or `blocked`. Only the planner moves it to `done`.
 
+### Device check
+
+Much of this project can only be confirmed on the real display. That is tracked beside the
+state, in the front matter key `device_check`, so that a ticket can be `done` while something
+still has to be tried:
+
+| `device_check` | Meaning |
+|---|---|
+| `none` (also when the key is absent) | Nothing is waiting for the device |
+| `pending` | The maintainer still has to try what `## Device check` lists |
+| `confirmed` | Everything listed there was tried and worked |
+
+The section `## Device check` holds one checklist item (`- [ ]`) for each thing to try; it is
+required for `pending` and `confirmed`. `tools/tickets.py list --device` shows what is open,
+and `status` names the tickets. After a successful try, tick the item; when all are ticked,
+run `python3 tools/tickets.py device T-nnnn confirmed`, which refuses while one is open. A
+try that fails does not reopen a done ticket: leave the item unticked and write a new ticket
+that names the old one.
+
 ### Tiers
 
 The tier says how demanding a ticket is and limits how much it may ask its builder to read.
@@ -137,6 +156,13 @@ back. So:
 Tools for this are described in [building.md](building.md): rendering into a picture, running against
 a mock server, valgrind for lifetime errors.
 
+## Decisions
+
+Decisions that shape the project, with their reasons, are recorded in
+[decisions.md](decisions.md). A ticket must not contradict one silently: a ticket that changes
+a recorded decision says so in its Context and updates the entry in the same commit. Changing
+one is for the planner and the maintainer to decide, not for a builder.
+
 ## Sessions
 
 A session is one sitting of work, by a person, with or without an AI. It starts with a plan and
@@ -182,7 +208,8 @@ though: nothing is built without a ticket.
    put it aside.
 4. Write the Review section of the session file:
    - what was done (tickets, versions);
-   - what was verified and how, and what the maintainer still has to try on the device;
+   - what was verified and how, and what the maintainer still has to try on the device
+     (`python3 tools/tickets.py list --device`);
    - what stays open, and which ticket holds it;
    - what was learned that the next session should know. A lasting rule or fact also goes
      into `docs/` or `CLAUDE.md`.

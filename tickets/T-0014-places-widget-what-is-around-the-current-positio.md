@@ -9,6 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [1f4e286, 7da3dff, bc0a14e]
+device_check: pending
 ---
 
 ## Goal
@@ -34,6 +35,10 @@ Seven categories in two rows, selectable radius, list by distance with direction
 ## Verification
 
 Tested against the real services with a neutral test position (categories sights, food, camping, help, repair; Wikipedia text; server fallback; country detection). Verified on the maintainer's device (Raspberry Pi 5 with 1 GB RAM, Home Assistant OS, Touch Display 2 in portrait): the list works and is found useful. Memory use on the device was not measured.
+
+## Device check
+
+- [ ] Measure the memory use of the app while the places widget shows a list and a detail view.
 
 ## Log
 
