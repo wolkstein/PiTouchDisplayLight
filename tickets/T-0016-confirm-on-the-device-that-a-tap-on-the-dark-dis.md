@@ -2,13 +2,13 @@
 id: T-0016
 title: Confirm on the device that a tap on the dark display only wakes it
 type: investigation
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [pi_touch_display_light/src/main.c, docs/development/architecture.md]
-commits: []
+commits: [5947fd3]
 ---
 
 ## Goal
@@ -36,6 +36,7 @@ On the device: let the display switch off, tap a button position, watch the enti
 - 2026-12-28 wolkstein: ready -> in_progress. The maintainer reported the try on the device; recording it in the main checkout
 - 2026-12-28 wolkstein: Device, 28 December 2026 (0.5.3 is the current version; the maintainer did not name the installed one): six rounds with the display switched off, tapping keys and widget buttons. Each time the first touch only woke the display and nothing switched; the event appears to be swallowed completely
 - 2026-12-28 wolkstein: in_progress -> review. Acceptance criterion met by the maintainer's try; no code change
+- 2026-12-28 wolkstein: review -> done. Reviewed by the planner: the criterion asks only for the maintainer's try, which was done six times without a miss; nothing was built
 
 ## Result
 
