@@ -2,13 +2,14 @@
 id: T-0041
 title: Log lines carry the time, and the app keeps a short record of its starts
 type: feature
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check.py]
 commits: []
+device_check: pending
 ---
 
 ## Goal
@@ -51,26 +52,47 @@ Not in scope: times in lines written from signal handlers or by LVGL; any reacti
 
 ## Acceptance criteria
 
-- [ ] Each `ptdl_log` line begins with `HH:MM:SS `; the version line ends with date, time and zone
-- [ ] A second start prints `Earlier runs:` with the start and the stop of the first
-- [ ] After a run ended with SIGKILL, the next start shows that run's `start` line with no `stop` line after it
-- [ ] After 25 starts the file holds 20 lines
-- [ ] With the file path pointing to a directory that does not exist, the app runs and renders as before
-- [ ] With standard output closed early (for example piped into `head -n 3`), the app runs on and the record gets one `log output lost` line
-- [ ] `DOCS.md`, `architecture.md`, `CHANGELOG.md` updated; version 0.5.4 in `config.yaml` and `ptdl.h`
-- [ ] `python3 tools/check.py` passes
+- [x] Each `ptdl_log` line begins with `HH:MM:SS `; the version line ends with date, time and zone
+- [x] A second start prints `Earlier runs:` with the start and the stop of the first
+- [x] After a run ended with SIGKILL, the next start shows that run's `start` line with no `stop` line after it
+- [x] After 25 starts the file holds 20 lines
+- [x] With the file path pointing to a directory that does not exist, the app runs and renders as before
+- [x] With standard output closed early (for example piped into `head -n 3`), the app runs on and the record gets one `log output lost` line
+- [x] `DOCS.md`, `architecture.md`, `CHANGELOG.md` updated; version 0.5.4 in `config.yaml` and `ptdl.h`
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work, with the commands and what they printed. Locally everything above can be tried in snapshot mode with `PTDL_RUNS_FILE` set (`--run SECONDS` keeps the app alive long enough to kill it). What cannot be tried locally: the stop line written in `run_drm`, and the times on the device._
+`python3 tools/check.py`: PASS for build (no warnings), render (13 pictures), budgets (executable 883 of 1010 KiB, image 19169 of 22000 KiB, peak memory 13568 of 16000 KiB), mock test, YAML files, editor script, tickets. The mock test reads the lines after the time was stripped, so it also covers that change in `test_app.py`.
+
+The criteria were tried with a shell script inside `pi-touch-display-light:dev` (amd64, `--network none`, `TZ=Europe/Berlin`, `PTDL_RUNS_FILE=/out/runs.log`, `--snapshot ... --demo`):
+
+- Times: every line written by the app began with `HH:MM:SS `; the first read `23:50:36 Pi Touch Display Light 0.5.4 (process 7), 2026-12-28 23:50:36 CET`.
+- Second start printed `Earlier runs:` with `... CET start 0.5.4` and `... CET stop signal 0 after 0 s` of the first.
+- `kill -9` during `--run 30`: the next start showed that run's `start` line and no stop line.
+- `kill -TERM` during `--run 30`: the record got `stop signal 15 after 4 s`.
+- 25 starts: 20 lines right after a start (also after 10 runs), 21 after the last run had appended its stop line.
+- `PTDL_RUNS_FILE=/nonexistent/runs.log`: one line `Runs: cannot write ...`, exit 0, picture byte-identical to one without a record.
+- Snapshot without the variable: nothing created in `/data`.
+- `--run 8 | head -n 3`: exit 0, picture written, record holds `start`, one `log output lost`, `stop signal 0 after 8 s`.
+- A 5000 byte file is left as it is (`Runs: ... is too large, no record`); a directory as path gives `cannot be read, no record`; a line cut short is kept as a line of its own.
+- Without `--snapshot` and without the variable, with a volume at `/data` and no display: `/data/runs.log` got its `start` line (zone UTC, as no `TZ` was set); the app then ended with `no DRM card`, without a stop line.
+
+Not verified: the stop line written in `run_drm` (it needs a display; it calls the same `runs_stop` as the snapshot mode), and everything on the device (times, zone before Home Assistant answers, behaviour after a power cut). As for `trips.json` the file is not synced to disk, so a power cut within a few seconds of a write may lose it.
 
 ## Device check
 
-_To be written by the builder. Expected items: the times in the app log match the Supervisor log; after a restart of the app the log shows `Earlier runs:` with a start and a `stop signal 15` line; after pulling the power, the next start shows a start without a stop._
+- [ ] The times in the app log match those of the Supervisor log
+- [ ] After a restart of the app the log shows `Earlier runs:` with a `start` line and a `stop signal 15` line of the run before
+- [ ] After the panel has run for at least a minute, pull the power: the next start shows that run's `start` line with no `stop` line after it
+- [ ] The panel works as before
 
 ## Log
 
 - 2026-12-28 wolkstein: draft -> ready. Specified with the maintainer's report of 28 December 2026; tier raised to standard because it touches the tools and the docs
 - 2026-12-28 wolkstein: ready -> in_progress. Branch ticket/T-0041
+- 2026-12-28 ticket-builder: device check none -> pending
+- 2026-12-28 ticket-builder: in_progress -> review. Times in the app log and /data/runs.log built, version 0.5.4; check.py passes; device check open
+- 2026-12-28 wolkstein: finished ticket/T-0041 at 9aaf0aa578a08b05bdc72a42013e80cebe52411c
 
 ## Result

@@ -203,6 +203,7 @@ def render_tab(layout, tab, out_dir, name, case, tmp):
                      ["-v", f"{layout}:/layout.json:ro", "-v", f"{out_dir}:/out", CHECK_IMAGE,
                       "pi-touch-display-light", "--snapshot", f"/out/{name}", "--options", "/layout.json",
                       "--demo", "--tab", str(tab)] + args)
+    log = re.sub(r"^\d\d:\d\d:\d\d ", "", log, flags=re.M)      # the app's lines start with the time
     # The app carries on past what it cannot read; for a test layout that is a failure
     if any(line.startswith("Options:") for line in log.splitlines()):
         raise Failed(f"{layout}: the app did not accept the layout or the trip file\n{log.rstrip()}")

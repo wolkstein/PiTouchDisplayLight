@@ -138,6 +138,7 @@ commit.
 | Variable | Effect |
 |---|---|
 | `PTDL_PANEL_FILE`, `PTDL_TRIP_FILE` | Where the editor layout and the trip meter state are stored (default `/data/...`) |
+| `PTDL_RUNS_FILE` | Where the record of runs is stored (default `/data/runs.log`); a snapshot writes one only when this is set |
 | `PTDL_FONT_DIR` | Where the fonts are |
 | `PTDL_HA_HOST`, `PTDL_HA_PORT`, `SUPERVISOR_TOKEN` | Connect to a mock Home Assistant instead of the Supervisor |
 | `PTDL_WEB_PORT`, `PTDL_WEB_ANY` | Editor port; accept any peer instead of only ingress |

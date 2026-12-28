@@ -34,7 +34,7 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | File | Lines | Responsibility |
 |---|---|---|
 | `ptdl.h` | 200 | All shared types and prototypes. Start here. |
-| `main.c` | 350 | Start-up, logging, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode with its test aids `--press` and `--states` |
+| `main.c` | 500 | Start-up, logging, the record of runs, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode with its test aids `--press` and `--states` |
 | `config.c` | 300 | App options, panel layout (from `/data/panel.json` or the options), colours, zones, trip meter state in `/data/trips.json` |
 | `ha.c` | 565 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |
@@ -110,4 +110,5 @@ Fixed sizes are in `ptdl.h`: 8 tabs, 48 widgets, 24 footer buttons, 64 entities,
 - Home Assistant: `ws://supervisor/core/websocket` with `SUPERVISOR_TOKEN`.
 - Ingress: HTTP on port 8099, only from 172.30.32.2.
 - Internet, only for the places widget: Overpass servers and `*.wikipedia.org`.
-- Files in `/data`: `options.json` (written by the Supervisor), `panel.json`, `trips.json`.
+- Files in `/data`: `options.json` (written by the Supervisor), `panel.json`, `trips.json`,
+  `runs.log` (the last starts and stops, about 20 lines, written by `main.c`).

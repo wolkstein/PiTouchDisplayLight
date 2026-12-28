@@ -8,6 +8,7 @@ Needs Docker on Linux (the container uses the host network). Standard library on
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,7 +54,7 @@ def run_app(image, port, token):
 
 def check(server, code, log):
     """Yields (name, list of problems) for each thing under test."""
-    lines = log.splitlines()
+    lines = [re.sub(r"^\d\d:\d\d:\d\d ", "", line) for line in log.splitlines()]     # without the time
     commands = server.received
     of_type = lambda kind: [m for m in commands if m.get("type") == kind]
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4
+
+- Every log line starts with the time of day, and the first line also names date and time zone.
+- The app keeps a short record of its starts and stops across restarts and shows it in the log
+  under "Earlier runs:". This is to find out when and how often the panel stopped.
+
 ## 0.5.3
 
 - The log shows the system's memory: a start line "System: N MB RAM, N MB available", and the

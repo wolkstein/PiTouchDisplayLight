@@ -93,14 +93,101 @@ uint32_t ptdl_uptime_ms(void)
 }
 static uint32_t tick_cb(void) { return ptdl_uptime_ms(); }
 
+/* Local time; TZ may only be set once Home Assistant has answered, so a date is printed with its zone */
+static void time_now(char * out, size_t len, const char * fmt)
+{
+    time_t t = time(NULL);
+    struct tm tm = {0};
+    localtime_r(&t, &tm);
+    if(!strftime(out, len, fmt, &tm)) out[0] = 0;
+}
+#define DATE_FMT "%F %T %Z"
+
+/* The record of runs: a short file that survives restarts, written directly, so that it does not depend
+ * on standard output. A start without a stop line after it is a run that did not end in order.
+ * NULL: no record. */
+#define RUNS_KEEP 20        /* lines after a start */
+static const char * runs_file;
+
+static void runs_append(const char * event)
+{
+    if(!runs_file) return;
+    char date[40];
+    time_now(date, sizeof date, DATE_FMT);
+    FILE * f = fopen(runs_file, "a");
+    bool ok = f && fprintf(f, "%s %s\n", date, event) > 0;
+    if(f && fclose(f) != 0) ok = false;
+    if(!ok) {
+        const char * path = runs_file;
+        runs_file = NULL;       /* say it once */
+        ptdl_log("Runs: cannot write %s (%s)", path, strerror(errno));
+    }
+}
+
 void ptdl_log(const char * fmt, ...)
 {
+    static bool lost;
     va_list ap;
+    char now[16];
+    time_now(now, sizeof now, "%T ");
+    fputs(now, stdout);
     va_start(ap, fmt);
     vfprintf(stdout, fmt, ap);
     va_end(ap);
     fputc('\n', stdout);
     fflush(stdout);
+    /* The app runs on without its log; the record says so, once. Kept until there is a record. */
+    if(runs_file && ferror(stdout)) {
+        clearerr(stdout);
+        if(!lost) { lost = true; runs_append("log output lost"); }
+    }
+}
+
+/* Shows the earlier runs and adds this one. A file that cannot be used means no record, nothing more. */
+static void runs_start(const char * path)
+{
+    char old[2048], tmp[256], date[40];
+    size_t len = 0;
+    FILE * f = fopen(path, "r");
+    if(f) {
+        len = fread(old, 1, sizeof old, f);
+        bool failed = ferror(f);
+        fclose(f);
+        if(failed || len == sizeof old) {
+            ptdl_log("Runs: %s %s, no record", path, failed ? "cannot be read" : "is too large");
+            return;
+        }
+    }
+    else if(errno != ENOENT) { ptdl_log("Runs: cannot read %s (%s), no record", path, strerror(errno)); return; }
+    if(len && old[len - 1] != '\n') old[len++] = '\n';       /* a line cut short */
+
+    int lines = 0;
+    for(size_t i = 0; i < len; i++) if(old[i] == '\n') lines++;
+    size_t keep = 0;                                        /* where the lines that stay begin */
+    for(; lines > RUNS_KEEP - 1; lines--) keep = (size_t)((char *)memchr(old + keep, '\n', len - keep) - old) + 1;
+
+    time_now(date, sizeof date, DATE_FMT);
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    f = fopen(tmp, "w");
+    bool ok = f && fwrite(old + keep, 1, len - keep, f) == len - keep && fprintf(f, "%s start %s\n", date, PTDL_VERSION) > 0;
+    if(f && fclose(f) != 0) ok = false;
+    if(ok && rename(tmp, path) == 0) runs_file = path;
+    else ptdl_log("Runs: cannot write %s (%s)", path, strerror(errno));
+
+    /* Printed last: the file is complete before a lost standard output can add to it */
+    if(len) ptdl_log("Earlier runs:");
+    for(size_t i = 0; i < len;) {
+        size_t n = (size_t)((char *)memchr(old + i, '\n', len - i) - (old + i));
+        ptdl_log("  %.*s", (int)n, old + i);
+        i += n + 1;
+    }
+}
+
+static void runs_stop(void)
+{
+    char event[64];
+    snprintf(event, sizeof event, "stop signal %d after %u s", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
+    runs_append(event);
 }
 
 static void list_dir(const char * dir)
@@ -282,6 +369,7 @@ static int run_drm(void)
     }
     if(ptdl_screen_off) screen_power(disp, true);
     ptdl_log("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
+    runs_stop();
     return 0;
 }
 #endif
@@ -351,6 +439,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
     if(ptdl_write_png(out, buf, w, h, w * 4) != 0) { ptdl_log("ERROR: cannot write %s", out); return 1; }
     ptdl_log("Snapshot written: %s (%dx%d)", out, w, h);
     ptdl_log("Peak memory: %ld kB", proc_kb("/proc/self/status", "VmHWM"));     /* tools/check.py holds it against a limit */
+    runs_stop();
     return 0;
 }
 
@@ -380,11 +469,16 @@ int main(int argc, char ** argv)
     if((press || states) && !snap) { usage(argv[0]); return 2; }     /* test aids of the snapshot mode */
     setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
     setvbuf(stderr, NULL, _IONBF, 0);
-    ptdl_log("Pi Touch Display Light %s (process %d)", PTDL_VERSION, (int)getpid());
+    char date[40];
+    time_now(date, sizeof date, DATE_FMT);
+    ptdl_log("Pi Touch Display Light %s (process %d), %s", PTDL_VERSION, (int)getpid(), date);
     long mem_total = proc_kb("/proc/meminfo", "MemTotal"), mem_avail = proc_kb("/proc/meminfo", "MemAvailable");
     if(mem_total >= 0 && mem_avail >= 0) ptdl_log("System: %ld MB RAM, %ld MB available", mem_total / 1024, mem_avail / 1024);
     install_signal_handlers();
     ptdl_uptime_ms();
+    const char * runs = getenv("PTDL_RUNS_FILE");     /* a snapshot writes a record only when asked to */
+    if(!runs && !snap) runs = "/data/runs.log";
+    if(runs) runs_start(runs);
     ptdl_info.ha_token = getenv("SUPERVISOR_TOKEN") != NULL;
     ptdl_info.snapshot = snap != NULL;
     srand((unsigned)time(NULL) ^ (unsigned)getpid());

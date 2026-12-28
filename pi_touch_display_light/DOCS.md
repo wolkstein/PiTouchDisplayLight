@@ -68,6 +68,32 @@ footer:
 | `hardware_test` | Shows the test screen (colour bars, touch corners) instead of the panel. |
 | `places_server` | Optional: URL of an Overpass API server for the `places` widget, instead of the built-in public ones. |
 
+## Reading the log
+
+Every line the app writes starts with the local time (`HH:MM:SS`); the first line of a start also
+names the date and the time zone. Lines written before Home Assistant has told the app its time
+zone may be in another zone than later ones. Messages of the graphics library, and the last words
+of a crash or a forced exit, carry no time. Without network time after a power cycle the clock,
+and with it these times, can be wrong.
+
+The app log begins anew with every start. To show what happened before, the app keeps a short
+record in its data folder and prints it under `Earlier runs:`, oldest first, about 20 lines:
+
+```
+16:43:10 Earlier runs:
+16:43:10   2026-12-28 16:05:02 CET start 0.5.4
+16:43:10   2026-12-28 16:30:11 CET stop signal 15 after 1509 s
+16:43:10   2026-12-28 16:31:40 CET start 0.5.4
+```
+
+- `start`: the app started, with its version.
+- `stop signal N after S s`: the app was asked to stop (15 is the usual stop or restart) and ended
+  in order after running for S seconds.
+- A `start` with no `stop` line after it: that run did not end in order, for example because the
+  power was cut, the process was killed or crashed, it could not set up the display, or it had to
+  force its own exit.
+- `log output lost`: the app could not write its log any more, but kept running.
+
 ## Widgets
 
 Every widget needs `tab` and `type`, and all but `energy` need `entity`. `size` sets the width:
