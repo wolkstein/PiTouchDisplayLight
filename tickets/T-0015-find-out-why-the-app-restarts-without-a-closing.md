@@ -120,6 +120,28 @@ Next evidence to look for after a cold start: the lines at 5 and 20 seconds with
 free`, the used swap (`/proc/swaps`), and code 137 without a `Stopping` line in the
 Supervisor log.
 
+### Third reboot, 28 December 2026, evening (version 0.5.3, swap raised to 2 GB)
+
+The maintainer rebooted the host to apply the larger swap. The app log of the run before ends
+properly, after eleven quiet minutes with 352 to 394 MB of the system free:
+
+```
+Alive: uptime 10 min, RSS 10.8 MB, system 393 MB free, 18706 loops
+Stopped by signal 15 after 667 s.
+```
+
+After the reboot the app was off, although it is set to start at boot. Its log holds no new
+start line, which a started and killed app would have left. This points to a third case: the
+Supervisor did not start the app at all after this boot. It is not shown yet; the Supervisor
+log of that boot has not been looked at. What it should answer: how many apps the phase
+`application` started, whether there is a `Starting Docker app` line for this app, whether the
+Supervisor restarted itself during boot again, and whether Home Assistant reached its running
+state in time.
+
+If the app is not started at boot, neither more swap nor the Supervisor's watchdog helps (the
+watchdog restarts an app that ended, it does not start one that never ran); an automation in
+Home Assistant that starts the app when Home Assistant has started would.
+
 ## Scope
 
 Diagnosis first. A fix belongs to this ticket only if it is small; otherwise write a new ticket.
@@ -138,6 +160,7 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 - 2026-12-28 planner: BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 planner-fable: Logs of the night run and of a failed start after a power cycle evaluated, see Context. The app was killed with SIGKILL (exit code 137) four seconds after connecting, not stopped by the Supervisor; memory shortage at boot is suspected. BLOCKED: needs the host log of the minute of the kill (or the next occurrence with the diagnostics of T-0034) to prove who sent the SIGKILL. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 planner-fable: Second power cycle and the device's memory and swap figures recorded in Context. One kill is explained (restart of the Supervisor during boot), the one of 13:46 is not. BLOCKED: needs a cold start with version 0.5.3, whose log shows the free memory in the first seconds, or the host log of a kill. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2026-12-28 planner-fable: Third reboot recorded in Context: with 2 GB swap the app was off after the boot and its log shows no start attempt. BLOCKED: needs the Supervisor log of that boot (phase 'application', lines for this app, a restart of the Supervisor). Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 
 ## Result
 
