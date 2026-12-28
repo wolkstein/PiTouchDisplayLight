@@ -2,7 +2,7 @@
 id: T-0028
 title: Split ui.c into one module per widget, each with its own .c and .h
 type: chore
-state: ready
+state: in_progress
 tier: complex
 created: 2026-12-28
 updated: 2026-12-28
@@ -64,6 +64,7 @@ You were given a working tree: work and commit only there. Before changing anyth
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: Scope changed before the start, on the maintainer's word: one module per widget with its own .c and .h instead of one file per group with one internal header
+- 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0028
 
 ## Result
 
