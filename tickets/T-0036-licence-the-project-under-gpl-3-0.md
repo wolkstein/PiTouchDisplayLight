@@ -2,13 +2,13 @@
 id: T-0036
 title: Licence the project under GPL-3.0
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [README.md, CONTRIBUTING.md]
-commits: []
+commits: [f044cae]
 ---
 
 ## Goal
@@ -36,6 +36,8 @@ README has a section on the licences of bundled files (fonts, LVGL); nothing sta
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Built by the planner at the maintainer's request
 - 2026-12-28 planner-fable: in_progress -> review. Waits for the maintainer: licence text, wording 'or later', compatibility list
+- 2026-12-28 maintainer: review -> done. Wording 'version 3 or any later version' confirmed in conversation
 
 ## Result
 
+The project is licensed under the GNU General Public License, version 3 or any later version. The maintainer confirmed the wording on 28 December 2026 and gave the reason for the choice: the project is for tinkerers rather than commercial vendors, and improvements should stay open. Later versions are accepted on the understanding that the licence keeps its principle, which is what section 14 of the licence itself promises ("similar in spirit to the present version"); no condition of our own is added to the licence text.
