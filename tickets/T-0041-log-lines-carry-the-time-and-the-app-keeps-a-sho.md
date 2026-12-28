@@ -2,7 +2,7 @@
 id: T-0041
 title: Log lines carry the time, and the app keeps a short record of its starts
 type: feature
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
@@ -71,5 +71,6 @@ _To be written by the builder. Expected items: the times in the app log match th
 ## Log
 
 - 2026-12-28 wolkstein: draft -> ready. Specified with the maintainer's report of 28 December 2026; tier raised to standard because it touches the tools and the docs
+- 2026-12-28 wolkstein: ready -> in_progress. Branch ticket/T-0041
 
 ## Result
