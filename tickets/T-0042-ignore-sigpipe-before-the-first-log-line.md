@@ -7,31 +7,30 @@ tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
-context: []
+context: [pi_touch_display_light/src/main.c]
 commits: []
 ---
 
 ## Goal
 
-_What to change and why, in one or two lines._
+The app must not die without a trace when its standard output is already gone at the start.
 
 ## Context
 
-_How the affected part works today, and the files to read (name them in `context:` above)._
+`main` in `main.c` writes the version line and the `System:` line before it calls `install_signal_handlers()`, which is where SIGPIPE is set to be ignored. A write to a closed pipe before that ends the process silently. Noticed by the builder of T-0041 while reading; it was not tried, and nothing shows that it ever happened on the device.
 
 ## Scope
 
-Only what the goal says.
+Only what the goal says: ignore SIGPIPE (or install the handlers) before the first line is written. First show the fault by a try, as "Debugging" in `docs/development/workflow.md` asks.
 
 ## Acceptance criteria
 
-- [ ] Ignore SIGPIPE before the first log line
+- [ ] Started with standard output already closed, the app runs on; before the change the same try ends it
 
 ## Verification
 
-_How it is checked; after the work: what was run and what could not be verified._
+_To be filled in after the work._
 
 ## Log
 
 ## Result
-
