@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [ded708c]
-device_check: pending
+device_check: confirmed
 ---
 
 ## Goal
@@ -35,11 +35,13 @@ Tested against the mock server: server reachable, nothing listening, unresolvabl
 
 ## Device check
 
-- [ ] Restart Home Assistant: the app is not stopped during its start (before: `Stopped by signal 15 after 7 s`) and the panel connects again.
+- [x] Restart Home Assistant: the app is not stopped during its start (before: `Stopped by signal 15 after 7 s`) and the panel connects again.
 
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+- 2026-12-28 wolkstein: Device, 0.5.3, 28 December 2026: the maintainer restarted Home Assistant; the app kept running and the panel connected again
+- 2026-12-28 maintainer: device check pending -> confirmed. Restart of Home Assistant tried by the maintainer
 
 ## Result
 
