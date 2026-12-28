@@ -2,13 +2,13 @@
 id: T-0028
 title: Split ui.c into one module per widget, each with its own .c and .h
 type: chore
-state: review
+state: done
 tier: complex
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0026, T-0027, T-0031]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/CMakeLists.txt]
-commits: []
+commits: [c17888f]
 device_check: pending
 ---
 
@@ -86,6 +86,8 @@ Not verified: taps on the trip meter and places buttons (no picture or test runs
 - 2026-12-28 ticket-builder-complex: device check none -> pending
 - 2026-12-28 ticket-builder-complex: in_progress -> review. ui.c split into one module per widget; pictures byte-identical
 - 2026-12-28 planner-fable: finished ticket/T-0028 at 8136e3178f045775a2721446b217b248cbccd7e6
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+Every widget is a module with its own `.c` and `.h`; the largest is places with 314 lines, `ui.c` has 321. Reviewed by the planner independently of the builder's proof: pictures rendered from main before the merge and from the staged squash after it, all 13 byte-identical; full check with seven PASS and unchanged size and memory; the number, bar, value and switch modules and `ui_common.h` read in full; no widget module includes another widget's header. The changes that are not a literal move (listed in the log) were read and accepted. The builder's notes for the next step are in T-0032.
