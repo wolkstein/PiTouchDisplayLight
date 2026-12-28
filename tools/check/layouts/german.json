@@ -1,0 +1,25 @@
+{
+  "language": "de",
+  "tabs": ["Übersicht"],
+  "widgets": [
+    {"tab": "Übersicht", "type": "weather_compact", "entity": "weather.demo"},
+    {"tab": "Übersicht", "type": "gauge", "size": "third", "entity": "sensor.demo_gas", "name": "Gas", "unit": "%", "color": "orange"},
+    {"tab": "Übersicht", "type": "bar", "size": "third", "entity": "sensor.demo_grey_water", "name": "Grauwasser", "unit": "%", "zones": "0:green, 60:yellow, 80:red"},
+    {"tab": "Übersicht", "type": "value", "size": "third", "entity": "sensor.demo_temperature", "name": "Kühlschrank", "unit": "°C", "decimals": 1, "max": 12},
+    {"tab": "Übersicht", "type": "switch", "size": "quarter", "entity": "switch.demo_a", "name": "Außen"},
+    {"tab": "Übersicht", "type": "switch", "size": "quarter", "entity": "switch.demo_b", "name": "Küche"},
+    {"tab": "Übersicht", "type": "switch", "size": "quarter", "entity": "switch.demo_c", "name": "Bett"},
+    {"tab": "Übersicht", "type": "switch", "size": "quarter", "entity": "switch.demo_d", "name": "Wasser"},
+    {"tab": "Übersicht", "type": "trip", "size": "full", "entity": "sensor.demo_energy_total", "name": "Fahrt", "unit": "kWh"}
+  ],
+  "footer_columns": 4,
+  "footer": [
+    {"entity": "switch.demo_1", "name": "Heizung"},
+    {"entity": "switch.demo_2", "name": "Lüfter"},
+    {"entity": "switch.demo_3", "name": "Pumpe"},
+    {"entity": "switch.demo_4", "name": "Licht"},
+    {"entity": "button.demo_5", "name": "Hupe"},
+    {"entity": "switch.demo_6", "name": "Radio"},
+    {"entity": "switch.demo_7", "name": "Boiler"}
+  ]
+}

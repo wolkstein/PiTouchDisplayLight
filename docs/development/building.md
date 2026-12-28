@@ -5,6 +5,48 @@ Everything runs in Docker; nothing needs to be installed on the host. Commands a
 repository root. The local image is for the host's architecture and is only for testing; the
 released arm64 image is built by GitHub Actions.
 
+## Check everything
+
+```
+python3 tools/check.py
+```
+
+The one command for builders, reviewers and CI. One `PASS` or `FAIL` line per step, the reason
+below a failed one, exit code 0 only when all pass:
+
+| Step | What it checks |
+|---|---|
+| build | The app image builds (and the test image in `tools/check/`, which adds libfaketime) |
+| render | Every tab of every layout in `tools/check/layouts/` is drawn: the app exits cleanly and accepts the whole layout; the picture is 720x1280 and not blank |
+| mock test | `tools/test_app.py`, see below |
+| YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
+| editor script | The script in `web/editor.html` is valid JavaScript |
+| tickets | `tools/tickets.py check` |
+
+`--quick` does not build the app image if there is one: it then checks the image as it is, not
+your latest sources. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
+each time, so it needs the network. `.github/workflows/check.yaml` runs the command on pushes and
+pull requests that touch the app or the tools.
+
+A new widget type goes into one of the layouts in the same commit; the check does not notice a
+missing one.
+
+### Compare pictures before and after a change
+
+```
+python3 tools/check.py render "$S/before"
+# change the code
+python3 tools/check.py render "$S/after"
+diff -r "$S/before" "$S/after" && echo "pictures unchanged"
+```
+
+The clock is fixed (to 15 June 2026, 12:34:56, Europe/Berlin), so the same code gives
+byte-identical files. The pictures use demo data and no network. Keep them outside the
+repository. `diff` says nothing about whether a picture is right: look at the ones that changed,
+and at all of them when the layouts changed.
+
+A green check does not replace looking at what you changed.
+
 ## Build
 
 ```
@@ -13,10 +55,11 @@ docker build -q -t pi-touch-display-light:dev pi_touch_display_light
 
 The build uses `-Wall -Wextra`. Do not leave new warnings.
 
-## Render the panel into a picture
+## Render a single picture
 
-The app can draw into a PNG instead of a display. Put an options file and the output in a
-scratch directory outside the repository (`$S` below).
+For your own layout, or a state the fixed layouts do not show. The app can draw into a PNG
+instead of a display. Put an options file and the output in a scratch directory outside the
+repository (`$S` below).
 
 ```
 docker run --rm -e TZ=Europe/Berlin -v "$S:/out" pi-touch-display-light:dev \
@@ -80,22 +123,8 @@ one: `PTDL_TEST_POSITION=49.41,8.69`. Keep such tests few; the servers are run b
 
 ## Checks before a commit
 
-```
-python3 tools/tickets.py check
-```
-
-YAML files parse:
-
-```
-docker run --rm -v "$PWD:/w" alpine:3.22 sh -c 'apk add -q yq && for f in /w/repository.yaml /w/pi_touch_display_light/config.yaml /w/.github/workflows/*.yaml; do yq e . "$f" >/dev/null && echo "ok $f"; done'
-```
-
-The editor's script is valid JavaScript (extract the `<script>` block of `web/editor.html` to
-`$S/editor.js` first):
-
-```
-docker run --rm -v "$S:/w" node:22-alpine node --check /w/editor.js
-```
+`python3 tools/check.py` (above). For a change that touches only tickets or documentation,
+`python3 tools/tickets.py check` is enough.
 
 ## Debugging
 

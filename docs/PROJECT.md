@@ -48,7 +48,7 @@ layout editor in the sidebar with entity suggestions, trip meter with price, pla
 Open, see `tools/tickets.py list`:
 
 - Restarts without a closing log line are not explained (T-0015).
-- The tests so far used a mock server that is not in the repository (T-0017).
+- `python3 tools/check.py` builds the app and checks what can be checked without the device.
 - Several things were only verified locally, not on the device; `python3 tools/tickets.py list --device` shows which.
 
 ## How the work is organised

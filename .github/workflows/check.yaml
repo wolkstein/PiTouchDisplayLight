@@ -1,0 +1,22 @@
+# Builds the app for the runner (amd64, a test build, not the release image) and checks it.
+name: Check app
+
+on:
+  push:
+    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml"]
+  pull_request:
+    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # tools/tickets.py check reads the history
+      - name: Check
+        run: python3 tools/check.py

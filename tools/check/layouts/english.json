@@ -1,0 +1,22 @@
+{
+  "language": "en",
+  "tabs": ["Weather", "Controls", "Energy", "Places"],
+  "widgets": [
+    {"tab": "Weather", "type": "weather", "entity": "weather.demo", "location": "sensor.demo_place"},
+    {"tab": "Controls", "type": "weather_compact", "entity": "weather.demo_compact", "name": "Outside"},
+    {"tab": "Controls", "type": "gauge", "size": "third", "entity": "sensor.demo_water", "name": "Fresh water", "unit": "%", "zones": "0:red, 20:yellow, 40:green"},
+    {"tab": "Controls", "type": "bar", "size": "third", "entity": "sensor.demo_battery", "name": "Battery", "unit": "%", "color": "cyan"},
+    {"tab": "Controls", "type": "value", "size": "third", "entity": "sensor.demo_power", "name": "Power", "unit": "W", "max": 800, "decimals": 0},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_pump", "name": "Pump"},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_light", "name": "Light"},
+    {"tab": "Controls", "type": "trip", "entity": "sensor.demo_energy_total", "name": "Trip", "unit": "kWh", "price": 0.35},
+    {"tab": "Energy", "type": "energy"},
+    {"tab": "Places", "type": "places"}
+  ],
+  "footer": [
+    {"entity": "switch.demo_heater", "name": "Heater"},
+    {"entity": "switch.demo_fan", "name": "Fan"},
+    {"entity": "button.demo_horn", "name": "Horn"},
+    {"entity": "switch.demo_fridge", "name": "Fridge"}
+  ]
+}

@@ -17,6 +17,8 @@ to find their way. Update it in the same commit that changes what it describes.
 | `.github/workflows/image.yaml` | Builds and publishes the image on pushes that touch the app |
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
+| `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, see [building.md](building.md) |
+| `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app or the tools |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
 | `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
