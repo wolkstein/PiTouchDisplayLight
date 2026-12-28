@@ -2,13 +2,13 @@
 id: T-0031
 title: The check covers more states, fails on compiler warnings and is named in the rules
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0027]
 context: [tools/check.py, docs/development/building.md, docs/development/builder.md, docs/development/reviewer.md, CLAUDE.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/Dockerfile]
-commits: []
+commits: [0927867]
 ---
 
 ## Goal
@@ -62,6 +62,8 @@ None: nothing in the app changed.
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0031
 - 2026-12-28 ticket-builder: in_progress -> review. cases.json for 8 more pictures, widget type and compiler warning checks, rules name check.py; switch waiting state left out
 - 2026-12-28 planner-fable: finished ticket/T-0031 at d872a5bd4bcaff8d24560decb09b26aa923f78f9
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+The check renders thirteen pictures and fails on warnings of the app's sources. Reviewed by the planner: branch diff read, full check run on the staged squash (seven PASS, 13 pictures), the running trip meter and the landscape places picture looked at. Accepted: warnings are found by recompiling in the kept build stage, because a cached Docker build prints none. Left out with reason: the waiting state of a switch, which needs a connection. The landscape pictures record two layout defects of the app at 800x480 (T-0035); fixing them will change those pictures on purpose.
