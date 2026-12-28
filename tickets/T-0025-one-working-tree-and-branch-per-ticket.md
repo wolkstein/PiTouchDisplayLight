@@ -47,7 +47,7 @@ Not in scope: pushing branches, pull requests, running several builders automati
 
 ## Verification
 
-Exercise the whole routine in a throwaway copy of the repository (copy the tree without `.worktrees`, `git init`, commit): start, change a file and the ticket in the working tree, commit, finish, final commit, cleanup; and the refusals. Do not create working trees in the real repository while testing.
+Exercise the whole routine in a throwaway copy of the repository (`git clone` of this repository into a scratch directory, then copy your changed files over; a copy without history fails the check, because done tickets name commits): start, change a file and the ticket in the working tree, commit, finish, final commit, cleanup; and the refusals. Do not create working trees in the real repository while testing.
 
 ## Log
 
