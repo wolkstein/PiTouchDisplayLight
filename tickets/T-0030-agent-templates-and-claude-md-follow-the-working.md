@@ -2,7 +2,7 @@
 id: T-0030
 title: Agent templates and CLAUDE.md follow the working tree routine
 type: docs
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
@@ -34,6 +34,7 @@ Read the four templates and `CLAUDE.md` against builder.md and reviewer.md: no s
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0030
 
 ## Result
 
