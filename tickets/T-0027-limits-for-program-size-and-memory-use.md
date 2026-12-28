@@ -2,7 +2,7 @@
 id: T-0027
 title: Limits for program size and memory use
 type: chore
-state: draft
+state: ready
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
@@ -36,9 +36,11 @@ Not in scope: measuring on the device, reducing memory use.
 
 ## Verification
 
-Run `python3 tools/check.py`; lower each limit once to see the step fail, and restore it.
+Run `python3 tools/check.py`; lower each limit once to see the step fail, and restore it. You were given a working tree: work and commit only there.
 
 ## Log
+
+- 2026-12-28 planner-fable: draft -> ready
 
 ## Result
 

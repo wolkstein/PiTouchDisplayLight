@@ -2,13 +2,13 @@
 id: T-0026
 title: One command that checks the app
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0017]
 context: [docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/Dockerfile, .github/workflows/image.yaml, .github/workflows/tickets.yaml]
-commits: []
+commits: [ec01e72]
 ---
 
 ## Goal
@@ -56,6 +56,8 @@ Not verified: the workflow has not run on GitHub (it cannot be run locally), and
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 ticket-builder: ready -> in_progress
 - 2026-12-28 ticket-builder: in_progress -> review. tools/check.py with render mode, layouts, faketime test image, workflow and building.md; checks pass, workflow not yet run on GitHub
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+`tools/check.py` is the standard check. Reviewed by the planner: full run with six PASS, two renders compared by checksum (identical), workflow and layouts read (invented entities only). The GitHub workflow runs with the next push. What the pictures do not cover yet, compiler warnings, and naming the command in the builder and reviewer rules are T-0031.

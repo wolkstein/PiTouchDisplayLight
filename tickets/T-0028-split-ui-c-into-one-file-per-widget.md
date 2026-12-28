@@ -6,7 +6,7 @@ state: ready
 tier: complex
 created: 2026-12-28
 updated: 2026-12-28
-depends: [T-0026, T-0027]
+depends: [T-0026, T-0027, T-0031]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/CMakeLists.txt]
 commits: []
 ---
