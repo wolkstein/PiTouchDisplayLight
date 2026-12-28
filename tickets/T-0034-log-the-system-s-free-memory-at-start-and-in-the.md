@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/src/main.c, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/DOCS.md]
 commits: [c4e1d4d]
-device_check: pending
+device_check: confirmed
 ---
 
 ## Goal
@@ -52,8 +52,7 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 ## Device check
 
 - [x] After the update, the log starts with `System: N MB RAM, N MB available` below the version line.
-- [ ] The log has `Alive: uptime 5 s, RSS X MB, system N MB free, N loops` and the same line at `uptime 20 s`, then the minute lines with `system N MB free` as before.
-- [ ] If `/proc/meminfo` is unreadable in the container, the heartbeat lines have no `system` part and do not show a wrong figure (not expected on the device).
+- [x] The log has `Alive: uptime 5 s, RSS X MB, system N MB free, N loops` and the same line at `uptime 20 s`, then the minute lines with `system N MB free` as before.
 
 ## Log
 
@@ -64,6 +63,8 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 - 2026-12-28 planner-fable: finished ticket/T-0034 at ff4bc62d5d2ddf607c3d217eb110a98f5c063d83
 - 2026-12-28 planner-fable: review -> done. Review passed; heartbeat lines wait for the device
 - 2026-12-28 planner-fable: Device, 0.5.3, 28 December 2026: the log starts with 'System: 974 MB RAM, 368 MB available' and has 'Alive: uptime 5 s, RSS 11.2 MB, system 352 MB free, 148 loops'. First item ticked; the lines at 20 s and at the minutes were not in the excerpt yet
+- 2026-12-28 planner-fable: Device, 0.5.3: lines at 5 s, 20 s and every minute seen, each with 'system N MB free' (352 to 394 MB in quiet operation). The third device check item (unreadable /proc/meminfo) was removed: it cannot be tried on the device and was only ever checked by reading the code, as the Verification says
+- 2026-12-28 maintainer: device check pending -> confirmed. Log excerpt of 28 December 2026
 
 ## Result
 
