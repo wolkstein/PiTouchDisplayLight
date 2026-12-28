@@ -2,13 +2,13 @@
 id: T-0025
 title: One working tree and branch per ticket
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0023]
 context: [tools/tickets.py, docs/development/workflow.md, docs/development/builder.md, docs/development/reviewer.md]
-commits: []
+commits: [0424f27]
 ---
 
 ## Goal
@@ -136,6 +136,8 @@ code. Not verified: working trees on the Windows drive (`/mnt/c`), including how
 - 2026-12-28 planner-fable: blocked -> ready. Second correction
 - 2026-12-28 ticket-builder: ready -> in_progress
 - 2026-12-28 ticket-builder: in_progress -> review. start, finish, --cleanup, abandon built; documents updated; routine tried in scratch clones, not on /mnt/c
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+The working tree routine is in the tool and the documents. The planner's design was wrong twice (a commit naming itself; `done` locked out by the working tree) and the builder stopped both times before writing code; its rule decided the matter. Reviewed by the planner: diff read, and the routine run in a clone from `start` to `--cleanup` including the refusals in the main checkout and a check in a fresh clone. Not tried: working trees on the Windows drive. Follow-ups: T-0030 (agent templates still say not to commit); two working trees running `new` pick the same number; the test image tag is shared between builders.

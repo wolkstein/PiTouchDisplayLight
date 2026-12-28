@@ -1,0 +1,39 @@
+---
+id: T-0030
+title: Agent templates and CLAUDE.md follow the working tree routine
+type: docs
+state: ready
+tier: small
+created: 2026-12-28
+updated: 2026-12-28
+depends: []
+context: [docs/development/builder.md, docs/development/reviewer.md, CLAUDE.md, tools/claude/agents/ticket-builder.md, tools/claude/agents/ticket-builder-small.md, tools/claude/agents/ticket-builder-complex.md, tools/claude/agents/ticket-reviewer.md]
+commits: []
+---
+
+## Goal
+
+Since T-0025 a builder who is given a working tree (`.worktrees/T-nnnn`) commits there, and the reviewer judges `git diff main...ticket/T-nnnn`. The three builder templates in `tools/claude/agents/` still end with a flat "You do not commit", the reviewer template still names only `git status` and `git diff`, and `CLAUDE.md` does not mention `start`, `finish` and working trees. Bring them in line with `docs/development/builder.md` and `reviewer.md`, which are already correct.
+
+## Context
+
+The templates are short and point to the documents for the procedure; keep them that way: say only what differs with a working tree (work and commit only there; never `done`) and refer to builder.md or reviewer.md. In `CLAUDE.md`, the section on planner and builders gets the routine in a few lines: `tools/tickets.py start T-nnnn` before handing a ticket to a builder agent, the agent is told the path of the working tree, review of the branch diff, `finish`, two commits, `finish --cleanup`; working directly in the main checkout stays allowed for a single small ticket. Do not copy the installed files in `.claude/`: they are local and not in the repository; say in your report that they need to be refreshed by hand.
+
+## Scope
+
+The four templates in `tools/claude/agents/` and `CLAUDE.md`. Not the documents in `docs/`, not `tools/tickets.py`, not `.claude/`.
+
+## Acceptance criteria
+
+- [ ] Agent templates and CLAUDE.md follow the working tree routine
+
+## Verification
+
+Read the four templates and `CLAUDE.md` against builder.md and reviewer.md: no sentence may contradict them. `python3 tools/tickets.py check` passes.
+
+## Log
+
+- 2026-12-28 planner-fable: draft -> ready
+
+## Result
+
