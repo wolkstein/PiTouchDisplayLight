@@ -2,13 +2,13 @@
 id: T-0027
 title: Limits for program size and memory use
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0026]
 context: [docs/PROJECT.md, docs/development/building.md, pi_touch_display_light/src/main.c, tools/check.py]
-commits: []
+commits: [3faf28c]
 device_check: pending
 ---
 
@@ -71,6 +71,8 @@ display (see Device check).
 - 2026-12-28 ticket-builder: device check none -> pending
 - 2026-12-28 ticket-builder: in_progress -> review. budgets step in tools/check.py with limits in tools/check/budgets.json; app prints its peak memory after a snapshot
 - 2026-12-28 planner-fable: finished ticket/T-0027 at bd5443ec71b5bcbce67c98bef11b089bde2b3cfe
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+The first rule of the project is now a limit: executable 879 of 1010 KiB, image 19165 of 22000 KiB, peak memory 13952 of 16000 KiB on the amd64 test image. Reviewed by the planner from the branch diff; the full check was run on the staged squash with seven PASS. Accepted readings: the peak is the highest over all pictures; the image size is the sum of its files, independent of the host's image store. For comparison, the device showed 9.4 to 17.7 MB RSS in a night run on 28 December 2026 (see T-0015).
