@@ -41,6 +41,11 @@ docker run --rm -v "$PWD:/out" pi-touch-display-light:dev pi-touch-display-light
 `--snapshot` renders the UI into a PNG without any hardware (720x1280 by default). `--demo` fills the
 widgets with invented values, `--options file.json` loads a configuration, `--tab N` selects a tab.
 
+## Maintainer
+
+Michael Wolkstein (aka Wolke), [@wolkstein](https://github.com/wolkstein). Questions, problems and ideas are welcome as issues in this repository; how to
+contribute is described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 Pi Touch Display Light is free software: you can redistribute it and/or modify it under the

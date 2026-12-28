@@ -28,6 +28,11 @@ Before you start, please read:
 - If an AI wrote the change, you are still its author: read it, understand it, and say in the
   ticket how it was verified.
 
+## Maintainer
+
+The project is maintained by Michael Wolkstein (aka Wolke), [@wolkstein](https://github.com/wolkstein). The maintainer decides what is merged, accepts
+reviews, and is the one who can try changes on the real display.
+
 ## Licence
 
 The project is licensed under the GNU General Public License, version 3 or later (see

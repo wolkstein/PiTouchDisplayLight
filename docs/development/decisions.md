@@ -128,6 +128,13 @@ Why: Home Assistant pulls a prebuilt arm64 image, which a 1 GB device could not 
 bound to tickets, review and evidence.**
 See [workflow.md](workflow.md).
 
+**D-025 The licence is the GNU General Public License, version 3 or any later version.**
+Why: the project is for tinkerers rather than commercial vendors, and improvements should stay
+open; whoever builds the panel into something of their own passes their changes on. Later
+versions are accepted because the licence itself promises that they keep its spirit
+(section 14). Everything linked or bundled is compatible with it. Revisit: only together with
+all contributors, since each holds the rights to their own contribution.
+
 **D-024 `.claude/` is not part of the repository.**
 Why: it is each developer's own. The rules are in `CLAUDE.md` and `docs/`; agents, skills and a
 hook are templates in `tools/claude/`.
