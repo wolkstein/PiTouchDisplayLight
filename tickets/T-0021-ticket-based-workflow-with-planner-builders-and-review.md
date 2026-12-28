@@ -2,13 +2,13 @@
 id: T-0021
 title: Ticket-based workflow with planner, builders and review
 type: chore
-state: review
+state: done
 tier: complex
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, docs/development/reviewer.md, docs/development/building.md, docs/development/architecture.md, tools/tickets.py, CLAUDE.md]
-commits: []
+commits: [56f0efe]
 ---
 
 ## Goal
@@ -93,6 +93,10 @@ Not verified:
 
 - 2026-12-28 planner-fable: ready -> in_progress. Built in the planning session itself, at the maintainer's request
 - 2026-12-28 planner-fable: in_progress -> review. Tool, docs, templates and backfilled tickets are in place; see Verification for what is not confirmed
+- 2026-12-28 maintainer: review -> done. Accepted in conversation on 28 December 2026
 
 ## Result
 
+The workflow, its tool, the documents and the backfilled tickets are in the repository. The
+maintainer read the summary on 28 December 2026 and accepted it. Improvements suggested right
+after are tickets T-0022 to T-0028.
