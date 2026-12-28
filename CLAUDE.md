@@ -68,8 +68,9 @@ if they are missing; everything also works without them.
 - No personal data in the repository: no entity names, locations, addresses or raw logs of a
   private installation. Never send a real position to an internet service in a test; the
   development skill names a neutral test position.
-- Parse YAML and check the editor's JavaScript before committing; the commands are in
-  `docs/development/building.md`.
+- `python3 tools/check.py` must pass before a ticket goes to review, and is run at a review. It
+  builds the app and checks what can be checked without the device, the YAML files and the
+  editor's JavaScript included.
 
 ## Commands
 
@@ -77,6 +78,7 @@ if they are missing; everything also works without them.
 python3 tools/tickets.py status      what is going on
 python3 tools/tickets.py next        tickets that can be started, with their agent
 python3 tools/tickets.py check       must pass before every commit
+python3 tools/check.py               must pass before review, and at a review
 ```
 
 Building, rendering, checking and debugging: `docs/development/building.md`.

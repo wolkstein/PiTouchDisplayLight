@@ -25,6 +25,10 @@ ticket. `<you>` below is your agent name, or your own name.
 - For a bug: show the cause by evidence before you change anything (see "Debugging" in
   [workflow.md](workflow.md)). If you cannot, adding diagnostics and reporting is the result.
 - Verify as the ticket says. [building.md](building.md) describes building, rendering and the checks.
+- Before the ticket goes to review, `python3 tools/check.py` must pass. It covers the build and its
+  warnings, rendering, the limits, the mock test, YAML, the editor script and the tickets. It does
+  not replace looking at what you changed. For a change to tickets or documentation only,
+  `python3 tools/tickets.py check` is enough.
 
 ## When something does not fit: stop and report
 
@@ -63,7 +67,8 @@ or the plan together with you. What you must never do:
 3. If a user can notice the change: a line in `pi_touch_display_light/CHANGELOG.md`. Bump the
    version only if the ticket says so.
 4. `python3 tools/tickets.py state T-nnnn review --who <you> -m "short summary"`
-5. `python3 tools/tickets.py check` must pass.
+5. `python3 tools/check.py` must pass, with the ticket in `review` (tickets or documentation only:
+   `python3 tools/tickets.py check`).
 6. In a working tree: commit everything, the ticket included, so that `git status` there is
    clean. In the main checkout: do not commit. In both, do not move the ticket to `done`: the
    review comes first. Report which files you changed, what you verified, and anything you

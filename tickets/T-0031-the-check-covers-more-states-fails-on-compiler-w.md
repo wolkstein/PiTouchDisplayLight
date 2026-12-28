@@ -2,7 +2,7 @@
 id: T-0031
 title: The check covers more states, fails on compiler warnings and is named in the rules
 type: chore
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
@@ -31,24 +31,37 @@ Not in scope: comparing against pictures stored in the repository; anything in t
 
 ## Acceptance criteria
 
-- [ ] `tools/check.py render` writes pictures for the places detail view, a second places category, a running and a paused trip meter and a second screen size
-- [ ] Two consecutive render runs are byte-identical for all pictures
-- [ ] The check fails when a widget type is in no layout, and when the app's sources produce a compiler warning (both shown by breaking it on purpose)
-- [ ] builder.md, reviewer.md and CLAUDE.md name the command
-- [ ] `python3 tools/check.py` passes on the current tree
+- [x] `tools/check.py render` writes pictures for the places detail view, a second places category, a running and a paused trip meter and a second screen size
+- [x] Two consecutive render runs are byte-identical for all pictures
+- [x] The check fails when a widget type is in no layout, and when the app's sources produce a compiler warning (both shown by breaking it on purpose)
+- [x] builder.md, reviewer.md and CLAUDE.md name the command
+- [x] `python3 tools/check.py` passes on the current tree
 
 ## Verification
 
 Run `python3 tools/check.py`, and `render` twice with a pause of more than a minute between the runs, comparing checksums. Look at each new picture: it must show the state it is named after. Break things on purpose in a scratch copy for the two new failures. You were given a working tree: build the test image under a tag of your own if you run next to other builders (see how `check.py` names its images).
 
+Done by the builder, on amd64:
+
+- `python3 tools/check.py`: all seven steps PASS; 13 pictures; largest peak memory 13824 of 16000 KiB.
+- `render` twice, 70 s apart: `diff -r` and `sha256sum -c` show all 13 pictures identical (the running trip reads 1 h 23 min in both).
+- Looked at `places-detail`, `places-help`, `trip-running`, `trip-paused` and `landscape-tab0..3`: each shows its state.
+- Broken on purpose in a scratch copy with its own image tags: an unused variable in `main.c` (also on a second run with everything cached) and a `#warning` in `ptdl.h` fail the build step; `energy` removed from the layouts, and a type added to `types[]`, fail the render step, as do a renamed `types[]`, a case without effect, a misspelt case key and a trip key matching no widget.
+- Switch after `--press`: left out. In demo mode the picture is byte-identical to the unpressed one, because `switch_clicked` returns when Home Assistant is not online (`ui.c`), so no waiting state appears.
+- Warnings: a cached `docker build --progress=plain` printed no warning line at all, so the check does not parse Docker build output. It recompiles the app's sources in the image of the build stage (about 6 s) and fails on every `warning:` line not starting with `/lvgl/`.
+- Not verified: the run on GitHub Actions, and arm64 compiler warnings.
+- Seen, not changed (app code): at 800x480 the places widget gets no height for its list, and the status line and the OpenStreetMap attribution are drawn over each other (`landscape-tab3`).
+
 ## Device check
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0031 pending_
+None: nothing in the app changed.
 
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0031
+- 2026-12-28 ticket-builder: in_progress -> review. cases.json for 8 more pictures, widget type and compiler warning checks, rules name check.py; switch waiting state left out
+- 2026-12-28 planner-fable: finished ticket/T-0031 at d872a5bd4bcaff8d24560decb09b26aa923f78f9
 
 ## Result
 

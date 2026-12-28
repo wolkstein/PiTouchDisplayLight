@@ -16,21 +16,46 @@ below a failed one, exit code 0 only when all pass:
 
 | Step | What it checks |
 |---|---|
-| build | The app image builds (and the test image in `tools/check/`, which adds libfaketime) |
-| render | Every tab of every layout in `tools/check/layouts/` is drawn: the app exits cleanly and accepts the whole layout; the picture is 720x1280 and not blank |
+| build | The app image builds (and the test image in `tools/check/`, which adds libfaketime), and the app's own sources compile without a warning |
+| render | Every widget type that `config.c` accepts is in a layout. Every tab of every layout in `tools/check/layouts/` and every case in `tools/check/cases.json` is drawn: the app exits cleanly and accepts the whole layout; the picture has the right size (720x1280 unless the case names another) and is not blank |
 | budgets | The stripped executable, the files of the image and the peak memory of the renders (the largest of all pictures) stay within the limits in `tools/check/budgets.json`. Measured on the host's architecture, so it guards against growth and says nothing about the device. Who may raise a limit: [workflow.md](workflow.md) |
 | mock test | `tools/test_app.py`, see below |
 | YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
 | editor script | The script in `web/editor.html` is valid JavaScript |
 | tickets | `tools/tickets.py check` |
 
-`--quick` does not build the app image if there is one: it then checks the image as it is, not
+`--quick` does not build the app images if there are any: it then checks them as they are, not
 your latest sources. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
 each time, so it needs the network. `.github/workflows/check.yaml` runs the command on pushes and
 pull requests that touch the app or the tools.
 
-A new widget type goes into one of the layouts in the same commit; the check does not notice a
-missing one.
+A new widget type goes into one of the layouts in the same commit; the render step fails until it
+does. It reads the list of types from the `types[]` table in `config.c`.
+
+The warnings are not read from the output of `docker build`, which says nothing about a step taken
+from the cache. Instead the build stage of the Dockerfile is kept as the image
+`pi-touch-display-light:build`, and the app's sources (not LVGL) are compiled in it once more.
+Warnings located in `/lvgl/` do not count, also when compiling the app raises them.
+
+### Cases: states a layout alone does not show
+
+`tools/check/cases.json` is a list; each entry is drawn as a picture of its own:
+
+| Key | Meaning |
+|---|---|
+| `name` | Name of the picture (required) |
+| `layout` | Name of a file in `layouts/`, without `.json` (required) |
+| `tab` | The one tab to draw, as `name.png`. Without it all tabs, as `name-tabN.png` |
+| `size` | Screen size such as `800x480`, passed as `--size` |
+| `env` | Environment variables for the app, see the table below |
+| `trips` | Stored state of the trip meters, the content of `PTDL_TRIP_FILE` |
+
+A case with a `tab` must differ from the picture of that tab of the plain layout, otherwise the
+step fails: its setting had no effect. Times in `trips` are seconds since 1970; the fixed clock
+stands at 1781519696.
+
+Not covered: a switch waiting for Home Assistant. Without a connection the click handler returns
+before it changes the button, so `--press` with `--demo` draws the same picture.
 
 ### Compare pictures before and after a change
 
@@ -54,7 +79,7 @@ A green check does not replace looking at what you changed.
 docker build -q -t pi-touch-display-light:dev pi_touch_display_light
 ```
 
-The build uses `-Wall -Wextra`. Do not leave new warnings.
+The build uses `-Wall -Wextra`. Leave no warnings: `tools/check.py` fails on them.
 
 ## Render a single picture
 
@@ -125,7 +150,7 @@ one: `PTDL_TEST_POSITION=49.41,8.69`. Keep such tests few; the servers are run b
 
 ## Checks before a commit
 
-`python3 tools/check.py` (above). For a change that touches only tickets or documentation,
+`python3 tools/check.py` (above), before a ticket goes to review and at a review. For a change that touches only tickets or documentation,
 `python3 tools/tickets.py check` is enough.
 
 ## Debugging

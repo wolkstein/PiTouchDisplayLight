@@ -5,8 +5,8 @@
     python3 tools/check.py [--quick] render DIR
 
 One PASS or FAIL line per step, exit code 0 only when all pass. `render` only writes the pictures
-of all layouts in tools/check/layouts to DIR, with the clock fixed, so that two runs of the same
-code give byte-identical files. The limits for program size and memory use are in
+of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
+clock fixed, so that two runs of the same code give byte-identical files. The limits for program size and memory use are in
 tools/check/budgets.json; raising one is a decision of the planner (docs/development/workflow.md).
 --quick uses the app image as it is, if there is one.
 
@@ -29,7 +29,11 @@ APP = os.path.join(ROOT, "pi_touch_display_light")
 CHECK = os.path.join(ROOT, "tools", "check")
 APP_IMAGE = "pi-touch-display-light:dev"            # also named in check/Dockerfile and test_app.py
 CHECK_IMAGE = "pi-touch-display-light:check"
-SIZE = (720, 1280)
+BUILD_IMAGE = "pi-touch-display-light:build"        # the build stage of the app's Dockerfile
+CONFIG_C = os.path.join(APP, "src", "config.c")     # names the widget types
+CASES = os.path.join(CHECK, "cases.json")           # states that a layout alone does not show
+CASE_KEYS = {"name", "layout", "tab", "size", "env", "trips"}
+SIZE = (720, 1280)                                  # the app's default
 BLANK = 0.99                                        # a picture is blank when one colour covers this much
 BUDGETS = os.path.join(CHECK, "budgets.json")
 EXECUTABLE = "usr/bin/pi-touch-display-light"       # in the app image
@@ -74,14 +78,37 @@ def docker_run(args, timeout=120):
 
 def build(quick):
     """The app image, and on top of it the test image. The latter is always built (from the cache
-    mostly), so that it cannot lag behind the app image."""
-    if not quick or subprocess.run(["docker", "image", "inspect", APP_IMAGE], capture_output=True).returncode != 0:
+    mostly), so that it cannot lag behind the app image. Fails on compiler warnings."""
+    have = all(subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode == 0
+               for image in (APP_IMAGE, BUILD_IMAGE))
+    if not quick or not have:
+        run(["docker", "build", "-q", "--target", "build", "-t", BUILD_IMAGE, APP])
         run(["docker", "build", "-q", "-t", APP_IMAGE, APP])
     run(["docker", "build", "-q", "-t", CHECK_IMAGE, CHECK])
+    check_warnings()
 
 
-def check_picture(path):
-    """Raises Failed unless the file is a picture of the right size that shows something."""
+def check_warnings():
+    """Compiles the app's own sources once more in the build stage and fails on a warning. The
+    output of `docker build` cannot be used: a step taken from the cache prints nothing."""
+    # LVGL stays compiled, only what is touched is built again
+    log = docker_run(["--network", "none", BUILD_IMAGE, "sh", "-c",
+                      'find src -name "*.c" -exec touch {} + && '
+                      "cmake --build build -j2 --target pi-touch-display-light 2>&1"], 600)
+    sources = glob.glob(os.path.join(APP, "src", "**", "*.c"), recursive=True)
+    missing = [name for name in sorted(os.path.relpath(f, APP) for f in sources) if f"/{name}.o" not in log]
+    if missing:                                     # without this, an unread log would pass
+        raise Failed(f"not compiled, so not checked for warnings: {', '.join(missing)} "
+                     "(a new source file needs a build without --quick)")
+    # Warnings located in LVGL's headers, also those met while compiling the app, are not ours
+    warnings = list(dict.fromkeys(line for line in log.splitlines()        # each once, not per source file
+                                  if "warning:" in line and not line.startswith("/lvgl/")))
+    if warnings:
+        raise Failed("\n".join(["compiler warnings in the app's sources:"] + warnings))
+
+
+def check_picture(path, expected):
+    """Raises Failed unless the file is a picture of the expected size that shows something."""
     if not os.path.isfile(path):
         raise Failed(f"no picture was written: {path}")
     with open(path, "rb") as f:
@@ -96,70 +123,133 @@ def check_picture(path):
         elif kind == b"IDAT":
             packed += chunk
         pos += 12 + length
-    if size != SIZE:
-        raise Failed(f"{path}: size is {size}, expected {SIZE}")
+    if size != expected:
+        raise Failed(f"{path}: size is {size}, expected {expected}")
     try:
         raw = zlib.decompress(packed)
     except zlib.error as e:
         raise Failed(f"{path}: broken picture ({e})")
-    stride = 1 + 3 * SIZE[0]
-    if len(raw) != stride * SIZE[1]:
+    width, height = expected
+    stride = 1 + 3 * width
+    if len(raw) != stride * height:
         raise Failed(f"{path}: picture data is incomplete")
     colours = {}
     for row in range(0, len(raw), stride):
         for x in range(row + 1, row + stride, 3):
             colour = raw[x:x + 3]
             colours[colour] = colours.get(colour, 0) + 1
-    if max(colours.values()) >= BLANK * SIZE[0] * SIZE[1]:
+    if max(colours.values()) >= BLANK * width * height:
         raise Failed(f"{path}: the picture is blank")
 
 
-def render_tab(layout, tab, out_dir, name):
-    """Writes out_dir/name from one tab of a layout; returns the app log."""
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except ValueError as e:
+        raise Failed(f"{path}: not valid JSON: {e}")
+
+
+def load_layouts():
+    """{name: (path, content)} of all layouts."""
+    paths = sorted(glob.glob(os.path.join(CHECK, "layouts", "*.json")))
+    if not paths:
+        raise Failed("no layouts in tools/check/layouts")
+    return {os.path.splitext(os.path.basename(path))[0]: (path, load_json(path)) for path in paths}
+
+
+def check_widget_types(layouts):
+    """Raises Failed when a widget type that config.c accepts is in no layout."""
+    with open(CONFIG_C, encoding="utf-8") as f:
+        table = re.search(r"static const char \* types\[\] = \{([^}]*)\};", f.read())
+    types = re.findall(r'"([^"]+)"', table.group(1)) if table else []
+    if not types:
+        raise Failed(f"{CONFIG_C}: the list of widget types (types[]) was not found")
+    used = {widget.get("type") for path, layout in layouts.values() for widget in layout.get("widgets", [])}
+    missing = [name for name in types if name not in used]
+    if missing:
+        raise Failed(f"widget type(s) in no layout of tools/check/layouts: {', '.join(missing)}")
+
+
+def load_cases(layouts):
+    cases = load_json(CASES)
+    for case in cases:
+        unknown = set(case) - CASE_KEYS
+        if unknown or "name" not in case or case.get("layout") not in layouts:
+            raise Failed(f"{CASES}: a case needs a name and an existing layout and may only have "
+                         f"the keys {', '.join(sorted(CASE_KEYS))}: {case}")
+    return cases
+
+
+def render_tab(layout, tab, out_dir, name, case, tmp):
+    """Writes out_dir/name from one tab of a layout, in the state a case asks for; returns the
+    app log."""
     path = os.path.join(out_dir, name)
     if os.path.exists(path):
         os.remove(path)                             # an old picture must not count
+    size, mounts, args = SIZE, [], []
+    env = [arg for key, value in case.get("env", {}).items() for arg in ("-e", f"{key}={value}")]
+    if "size" in case:
+        size = tuple(int(n) for n in case["size"].split("x"))
+        args = ["--size", case["size"]]
+    if "trips" in case:                             # the stored state of the trip meters
+        trips = os.path.join(tmp, "trips.json")
+        with open(trips, "w", encoding="utf-8") as f:
+            json.dump(case["trips"], f)
+        mounts = ["-v", f"{trips}:/trips.json:ro"]
+        env += ["-e", "PTDL_TRIP_FILE=/trips.json"]
     # --network none: demo data only, and the places widget must never ask a real server
-    log = docker_run(["--network", "none", "--user", f"{os.getuid()}:{os.getgid()}"] + FAKE_ENV +
+    log = docker_run(["--network", "none", "--user", f"{os.getuid()}:{os.getgid()}"] + FAKE_ENV + env + mounts +
                      ["-v", f"{layout}:/layout.json:ro", "-v", f"{out_dir}:/out", CHECK_IMAGE,
                       "pi-touch-display-light", "--snapshot", f"/out/{name}", "--options", "/layout.json",
-                      "--demo", "--tab", str(tab)])
+                      "--demo", "--tab", str(tab)] + args)
     # The app carries on past what it cannot read; for a test layout that is a failure
     if any(line.startswith("Options:") for line in log.splitlines()):
-        raise Failed(f"{layout}: the app did not accept the layout\n{log.rstrip()}")
-    check_picture(path)
+        raise Failed(f"{layout}: the app did not accept the layout or the trip file\n{log.rstrip()}")
+    check_picture(path, size)
     return log
 
 
+def same_file(a, b):
+    with open(a, "rb") as f, open(b, "rb") as g:
+        return f.read() == g.read()
+
+
 def render(out_dir):
-    """One picture per tab of every layout; returns for each the peak memory in KiB the app
-    reported (None when it did not)."""
+    """One picture per tab of every layout, then those of the cases; returns for each the peak
+    memory in KiB the app reported (None when it did not)."""
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
+    layouts = load_layouts()
+    check_widget_types(layouts)
+    cases = load_cases(layouts)
     seen = docker_run(FAKE_ENV + [CHECK_IMAGE, "date", "+%s"]).strip()
     if seen != str(FAKE_EPOCH):
         raise Failed(f"the clock is not fixed: the test container says {seen}, expected {FAKE_EPOCH}")
-    layouts = sorted(glob.glob(os.path.join(CHECK, "layouts", "*.json")))
-    if not layouts:
-        raise Failed("no layouts in tools/check/layouts")
     peaks = {}
-    for layout in layouts:
-        try:
-            with open(layout, encoding="utf-8") as f:
-                json.load(f)
-        except ValueError as e:
-            raise Failed(f"{layout}: not valid JSON: {e}")
-        stem = os.path.splitext(os.path.basename(layout))[0]
-        tabs, tab = 1, 0
-        while tab < tabs:
-            name = f"{stem}-tab{tab}.png"
-            log = render_tab(layout, tab, out_dir, name)
-            peak = re.search(r"^Peak memory: (\d+) kB$", log, re.M)
-            peaks[name] = int(peak.group(1)) if peak else None
-            found = re.search(r"^Layout: (\d+) tab\(s\)", log, re.M)
-            if not found:
-                raise Failed(f"{layout}: the app did not say how many tabs it has\n{log.rstrip()}")
-            tabs, tab = int(found.group(1)), tab + 1
+    plain = [{"name": stem, "layout": stem} for stem in layouts]
+    with tempfile.TemporaryDirectory() as tmp:
+        for case in plain + cases:
+            layout = layouts[case["layout"]][0]
+            every_tab = "tab" not in case
+            tabs, tab = 1, case.get("tab", 0)
+            while tab < tabs or not every_tab:
+                name = f"{case['name']}-tab{tab}.png" if every_tab else f"{case['name']}.png"
+                if name in peaks:
+                    raise Failed(f"two pictures would be named {name}")
+                log = render_tab(layout, tab, out_dir, name, case, tmp)
+                peak = re.search(r"^Peak memory: (\d+) kB$", log, re.M)
+                peaks[name] = int(peak.group(1)) if peak else None
+                if not every_tab:
+                    # A case that looks like the plain layout does not show its state
+                    usual = f"{case['layout']}-tab{tab}.png"
+                    if same_file(os.path.join(out_dir, name), os.path.join(out_dir, usual)):
+                        raise Failed(f"{name}: same picture as {usual}, the case had no effect")
+                    break
+                found = re.search(r"^Layout: (\d+) tab\(s\)", log, re.M)
+                if not found:
+                    raise Failed(f"{layout}: the app did not say how many tabs it has\n{log.rstrip()}")
+                tabs, tab = int(found.group(1)), tab + 1
     return peaks
 
 
@@ -260,7 +350,7 @@ def main():
     parser = argparse.ArgumentParser(description="Check the app without the device")
     parser.add_argument("--quick", action="store_true", help="do not build the app image if there is one")
     sub = parser.add_subparsers(dest="mode")
-    sub.add_parser("render", help="only write the pictures of all layouts").add_argument("dir")
+    sub.add_parser("render", help="only write the pictures of all layouts and cases").add_argument("dir")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
 
