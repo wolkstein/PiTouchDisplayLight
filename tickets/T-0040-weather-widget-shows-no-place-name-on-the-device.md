@@ -2,13 +2,13 @@
 id: T-0040
 title: Weather widget shows no place name on the device
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md]
-commits: []
+commits: [f5a58bd]
 device_check: pending
 ---
 
@@ -92,5 +92,10 @@ Not verified: the rendered editor label in a browser, and the DOCS text on the d
 - 2026-12-29 ticket-builder-small: device check none -> pending
 - 2026-12-29 ticket-builder-small: in_progress -> review. Text only: DOCS.md, editor label (EN/DE), changelog line under 0.5.4; check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0040 at b4e10e5607005a84c5c1a5280918984074712f45
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
+
+No fault in the app: the `location` field was empty. `DOCS.md` and the editor's label now say that an empty field shows no place name and that the name has to come from an entity of Home Assistant. Part of version 0.5.4. The app does not look up names itself (decision of the maintainer, 29 December 2026).
+
+Review by the planner: the diff was read, it is exactly the three texts of the Scope, and `python3 tools/check.py` passed in the working tree. The editor label was not looked at in a browser; that is the device check.
