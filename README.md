@@ -41,6 +41,13 @@ docker run --rm -v "$PWD:/out" pi-touch-display-light:dev pi-touch-display-light
 `--snapshot` renders the UI into a PNG without any hardware (720x1280 by default). `--demo` fills the
 widgets with invented values, `--options file.json` loads a configuration, `--tab N` selects a tab.
 
+## Licence
+
+Pi Touch Display Light is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version. It is distributed in the hope
+that it will be useful, but without any warranty. See [LICENSE](LICENSE).
+
 ## Licences of bundled files
 
 The image contains the fonts DejaVu Sans (Bitstream Vera licence) and Material Design Icons

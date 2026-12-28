@@ -28,6 +28,12 @@ Before you start, please read:
 - If an AI wrote the change, you are still its author: read it, understand it, and say in the
   ticket how it was verified.
 
+## Licence
+
+The project is licensed under the GNU General Public License, version 3 or later (see
+[LICENSE](LICENSE)). By contributing you agree that your contribution is published under the
+same licence.
+
 ## Using Claude Code
 
 `CLAUDE.md` is read by Claude Code on its own and holds the rules. The `.claude/` folder is not

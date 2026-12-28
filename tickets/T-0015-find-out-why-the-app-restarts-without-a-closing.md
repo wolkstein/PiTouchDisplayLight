@@ -77,6 +77,49 @@ log the system's free memory, so that the next occurrence explains itself.
 The earlier restarts of 27 December (two starts without a closing line) are consistent with
 the same cause but are not proven to be it.
 
+### Second power cycle, 28 December 2026, 15:21 (version 0.5.2)
+
+Fewer apps started at boot this time. The app log holds a start of one line only, followed by
+a complete start that kept running:
+
+```
+Pi Touch Display Light 0.5.2 (process 7)
+Pi Touch Display Light 0.5.2 (process 6)
+...
+Alive: uptime 1 min, RSS 11.4 MB, 1867 loops
+```
+
+Supervisor log: the Supervisor itself was shut down by force in the middle of its start and
+came up again 13 seconds later; it then found the app's container ended with code 137 and
+started it again.
+
+```
+15:21:54.648 WARNING Supervisor startup cancelled
+15:21:59.365 WARNING Stage 1: Force Shutdown!
+15:22:12.524 Initializing Supervisor setup
+15:22:16.698 ERROR App Pi Touch Display Light exited with non-zero exit code 137
+15:22:31.488 Starting Docker app <this app> with version 0.5.2
+```
+
+So this kill is explained: the app's first start fell into a restart of the Supervisor during
+boot. The maintainer confirms that Home Assistant restarted during that boot; nothing of it
+was visible on the display. The kill of 13:46 is a different case: no restart of the
+Supervisor in the log, and the app stayed stopped afterwards.
+
+### The device's memory, same day
+
+Version 0.5.3 in quiet operation: `System: 974 MB RAM, 368 MB available`, and five seconds
+later `system 352 MB free`. The device has 1 GB of swap on its data partition, of which about
+480 MB were in use in quiet operation, with swappiness 1 (the kernel swaps only when it has
+to). The system therefore needs more than its RAM even when idle, which makes a shortage
+during boot plausible; how full the swap was at 13:46 is not known. The maintainer raised the
+swap to 2 GB and took apps out of the start at boot. The Supervisor's watchdog for the app
+would have restarted it at 13:46.
+
+Next evidence to look for after a cold start: the lines at 5 and 20 seconds with `system N MB
+free`, the used swap (`/proc/swaps`), and code 137 without a `Stopping` line in the
+Supervisor log.
+
 ## Scope
 
 Diagnosis first. A fix belongs to this ticket only if it is small; otherwise write a new ticket.
@@ -94,6 +137,7 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 
 - 2026-12-28 planner: BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 planner-fable: Logs of the night run and of a failed start after a power cycle evaluated, see Context. The app was killed with SIGKILL (exit code 137) four seconds after connecting, not stopped by the Supervisor; memory shortage at boot is suspected. BLOCKED: needs the host log of the minute of the kill (or the next occurrence with the diagnostics of T-0034) to prove who sent the SIGKILL. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2026-12-28 planner-fable: Second power cycle and the device's memory and swap figures recorded in Context. One kill is explained (restart of the Supervisor during boot), the one of 13:46 is not. BLOCKED: needs a cold start with version 0.5.3, whose log shows the free memory in the first seconds, or the host log of a kill. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 
 ## Result
 
