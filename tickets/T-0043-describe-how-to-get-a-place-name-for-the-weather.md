@@ -22,6 +22,7 @@ A user who wants a place name in the weather widget should find in the documenta
   - Nominatim reverse: `https://nominatim.openstreetmap.org/reverse?lat=..&lon=..`, `format=jsonv2`, `zoom` 10 is city level, 12 town, 13 village. The answer has `name` and an `address` object whose keys depend on the place (`city`, `town`, `village`, ...).
   - Usage policy (operations.osmfoundation.org/policies/nominatim/): at most 1 request per second; a User-Agent or Referer that identifies the application; results must be cached, and "clients sending repeatedly the same query may be classified as faulty and blocked"; "periodic requests from apps are considered bulk geocoding and as such are strongly discouraged. It may be okay if your app has very few users and applies appropriate caching of results"; the service can be withdrawn at any time.
   - Home Assistant's `rest:` integration has `resource_template`, `headers`, `scan_interval` and a `sensor:` list with `value_template` and `value_json`.
+- Ruled out on 29 December 2026: taking the name from the weather data. The maintainer listed the attributes of the weather entity of Home Assistant's default weather service (met.no): measurements, units, supported features, attribution and the entity's display name. No place name is among them.
 - What follows for the hint: ask only when the position has moved, not on a timer; round the position to two decimals (about a kilometre, as D-017 does); name the policy and link it.
 - Candidate configuration, NOT tried in a Home Assistant yet. The maintainer tries it first; only what worked goes into the documentation:
 
@@ -66,5 +67,7 @@ Not ready to build: waits for the maintainer's try of the candidate. Then: a par
 _To be filled in after the work._
 
 ## Log
+
+- 2026-12-29 wolkstein: Maintainer: the weather entity carries no place name in its attributes, so the name cannot come with the weather. It stays with a sensor fed by OpenStreetMap; waits for the maintainer's try of the candidate configuration
 
 ## Result
