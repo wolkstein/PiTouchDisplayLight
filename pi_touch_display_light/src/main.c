@@ -280,7 +280,32 @@ static int run_drm(void)
 /* Development mode: renders the UI into a PNG without any hardware */
 static void snap_flush(lv_display_t * d, const lv_area_t * a, uint8_t * px) { lv_display_flush_ready(d); }
 
-static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int run_s)
+/* One line "State: entity_id = state" for every entity of the layout that has a state, each once */
+static void print_states(void)
+{
+    const char * ids[2 * (PTDL_MAX_WIDGETS + PTDL_MAX_FOOTER)];
+    int n = 0;
+    for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
+        const ptdl_widget_t * wd = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
+        const char * both[] = {wd->entity, wd->location};
+        for(int k = 0; k < 2; k++) {
+            int seen = 0;
+            while(seen < n && strcmp(ids[seen], both[k])) seen++;
+            if(seen < n) continue;
+            ids[n++] = both[k];
+            const ptdl_entity_t * e = ptdl_entity_get(both[k]);
+            if(e && e->known) ptdl_log("State: %s = %s", e->id, e->state);
+        }
+    }
+}
+
+/* Lets the snapshot talk to Home Assistant for a while */
+static void poll_ha(int ms)
+{
+    for(int i = 0; i < ms / 20; i++) { ptdl_ha_poll(); usleep(20000); }
+}
+
+static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int run_s, const char * press, bool states)
 {
     size_t size = (size_t)w * h * 4;
     uint8_t * buf = calloc(1, size);
@@ -295,7 +320,12 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
         ptdl_ha_init();
         ptdl_ui_create(tab);
         if(demo) ptdl_ha_demo();
-        else for(int i = 0; i < 100; i++) { ptdl_ha_poll(); usleep(20000); }   /* give a real server two seconds */
+        else poll_ha(2000);             /* give a real server two seconds */
+        if(press) {
+            if(!ptdl_ui_press(press)) { ptdl_log("ERROR: no switch or button for %s", press); return 1; }
+            ptdl_log("Pressed: %s", press);
+            if(!demo) poll_ha(1000);    /* for the state Home Assistant reports back */
+        }
         if(run_s) ptdl_web_init();
         for(uint32_t end = ptdl_uptime_ms() + (uint32_t)run_s * 1000; ptdl_uptime_ms() < end && !stop_flag;) {   /* development: serve the editor */
             if(!demo) ptdl_ha_poll();
@@ -306,6 +336,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
             usleep(20000);
         }
     }
+    if(states) print_states();
     for(int i = 0; i < 5; i++) { lv_timer_handler(); usleep(20000); }
     lv_refr_now(disp);
     if(ptdl_write_png(out, buf, w, h, w * 4) != 0) { ptdl_log("ERROR: cannot write %s", out); return 1; }
@@ -313,12 +344,18 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
     return 0;
 }
 
+static void usage(const char * prog)
+{
+    fprintf(stderr, "Usage: %s [--snapshot image.png] [--size WxH] [--options file.json] [--tab N] [--demo] [--run SECONDS]\n"
+                    "       with --snapshot: [--press ENTITY_ID] [--states]\n", prog);
+}
+
 int main(int argc, char ** argv)
 {
-    const char * snap = NULL;
+    const char * snap = NULL, * press = NULL;
     const char * options = "/data/options.json";
     int w = 720, h = 1280, tab = 0, run_s = 0;
-    bool demo = false, have_options = false;
+    bool demo = false, states = false, have_options = false;
     for(int i = 1; i < argc; i++) {
         if(!strcmp(argv[i], "--snapshot") && i + 1 < argc) snap = argv[++i];
         else if(!strcmp(argv[i], "--size") && i + 1 < argc) sscanf(argv[++i], "%dx%d", &w, &h);
@@ -326,8 +363,11 @@ int main(int argc, char ** argv)
         else if(!strcmp(argv[i], "--tab") && i + 1 < argc) tab = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--demo")) demo = true;
         else if(!strcmp(argv[i], "--run") && i + 1 < argc) run_s = atoi(argv[++i]);
-        else { fprintf(stderr, "Usage: %s [--snapshot image.png] [--size WxH] [--options file.json] [--tab N] [--demo] [--run SECONDS]\n", argv[0]); return 2; }
+        else if(!strcmp(argv[i], "--press") && i + 1 < argc) press = argv[++i];
+        else if(!strcmp(argv[i], "--states")) states = true;
+        else { usage(argv[0]); return 2; }
     }
+    if((press || states) && !snap) { usage(argv[0]); return 2; }     /* test aids of the snapshot mode */
     setvbuf(stdout, NULL, _IOLBF, 0);   /* LVGL logs through printf: do not lose them in a pipe buffer */
     setvbuf(stderr, NULL, _IONBF, 0);
     ptdl_log("Pi Touch Display Light %s (process %d)", PTDL_VERSION, (int)getpid());
@@ -341,7 +381,7 @@ int main(int argc, char ** argv)
 
     lv_init();
     lv_tick_set_cb(tick_cb);
-    if(snap) return run_snapshot(snap, w, h, demo, tab, run_s);
+    if(snap) return run_snapshot(snap, w, h, demo, tab, run_s, press, states);
 #ifdef PTDL_WITH_DRM
     return run_drm();
 #else

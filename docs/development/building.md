@@ -30,7 +30,38 @@ docker run --rm -e TZ=Europe/Berlin -v "$S:/out" pi-touch-display-light:dev \
   editor. With `-e PTDL_WEB_ANY=1 -e PTDL_WEB_PORT=18095 --network host` the editor API is
   reachable at `http://127.0.0.1:18095/`.
 
+- `--press ENTITY_ID`: once the panel is built (and had two seconds to connect), click the
+  switch widget or footer button of this entity, so the real click handler runs. Without a
+  connection, `--demo` included, the handler sends nothing.
+- `--states`: at the end, print `State: entity_id = state` for every entity with a state.
+
+`--press` and `--states` are test aids and exist only together with `--snapshot`.
+
 Look at the picture. A render that nobody looked at is not a verification.
+
+## Test against a mock Home Assistant
+
+```
+python3 tools/test_app.py
+```
+
+Builds the image, starts the mock server, runs the app against it and prints `PASS` or `FAIL`
+for connection, entity updates, a service call, and the forecast and energy requests; the exit
+code is 0 only when all pass. `--no-build` uses the image as it is, `--verbose` shows the app
+log. It needs Python 3.8 or newer and Docker on Linux (the container uses the host network);
+no other packages.
+
+The mock (`tools/mock_ha.py`) also runs on its own, for example to work on the editor or to
+look at the panel with live data:
+
+```
+python3 tools/mock_ha.py --port 8123
+```
+
+Then give the container `--network host -e PTDL_HA_HOST=127.0.0.1 -e PTDL_HA_PORT=8123 -e
+SUPERVISOR_TOKEN=mock-token`. It prints every command it receives. Its entities are at the top
+of the file; when the app starts to use another part of the API, teach the mock in the same
+commit.
 
 ## Environment variables for development
 
@@ -74,8 +105,8 @@ docker run --rm -v "$S:/w" node:22-alpine node --check /w/editor.js
 - Lifetime errors (widgets, timers, panel reload): build the debug variant inside the build
   stage of the Dockerfile and run it under valgrind with `--snapshot ... --demo --run 40`
   while saving layouts through the editor API.
-- Connection behaviour: point the app at a mock server with `PTDL_HA_HOST` and `PTDL_HA_PORT`.
-  The mock server is not in the repository yet (T-0017).
+- Connection behaviour: run the app against the mock server (above) and stop, restart or
+  change the mock.
 
 ## What cannot be checked here
 

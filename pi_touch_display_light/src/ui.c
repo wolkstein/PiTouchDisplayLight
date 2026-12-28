@@ -1243,6 +1243,20 @@ void ptdl_ui_entity_changed(const ptdl_entity_t * e)
     for(int i = 0; i < ptdl_info.nfooter; i++) if(!strcmp(ptdl_info.footer[i].entity, e->id)) widget_update(&ptdl_info.footer[i], e);
 }
 
+/* Development: clicks the switch or button of an entity as a finger would, so the real handler runs.
+ * Only switch widgets and footer buttons call a service. */
+bool ptdl_ui_press(const char * entity_id)
+{
+    for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
+        ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
+        wui_t * u = w->ui;
+        if(!u || w->type != PTDL_W_SWITCH || strcmp(w->entity, entity_id)) continue;
+        lv_obj_send_event(u->card, LV_EVENT_CLICKED, NULL);
+        return true;
+    }
+    return false;
+}
+
 void ptdl_ui_energy_changed(void)
 {
     for(int i = 0; i < ptdl_info.nwidgets; i++) if(ptdl_info.widgets[i].type == PTDL_W_ENERGY && ptdl_info.widgets[i].ui) energy_update(ptdl_info.widgets[i].ui);

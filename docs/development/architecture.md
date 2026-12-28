@@ -16,6 +16,7 @@ to find their way. Update it in the same commit that changes what it describes.
 | `pi_touch_display_light/DOCS.md`, `CHANGELOG.md` | Shown by Home Assistant to users |
 | `.github/workflows/image.yaml` | Builds and publishes the image on pushes that touch the app |
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
+| `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
 | `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
@@ -31,7 +32,7 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | File | Lines | Responsibility |
 |---|---|---|
 | `ptdl.h` | 200 | All shared types and prototypes. Start here. |
-| `main.c` | 350 | Start-up, logging, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode |
+| `main.c` | 350 | Start-up, logging, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode with its test aids `--press` and `--states` |
 | `config.c` | 300 | App options, panel layout (from `/data/panel.json` or the options), colours, zones, trip meter state in `/data/trips.json` |
 | `ha.c` | 565 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |

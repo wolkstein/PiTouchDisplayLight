@@ -175,6 +175,7 @@ void ptdl_ui_destroy(void);
 int ptdl_ui_active_tab(void);
 void ptdl_ui_entity_changed(const ptdl_entity_t * e);
 void ptdl_ui_ha_state(ptdl_ha_state_t s);
+bool ptdl_ui_press(const char * entity_id);      /* snapshot mode: click a switch or button */
 void ptdl_ui_energy_changed(void);
 void ptdl_ui_places_changed(int cat);
 void ptdl_ui_places_wiki_changed(void);
