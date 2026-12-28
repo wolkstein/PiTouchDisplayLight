@@ -2,52 +2,74 @@
 id: T-0041
 title: Log lines carry the time, and the app keeps a short record of its starts
 type: feature
-state: draft
-tier: small
+state: ready
+tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
-context: [pi_touch_display_light/src/main.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/development/builder.md]
+context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check.py]
 commits: []
 ---
 
 ## Goal
 
-When the app is found stopped, its log must say when it last ran and how often it started. Today the log has no time of day and holds only the current start, so a stop found hours later cannot be matched with the Supervisor log (T-0015, 28 December 2026).
+When the app is found stopped, its log must say when it last ran and how often it started. Today the log has no time of day and holds only the current start, so a stop found hours later cannot be matched with the Supervisor log (T-0015, 28 December 2026). This is diagnostics in the sense of "Debugging" in `docs/development/workflow.md`: it explains nothing by itself, it makes the next occurrence readable.
 
 ## Context
 
-- `ptdl_log` in `main.c` writes every line to stdout; the Supervisor shows that as the app log. No line carries a time. The time zone is set later, when Home Assistant has answered (`Home Assistant: time zone ...`), so early lines are in UTC unless the container already has a zone.
-- The handlers for stop signals and for fatal signals write with `put_str`, not with `ptdl_log`, because they must be safe inside a signal handler. They cannot format a time with `localtime`.
-- The app log starts anew with each start of the container. `/data` survives restarts and updates; the layout of the editor is stored there (`/data/panel.json`).
-- The device may have no network time after a power cycle; a wrong clock must not break anything.
-- On 28 December 2026 the app log stopped after the line at 5 s although the app ran on (see T-0015); the app ignores SIGPIPE, so a lost standard output is silent. The record in `/data` must be written directly to the file and must not depend on standard output.
-- Rule 1 of the project is simplicity and low memory: no log framework, no growing file.
+How it is today:
+
+- `ptdl_log` in `main.c` writes every line to stdout; the Supervisor shows that as the app log. No line carries a time. The app log starts anew with each start of the container.
+- The handlers for stop and fatal signals write with `put_str`, because they must be safe inside a signal handler. They stay as they are.
+- LVGL's own messages go through `printf` and stay as they are.
+- The time zone is set when Home Assistant has answered (`setenv("TZ", ...)` in `ha.c`, logged as `Home Assistant: time zone ...`). Whether the container already has `TZ` at start is not known. Lines before that may therefore be in another zone than lines after it; that is accepted, and the reason why the zone is printed where a date is printed.
+- `/data` survives restarts and updates. `config.c` keeps `panel.json` and `trips.json` there, each with an environment variable that names another path for development (`PTDL_PANEL_FILE`, `PTDL_TRIP_FILE`). Write the new file the way `config.c` writes `trips.json`.
+- On 28 December 2026 the app log stopped after the line at 5 s although the app ran on (T-0015). The app ignores SIGPIPE (`signal(SIGPIPE, SIG_IGN)`), so a lost standard output is silent. The record of runs must therefore be written directly to its file and must not depend on standard output.
+- `tools/test_app.py` and `tools/check.py` look at the beginning of app log lines (`startswith("State: ")`, `"Home Assistant: connected"`, `"Options:"`). They have to skip the time.
+- The device may have no network time after a power cycle; a wrong clock must not break anything. Durations keep using `ptdl_uptime_ms` (monotonic).
+- Rule 1 of the project is simplicity and low memory: fixed buffers, no log framework, no growing file, no new dependency.
+
+Decisions taken by the planner:
+
+1. Every line written by `ptdl_log` starts with the local time and a space: `HH:MM:SS `. This holds in every mode, snapshot included; one code path.
+2. The first line of a start also names date and zone: `Pi Touch Display Light 0.5.4 (process 7), 2026-12-28 16:42:50 CET`.
+3. The record of runs is the file `/data/runs.log`, or the path in the environment variable `PTDL_RUNS_FILE`. In snapshot mode it is used only when that variable is set, so that checks do not write anywhere by accident.
+4. Lines of the record, one per event, date and time with zone first:
+   - `2026-12-28 16:42:50 CET start 0.5.4`
+   - `2026-12-28 23:10:02 CET stop signal 15 after 667 s` (written where the app logs `Stopped by signal`; in snapshot mode with the variable set, at the normal end as `stop signal 0 after N s`)
+   - `2026-12-28 16:43:10 CET log output lost` (see 6)
+5. At a start, after the `System:` line: read the file into a fixed buffer, print `Earlier runs:` and its lines indented by two spaces through `ptdl_log` (nothing if there is none), then write the file again with its last 19 lines plus the new `start` line. A stop line is appended. So the file holds 20 lines after a start and a few more at most until the next one.
+6. When a write in `ptdl_log` fails (`ferror(stdout)` after the flush), the app appends `log output lost` to the record, once per run, and clears the error. Nothing else changes: the app keeps running.
+7. The forced exit in `on_alarm` and fatal signals do not write to the record. A start line that is not followed by a stop line is exactly the sign that the run did not end in order.
+8. A missing, unreadable, unwritable or oversized file is never an error: no record, one log line at most, the app runs.
 
 ## Scope
 
-1. Every line written by `ptdl_log` starts with the local time as `HH:MM:SS`. The first line of a start also names the date.
-2. A file in `/data` records each start and each orderly stop, one line each with date, time and, for a stop, the signal and the uptime. Once a minute at most, and only if it changed, the app also notes in that file that a write to standard output failed. It keeps the last 20 lines at most. At a start the app prints the lines of earlier runs after the version line, so that a start following one without a stop line is visible in the app log.
-3. `DOCS.md` says what the times and the record mean.
+The eight points above, in `main.c`; the two tools skip a leading `HH:MM:SS ` when they look at app log lines; `DOCS.md` gets a short part on reading the log (times, `Earlier runs:`, what a start without a stop means); `docs/development/architecture.md` names `runs.log` among the files in `/data`; changelog line and version 0.5.4 in `config.yaml` and `ptdl.h`.
 
-Not in scope: times in the lines written from signal handlers; sending the log anywhere; any reaction to a missing stop line.
+Not in scope: times in lines written from signal handlers or by LVGL; any reaction to a missing stop line; restarting or keeping the app alive; changes to how the time zone is found; anything about the cause of T-0015.
 
 ## Acceptance criteria
 
-- [ ] Each `ptdl_log` line begins with `HH:MM:SS`; the version line shows the date
-- [ ] After two starts, the second prints the start and stop of the first; after a start that was killed with SIGKILL, the next start shows a start line without a stop line
-- [ ] The record never holds more than 20 lines, and a missing, unreadable or unwritable file changes nothing else
-- [ ] `CHANGELOG.md` line and version bump in `config.yaml` and `ptdl.h`
+- [ ] Each `ptdl_log` line begins with `HH:MM:SS `; the version line ends with date, time and zone
+- [ ] A second start prints `Earlier runs:` with the start and the stop of the first
+- [ ] After a run ended with SIGKILL, the next start shows that run's `start` line with no `stop` line after it
+- [ ] After 25 starts the file holds 20 lines
+- [ ] With the file path pointing to a directory that does not exist, the app runs and renders as before
+- [ ] With standard output closed early (for example piped into `head -n 3`), the app runs on and the record gets one `log output lost` line
+- [ ] `DOCS.md`, `architecture.md`, `CHANGELOG.md` updated; version 0.5.4 in `config.yaml` and `ptdl.h`
 - [ ] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work. Locally: run the app in snapshot or development mode twice with a writable data directory, once ended with SIGTERM and once with SIGKILL, and show the printed record._
+_To be filled in after the work, with the commands and what they printed. Locally everything above can be tried in snapshot mode with `PTDL_RUNS_FILE` set (`--run SECONDS` keeps the app alive long enough to kill it). What cannot be tried locally: the stop line written in `run_drm`, and the times on the device._
 
 ## Device check
 
-_To be written by the builder: the times in the app log match the Supervisor log, and the record shows earlier starts after a restart._
+_To be written by the builder. Expected items: the times in the app log match the Supervisor log; after a restart of the app the log shows `Earlier runs:` with a start and a `stop signal 15` line; after pulling the power, the next start shows a start without a stop._
 
 ## Log
+
+- 2026-12-28 wolkstein: draft -> ready. Specified with the maintainer's report of 28 December 2026; tier raised to standard because it touches the tools and the docs
 
 ## Result
