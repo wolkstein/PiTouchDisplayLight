@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0026]
 context: [docs/PROJECT.md, docs/development/building.md, pi_touch_display_light/src/main.c, tools/check.py]
 commits: [3faf28c]
-device_check: pending
+device_check: confirmed
 ---
 
 ## Goal
@@ -62,7 +62,7 @@ display (see Device check).
 
 ## Device check
 
-- [ ] The heartbeat line `Alive: uptime ..., RSS ... MB` still shows a plausible value (about 9 to 10 MB)
+- [x] The heartbeat line `Alive: uptime ..., RSS ... MB` still shows a plausible value (about 9 to 10 MB)
 
 ## Log
 
@@ -72,6 +72,7 @@ display (see Device check).
 - 2026-12-28 ticket-builder: in_progress -> review. budgets step in tools/check.py with limits in tools/check/budgets.json; app prints its peak memory after a snapshot
 - 2026-12-28 planner-fable: finished ticket/T-0027 at bd5443ec71b5bcbce67c98bef11b089bde2b3cfe
 - 2026-12-28 planner-fable: review -> done. Review passed
+- 2026-12-28 maintainer: device check pending -> confirmed. Seen on the device with 0.5.3 on 28 December 2026: Alive: uptime 5 s, RSS 11.2 MB
 
 ## Result
 

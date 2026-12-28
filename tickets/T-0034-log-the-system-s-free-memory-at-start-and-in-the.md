@@ -51,7 +51,7 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 
 ## Device check
 
-- [ ] After the update, the log starts with `System: N MB RAM, N MB available` below the version line.
+- [x] After the update, the log starts with `System: N MB RAM, N MB available` below the version line.
 - [ ] The log has `Alive: uptime 5 s, RSS X MB, system N MB free, N loops` and the same line at `uptime 20 s`, then the minute lines with `system N MB free` as before.
 - [ ] If `/proc/meminfo` is unreadable in the container, the heartbeat lines have no `system` part and do not show a wrong figure (not expected on the device).
 
@@ -63,6 +63,7 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 - 2026-12-28 ticket-builder-small: in_progress -> review. Start line and heartbeat memory figures, two early heartbeats; version 0.5.3. Heartbeat not seen locally (needs DRM).
 - 2026-12-28 planner-fable: finished ticket/T-0034 at ff4bc62d5d2ddf607c3d217eb110a98f5c063d83
 - 2026-12-28 planner-fable: review -> done. Review passed; heartbeat lines wait for the device
+- 2026-12-28 planner-fable: Device, 0.5.3, 28 December 2026: the log starts with 'System: 974 MB RAM, 368 MB available' and has 'Alive: uptime 5 s, RSS 11.2 MB, system 352 MB free, 148 loops'. First item ticked; the lines at 20 s and at the minutes were not in the excerpt yet
 
 ## Result
 
