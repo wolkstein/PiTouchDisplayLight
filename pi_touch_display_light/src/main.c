@@ -68,12 +68,14 @@ static void install_signal_handlers(void)
     signal(SIGPIPE, SIG_IGN);
 }
 
-static long rss_kb(void)
+/* A value in kB from /proc/self/status: "VmRSS" for the memory in use, "VmHWM" for its peak */
+static long status_kb(const char * key)
 {
     FILE * f = fopen("/proc/self/status", "r");
     char line[128]; long v = -1;
     if(!f) return -1;
-    while(fgets(line, sizeof line, f)) if(sscanf(line, "VmRSS: %ld", &v) == 1) break;
+    size_t len = strlen(key);
+    while(fgets(line, sizeof line, f)) if(!strncmp(line, key, len) && sscanf(line + len, ": %ld", &v) == 1) break;
     fclose(f);
     return v;
 }
@@ -267,7 +269,7 @@ static int run_drm(void)
         loops++;
         uint32_t now = ptdl_uptime_ms();
         if(now >= next_beat) {
-            ptdl_log("Alive: uptime %u min, RSS %.1f MB, %lu loops", (unsigned)(now / 60000), rss_kb() / 1024.0, loops);
+            ptdl_log("Alive: uptime %u min, RSS %.1f MB, %lu loops", (unsigned)(now / 60000), status_kb("VmRSS") / 1024.0, loops);
             next_beat += now < 600000 ? 60000 : 600000;
         }
     }
@@ -341,6 +343,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
     lv_refr_now(disp);
     if(ptdl_write_png(out, buf, w, h, w * 4) != 0) { ptdl_log("ERROR: cannot write %s", out); return 1; }
     ptdl_log("Snapshot written: %s (%dx%d)", out, w, h);
+    ptdl_log("Peak memory: %ld kB", status_kb("VmHWM"));     /* tools/check.py holds it against a limit */
     return 0;
 }
 

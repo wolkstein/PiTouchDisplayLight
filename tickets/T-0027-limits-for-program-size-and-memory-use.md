@@ -2,13 +2,14 @@
 id: T-0027
 title: Limits for program size and memory use
 type: chore
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-28
 updated: 2026-12-28
 depends: [T-0026]
 context: [docs/PROJECT.md, docs/development/building.md, pi_touch_display_light/src/main.c, tools/check.py]
 commits: []
+device_check: pending
 ---
 
 ## Goal
@@ -30,18 +31,46 @@ Not in scope: measuring on the device, reducing memory use.
 
 ## Acceptance criteria
 
-- [ ] The check fails when a limit is exceeded (shown by lowering a limit temporarily)
-- [ ] The limits and the values they were derived from are in the repository
-- [ ] The documents say who may raise a limit and how
+- [x] The check fails when a limit is exceeded (shown by lowering a limit temporarily)
+- [x] The limits and the values they were derived from are in the repository
+- [x] The documents say who may raise a limit and how
 
 ## Verification
 
 Run `python3 tools/check.py`; lower each limit once to see the step fail, and restore it. You were given a working tree: work and commit only there.
 
+Run on 2026-12-28 in the working tree (amd64, Docker with the containerd image store):
+
+- `python3 tools/check.py`: all seven steps PASS; `budgets (executable 879 of 1010 KiB, image
+  19165 of 22000 KiB, peak memory 13696 of 16000 KiB)`.
+- Each limit lowered to 100 in turn, `python3 tools/check.py --quick`: the budgets step FAILed
+  naming that value (879, 19165, 13824 KiB), exit code 1, all other steps PASS; file restored.
+- Peak memory over repeated renders of the five pictures: 13312 to 13952 kB. The limit is derived
+  from the highest.
+- Build of the build stage without cache: no compiler warning outside `/lvgl/`.
+
+How two points of the scope were read:
+
+- "Largest check layout": the step takes the highest peak over all pictures of all layouts, so
+  the largest cannot be missed and need not be named.
+- "Size of the image": the sum of all files in an export of a container. `docker image inspect
+  .Size` was not used because it depends on the image store of the host.
+
+Not verified: the step on the GitHub runner or another Docker image store; anything on arm64 or
+the device. The heartbeat's RSS reading shares the changed function and runs only with a real
+display (see Device check).
+
+## Device check
+
+- [ ] The heartbeat line `Alive: uptime ..., RSS ... MB` still shows a plausible value (about 9 to 10 MB)
+
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0027
+- 2026-12-28 ticket-builder: device check none -> pending
+- 2026-12-28 ticket-builder: in_progress -> review. budgets step in tools/check.py with limits in tools/check/budgets.json; app prints its peak memory after a snapshot
+- 2026-12-28 planner-fable: finished ticket/T-0027 at bd5443ec71b5bcbce67c98bef11b089bde2b3cfe
 
 ## Result
 

@@ -175,6 +175,15 @@ usually means the context was incomplete, which is the planner's to fix. What is
 acceptable: a workaround nobody asked for, a silently narrowed scope, a check that was skipped
 or weakened to make it pass, or a result reported as verified when it was not.
 
+## Size and memory limits
+
+`tools/check/budgets.json` limits the size of the executable, the size of the image and the peak
+memory of a render; the `budgets` step of `tools/check.py` enforces them. Only the planner decides
+to raise a limit. A builder whose change exceeds one does not edit the file but stops and reports
+(see "Escalation"), with the measured value. When the planner decides to raise it, the reason goes
+into the ticket, and the new limit, the measured value and the date into `budgets.json`, in the
+same commit as the change that needs it.
+
 ## Review
 
 Nothing becomes `done` without a review by someone other than the one who built it. Development

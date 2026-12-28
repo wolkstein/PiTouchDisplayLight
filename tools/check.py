@@ -6,7 +6,9 @@
 
 One PASS or FAIL line per step, exit code 0 only when all pass. `render` only writes the pictures
 of all layouts in tools/check/layouts to DIR, with the clock fixed, so that two runs of the same
-code give byte-identical files. --quick uses the app image as it is, if there is one.
+code give byte-identical files. The limits for program size and memory use are in
+tools/check/budgets.json; raising one is a decision of the planner (docs/development/workflow.md).
+--quick uses the app image as it is, if there is one.
 
 Needs Docker on Linux. Standard library only.
 """
@@ -18,6 +20,7 @@ import re
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zlib
 
@@ -28,6 +31,9 @@ APP_IMAGE = "pi-touch-display-light:dev"            # also named in check/Docker
 CHECK_IMAGE = "pi-touch-display-light:check"
 SIZE = (720, 1280)
 BLANK = 0.99                                        # a picture is blank when one colour covers this much
+BUDGETS = os.path.join(CHECK, "budgets.json")
+EXECUTABLE = "usr/bin/pi-touch-display-light"       # in the app image
+PEAKS = {}                                          # picture name: peak memory, filled by the render step
 
 # The moment every picture is taken at. An absolute time freezes the clock; the monotonic clock,
 # which drives LVGL and the app's timers, keeps running.
@@ -126,7 +132,8 @@ def render_tab(layout, tab, out_dir, name):
 
 
 def render(out_dir):
-    """One picture per tab of every layout; returns how many."""
+    """One picture per tab of every layout; returns for each the peak memory in KiB the app
+    reported (None when it did not)."""
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     seen = docker_run(FAKE_ENV + [CHECK_IMAGE, "date", "+%s"]).strip()
@@ -135,7 +142,7 @@ def render(out_dir):
     layouts = sorted(glob.glob(os.path.join(CHECK, "layouts", "*.json")))
     if not layouts:
         raise Failed("no layouts in tools/check/layouts")
-    count = 0
+    peaks = {}
     for layout in layouts:
         try:
             with open(layout, encoding="utf-8") as f:
@@ -145,18 +152,67 @@ def render(out_dir):
         stem = os.path.splitext(os.path.basename(layout))[0]
         tabs, tab = 1, 0
         while tab < tabs:
-            log = render_tab(layout, tab, out_dir, f"{stem}-tab{tab}.png")
+            name = f"{stem}-tab{tab}.png"
+            log = render_tab(layout, tab, out_dir, name)
+            peak = re.search(r"^Peak memory: (\d+) kB$", log, re.M)
+            peaks[name] = int(peak.group(1)) if peak else None
             found = re.search(r"^Layout: (\d+) tab\(s\)", log, re.M)
             if not found:
                 raise Failed(f"{layout}: the app did not say how many tabs it has\n{log.rstrip()}")
             tabs, tab = int(found.group(1)), tab + 1
-        count += tabs
-    return count
+    return peaks
 
 
 def step_render():
     with tempfile.TemporaryDirectory() as tmp:
-        return f"{render(tmp)} pictures"
+        PEAKS.update(render(tmp))
+    return f"{len(PEAKS)} pictures"
+
+
+def image_sizes():
+    """Sizes in KiB of the stripped executable and of all files in the app image. Counted from an
+    export of the file system: what `docker image inspect` calls the size depends on how the host
+    stores images."""
+    container = run(["docker", "create", APP_IMAGE]).split()[-1]
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = os.path.join(tmp, "image.tar")
+            run(["docker", "export", "-o", archive, container])
+            with tarfile.open(archive) as tar:
+                files = {m.name: m.size for m in tar if m.isfile()}
+    finally:
+        subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+    if EXECUTABLE not in files:
+        raise Failed(f"/{EXECUTABLE} is not in the image {APP_IMAGE}")
+    return round(files[EXECUTABLE] / 1024), round(sum(files.values()) / 1024)
+
+
+def step_budgets():
+    """Holds program size and memory use against the limits in BUDGETS."""
+    try:
+        with open(BUDGETS, encoding="utf-8") as f:
+            budgets = json.load(f)
+        limits = {key: int(budgets[key]["limit"]) for key in ("executable_kib", "image_kib", "peak_memory_kib")}
+    except (ValueError, KeyError, TypeError) as e:
+        raise Failed(f"{BUDGETS}: cannot read the limits: {e!r}")
+    executable, image = image_sizes()
+    values = [("executable", "executable_kib", executable), ("image", "image_kib", image)]
+    problems = []
+    if not PEAKS:
+        problems.append("peak memory not measured: the render step did not pass")
+    elif None in PEAKS.values():
+        problems.append("the app did not report its peak memory for: " +
+                        ", ".join(name for name, kib in PEAKS.items() if kib is None))
+    else:
+        # The largest over all pictures, so that no layout has to be named as the largest one
+        largest = max(PEAKS, key=PEAKS.get)
+        values.append((f"peak memory ({largest})", "peak_memory_kib", PEAKS[largest]))
+    problems += [f"{what}: {value} KiB, the limit is {limits[key]} KiB ({key})"
+                 for what, key, value in values if value > limits[key]]
+    if problems:
+        raise Failed("\n".join(problems + [f"limits: {os.path.relpath(BUDGETS, ROOT)}; raising one is "
+                                           "a decision of the planner, not of a builder"]))
+    return ", ".join(f"{what} {value} of {limits[key]} KiB" for what, key, value in values)
 
 
 def step_mock():
@@ -210,10 +266,11 @@ def main():
 
     built = report("build", lambda: build(args.quick))
     if args.mode == "render":
-        return 0 if built and report("render", lambda: f"{render(args.dir)} pictures in {args.dir}") else 1
+        return 0 if built and report("render", lambda: f"{len(render(args.dir))} pictures in {args.dir}") else 1
 
     passed = [built]
-    for name, step, needs_image in (("render", step_render, True), ("mock test", step_mock, True),
+    for name, step, needs_image in (("render", step_render, True), ("budgets", step_budgets, True),
+                                    ("mock test", step_mock, True),
                                     ("YAML files", step_yaml, False), ("editor script", step_editor, False),
                                     ("tickets", step_tickets, False)):
         if needs_image and not built:

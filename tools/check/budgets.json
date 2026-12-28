@@ -1,0 +1,6 @@
+{
+  "about": "Limits of the budgets step of tools/check.py, in KiB, measured on the amd64 test image (not the device). Each limit is the measured value plus about 15 percent, rounded. Raising a limit is a decision of the planner, with the reason in the ticket.",
+  "executable_kib": {"limit": 1010, "measured": 879, "measured_on": "2026-12-28"},
+  "image_kib": {"limit": 22000, "measured": 19165, "measured_on": "2026-12-28"},
+  "peak_memory_kib": {"limit": 16000, "measured": 13952, "measured_on": "2026-12-28"}
+}

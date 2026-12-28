@@ -19,7 +19,9 @@ When two of them pull in different directions, the earlier one wins.
 1. **Simplicity and low memory use.** The panel runs in about 10 MB RSS; every feature has to
    justify what it adds. Prefer a few lines of our own code to a dependency, a fixed-size
    table to a framework, and no feature to a half-needed one. New dependencies need a reason
-   written into the ticket.
+   written into the ticket. `tools/check.py` holds program size and memory use against the limits
+   in `tools/check/budgets.json`; raising one is a decision of the planner, with the reason in the
+   ticket (see [workflow.md](development/workflow.md)).
 2. **Robustness and little CPU time.** The panel runs for weeks unattended, on battery power.
    Nothing may block the main loop; no polling where Home Assistant can push; nothing is drawn
    while the display is off; failures of the network or of Home Assistant are normal states,

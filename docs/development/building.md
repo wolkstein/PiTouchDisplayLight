@@ -18,6 +18,7 @@ below a failed one, exit code 0 only when all pass:
 |---|---|
 | build | The app image builds (and the test image in `tools/check/`, which adds libfaketime) |
 | render | Every tab of every layout in `tools/check/layouts/` is drawn: the app exits cleanly and accepts the whole layout; the picture is 720x1280 and not blank |
+| budgets | The stripped executable, the files of the image and the peak memory of the renders (the largest of all pictures) stay within the limits in `tools/check/budgets.json`. Measured on the host's architecture, so it guards against growth and says nothing about the device. Who may raise a limit: [workflow.md](workflow.md) |
 | mock test | `tools/test_app.py`, see below |
 | YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
 | editor script | The script in `web/editor.html` is valid JavaScript |
@@ -77,6 +78,7 @@ docker run --rm -e TZ=Europe/Berlin -v "$S:/out" pi-touch-display-light:dev \
   switch widget or footer button of this entity, so the real click handler runs. Without a
   connection, `--demo` included, the handler sends nothing.
 - `--states`: at the end, print `State: entity_id = state` for every entity with a state.
+- Every snapshot run ends with `Peak memory: N kB` (`VmHWM`), which the budgets step reads.
 
 `--press` and `--states` are test aids and exist only together with `--snapshot`.
 
