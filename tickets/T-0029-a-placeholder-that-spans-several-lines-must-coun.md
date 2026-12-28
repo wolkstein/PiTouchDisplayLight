@@ -2,13 +2,13 @@
 id: T-0029
 title: A placeholder that spans several lines must count as empty
 type: bug
-state: review
+state: done
 tier: small
 created: 2026-12-28
 updated: 2026-12-28
 depends: []
 context: [tools/tickets.py]
-commits: []
+commits: [9d592b6]
 ---
 
 ## Goal
@@ -43,6 +43,8 @@ Not verified: that no ticket in the real repository relies on the old behaviour 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 ticket-builder-small: ready -> in_progress
 - 2026-12-28 ticket-builder-small: in_progress -> review. filled() removes multi-line placeholders; verified in clone
+- 2026-12-28 planner-fable: review -> done. Review passed
 
 ## Result
 
+Fixed in `filled()`. Reviewed by the planner: diff read, old and new behaviour probed side by side with seven inputs (two-line placeholder now empty; names with underscores, italic phrases and mixed text still count as content).
