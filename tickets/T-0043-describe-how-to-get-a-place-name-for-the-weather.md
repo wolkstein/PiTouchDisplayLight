@@ -24,6 +24,7 @@ A user who wants a place name in the weather widget should find in the documenta
   - Home Assistant's `rest:` integration has `resource_template`, `headers`, `scan_interval` and a `sensor:` list with `value_template` and `value_json`.
 - Ruled out on 29 December 2026: taking the name from the weather data. The maintainer listed the attributes of the weather entity of Home Assistant's default weather service (met.no): measurements, units, supported features, attribution and the entity's display name. No place name is among them.
 - What follows for the hint: ask only when the position has moved, not on a timer; round the position to two decimals (about a kilometre, as D-017 does); name the policy and link it.
+- Rate wanted by the maintainer (29 December 2026): every 15 minutes while the position changes. The first candidate asked at every change of the rounded position, which on a motorway is more than once a minute; the automation below asks when the rounded position has been the same for two minutes (arrived, or slow), and every 15 minutes while it has changed within the last 15. No request on a timer while parked: the answer would be the same, and the policy warns against repeating the same query. The `rest:` sensor's own daily poll remains.
 - Candidate configuration, NOT tried in a Home Assistant yet. The maintainer tries it first; only what worked goes into the documentation:
 
 ```yaml
@@ -46,6 +47,12 @@ automation:
     triggers:
       - trigger: state
         entity_id: sensor.position_rounded
+        for: "00:02:00"
+      - trigger: time_pattern
+        minutes: "/15"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.platform == 'state' or (now() - states.sensor.position_rounded.last_changed) < timedelta(minutes=15) }}"
     actions:
       - action: homeassistant.update_entity
         target:
