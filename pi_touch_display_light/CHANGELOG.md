@@ -5,6 +5,7 @@
 - Every log line starts with the time of day, and the first line also names date and time zone.
 - The app keeps a short record of its starts and stops across restarts and shows it in the log
   under "Earlier runs:". This is to find out when and how often the panel stopped.
+- The documentation and the editor say that a weather widget shows a place name only when `location` names an entity.
 
 ## 0.5.3
 

@@ -112,8 +112,12 @@ right, top to bottom.
 | `places` | Places around the current position: sights, food, camping (sites, dump stations, water), supplies, culture, medical help, repair. Needs internet, see below. | `entity` (position, default `zone.home`), `color` |
 | `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
 
-- `location` (weather widgets): an entity whose state is shown as the name of the place, for
-  example a sensor with a reverse-geocoded address.
+- `location` (weather widgets): an entity whose state is shown as the name of the place. If it
+  is left empty, no place name is shown: the location of Home Assistant holds coordinates, not a
+  name, and the app does not send the position anywhere to look one up. The name has to come
+  from Home Assistant, for example from a sensor that an integration fills with a
+  reverse-geocoded address. Such an integration sends the position to its service; which one to
+  trust is your choice.
 - `min`, `max`: range of a gauge or bar, 0 to 100 if omitted.
 - `unit`: taken from the entity if omitted.
 - `zones`: coloured ranges, written as `value:colour` pairs. Each colour applies from its value

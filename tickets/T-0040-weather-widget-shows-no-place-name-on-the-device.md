@@ -2,13 +2,14 @@
 id: T-0040
 title: Weather widget shows no place name on the device
 type: docs
-state: in_progress
+state: review
 tier: small
 created: 2026-12-28
 updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md]
 commits: []
+device_check: pending
 ---
 
 ## Goal
@@ -64,19 +65,32 @@ Not in scope: any change to C code; naming or recommending a particular geocodin
 ## Acceptance criteria
 
 - [x] The cause is shown by evidence and written into this ticket
-- [ ] `DOCS.md` says that an empty `location` means no place name, and where a name has to come from
-- [ ] The editor's label of the field says so in English and in German
-- [ ] Changelog line under 0.5.4; version unchanged
-- [ ] `python3 tools/check.py` passes
+- [x] `DOCS.md` says that an empty `location` means no place name, and where a name has to come from
+- [x] The editor's label of the field says so in English and in German
+- [x] Changelog line under 0.5.4; version unchanged
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work._
+Ran in the worktree:
+
+- `python3 tools/check.py` after the three edits: exit 0; budgets, mock test, YAML files (5), editor script and tickets all PASS.
+- `python3 tools/tickets.py check` before the ticket was set to review: `42 ticket(s), 5 session(s), 0 problem(s)`.
+- `git diff`: three files, 9 insertions, 4 deletions. `DOCS.md` list item replaced as the ticket states; `web/editor.html` lines 51 and 59 get the two label texts; `CHANGELOG.md` gets one line at the end of `## 0.5.4`. Version in `config.yaml` and `ptdl.h` not touched.
+
+Not verified: the rendered editor label in a browser, and the DOCS text on the device. The change is text only, so the device check is reading the label in the editor.
+
+## Device check
+
+- [ ] In the editor, the `location` field of a weather widget shows the label "Place name from entity (empty: no place name)" (English) or "Ortsname aus Entität (leer: kein Ortsname)" (German).
 
 ## Log
 
 - 2026-12-28 wolkstein: Cause named by the maintainer: the field location is empty, so no name is shown, as designed. Open: whether the docs say so, or the app gets an opt-in way to find the name
 - 2026-12-29 wolkstein: draft -> ready. Cause known, the maintainer chose to document it; scope rewritten as a text change
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0040
+- 2026-12-29 ticket-builder-small: device check none -> pending
+- 2026-12-29 ticket-builder-small: in_progress -> review. Text only: DOCS.md, editor label (EN/DE), changelog line under 0.5.4; check.py passes
+- 2026-12-29 wolkstein: finished ticket/T-0040 at b4e10e5607005a84c5c1a5280918984074712f45
 
 ## Result
