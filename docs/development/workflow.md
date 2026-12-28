@@ -1,0 +1,213 @@
+# How we work
+
+These rules apply to everyone who changes this repository: the maintainer, contributors, and AI
+agents working for either. Their purpose is that the project stays understandable as it grows:
+what was decided and why is written down, and every task is small enough to be done well by
+someone who has only read what the task names.
+
+## The idea
+
+- **Every task is a ticket.** A ticket carries its own context. Whoever builds it has not seen
+  the conversation it came from.
+- **A planner writes tickets, builders build them.** The planner sees the whole project; a
+  builder sees one ticket and the files it names.
+- **Problems go back up.** A builder who finds that the ticket does not fit reality stops and
+  reports. Working around the problem is the one thing a builder must not do.
+- **Sessions have a beginning and an end.** A plan at the start, a review and a clean commit at
+  the end.
+
+## Roles
+
+| Role | Who | Does |
+|---|---|---|
+| Planner | The maintainer together with the most capable model available (Claude Fable or Opus) | Understands the request, checks it against [PROJECT.md](../PROJECT.md), splits it into tickets, chooses tier and context, decides on escalations, reviews |
+| Builder | An agent matching the ticket's tier, or a person | Builds exactly one ticket |
+| Reviewer | The planner, or the `ticket-reviewer` agent with the planner deciding | Checks the result against the acceptance criteria and the project rules, see [reviewer.md](reviewer.md) |
+
+A person working alone holds all three roles, one after the other. The separation still helps:
+write the ticket before the code.
+
+## Tickets
+
+Tickets are Markdown files in `tickets/`, managed with `tools/tickets.py` (Python standard
+library only). `tools/tickets.py check` verifies all of them; CI runs it on every push.
+
+### States
+
+```
+draft -> ready -> in_progress -> review -> done
+                      |  ^
+                      v  |
+                   blocked            (any open state can also become: dropped)
+```
+
+- **draft**: an idea or a task that is not yet specified well enough to build.
+- **ready**: goal, context, scope and acceptance criteria are written; the files under
+  `context:` exist and fit the tier. A builder can start without asking anything.
+- **in_progress**: someone is building it.
+- **blocked**: the builder cannot go on. The last log entry says `BLOCKED:` and what is needed.
+- **review**: built, with the verification written down. Waiting for the reviewer.
+- **done**: all acceptance criteria ticked, result and commits recorded. Done tickets are not
+  reopened; a follow-up is a new ticket that names the old one.
+- **dropped**: will not be done; the result says why.
+
+Builders move a ticket to `review` or `blocked`. Only the planner moves it to `done`.
+
+### Tiers
+
+The tier says how demanding a ticket is and limits how much it may ask its builder to read.
+
+| Tier | Context budget | Builder agent | Model | Typical work |
+|---|---|---|---|---|
+| `small` | 60 kB | `ticket-builder-small` | Haiku | One function or text, a clear recipe, no design decisions |
+| `standard` | 180 kB | `ticket-builder` | Sonnet | A feature or fix within known structures |
+| `complex` | 450 kB | `ticket-builder-complex` | Opus | Work across modules, new structures, concurrency, protocols |
+
+The budget counts the bytes of the files named under `context:`. It is deliberately well below
+the context window: the builder also needs room for the ticket, its own work and tool output.
+If a ticket does not fit, split it or name fewer files (for a long file, say which section
+matters). Raising the tier is the last choice.
+
+### What makes a ticket good
+
+- **Goal**: what and why, for a reader without the history.
+- **Context**: how the affected part works today, decisions already taken and their reasons,
+  what was tried and failed. This is where knowledge from the planning conversation goes.
+- **Scope**: what belongs to it and what does not.
+- **Acceptance criteria**: observable results as a checklist.
+- **Verification**: how to check. After the work: what was actually run, and what could not be
+  verified. Much of this project needs the real display; say so plainly rather than claiming
+  more than was checked.
+- **`context:`**: the files to read. Always include `docs/PROJECT.md` for anything that adds
+  behaviour, and `docs/development/architecture.md` for anything that touches structure.
+
+## Escalation
+
+A builder stops and reports back when:
+
+- the ticket contradicts the code, the docs or itself;
+- something the ticket relies on is missing or works differently than described;
+- the task turns out to need files or decisions the ticket does not name;
+- a check fails and the cause is not clearly inside the ticket's scope;
+- the only way forward would bend a project rule or leave the best practice.
+
+Reporting means: `tools/tickets.py state T-nnnn blocked -m "what is wrong, what was tried, what
+is needed"`, then a short report to whoever assigned the ticket. Work done so far stays
+uncommitted or on its branch and is described in the log.
+
+The planner then decides together with the builder's findings: correct the ticket, add context,
+split it, raise the tier, or change the plan. An escalation is a normal and welcome event; it
+usually means the context was incomplete, which is the planner's to fix. What is never
+acceptable: a workaround nobody asked for, a silently narrowed scope, a check that was skipped
+or weakened to make it pass, or a result reported as verified when it was not.
+
+## Review
+
+Nothing becomes `done` without a review by someone other than the one who built it. Development
+with AI is welcome here, and this is what makes it safe: the builder's own report is not the
+check.
+
+The reviewer reads the change itself, not its summary, and checks it against the acceptance
+criteria and against [PROJECT.md](../PROJECT.md): does it do what was asked, no less and no
+more; is it correct; does it keep the panel small, robust and private; is the verification
+honest and repeatable. Findings go back to the builder through the ticket's log. The planner
+decides when a ticket is done.
+
+## Debugging
+
+The panel runs unattended on a device nobody watches. A fault that is not understood will come
+back. So:
+
+1. **Evidence before a fix.** Reproduce the fault, or find the log line or measurement that
+   shows its cause. Write that evidence into the ticket.
+2. **If there is no evidence, get some first.** Make the program say more: a log line at the
+   decision that matters, a counter in the heartbeat, a check that fails loudly. Shipping
+   diagnostics is a valid result of a ticket; guessing is not.
+3. **One cause, one change.** Do not bundle several speculative fixes; afterwards nobody knows
+   which one mattered.
+4. **A fix made without proof is recorded as a guess.** Its ticket, or a follow-up, stays open
+   until the effect is confirmed where the fault occurred, usually on the device.
+5. **Confirm the fix the way the fault was seen.** If it showed on the device, a local test is
+   not the confirmation; say what the maintainer has to try.
+6. **Keep the diagnostics** that proved useful, as long as they cost nothing at runtime. The
+   log is the only window into the running panel: every start, stop, connection change and
+   failure must leave a line that says what happened and why.
+7. **Write down what was ruled out,** with how. That saves the next person the same path.
+
+Tools for this are described in [building.md](building.md): rendering into a picture, running against
+a mock server, valgrind for lifetime errors.
+
+## Sessions
+
+A session is one sitting of work, by a person, with or without an AI. It starts with a plan and
+ends with a review and a clean commit state. If the previous session was left without a
+review, the tool says so and refuses to start a new one; the review is then caught up first.
+
+### Starting a session
+
+1. Run `python3 tools/tickets.py status`.
+2. If it reports a session that was left without a review: say so, and do that review with the
+   user first. Reconstruct it from `git log` since that session's date and from the tickets it
+   names; write it into the Review section of that session file; run
+   `python3 tools/tickets.py session end`; commit `tickets/`.
+3. Run `python3 tools/tickets.py session start`.
+4. Plan with the user, briefly:
+   - What is this session for? Check it against `docs/PROJECT.md`, in particular the three
+     rules in their order.
+   - Which existing tickets does it cover (`python3 tools/tickets.py list`)? What is new?
+   - Is anything blocked that the user can unblock now (a log, a test on the device)?
+   - For each new task, write a ticket (`python3 tools/tickets.py new ...`): goal, context,
+     scope, acceptance criteria and verification, complete enough that a builder who has not
+     seen this conversation can do it. Name the files to read. Choose the smallest tier that
+     fits. Move it to `ready` when it is complete; the tool refuses if something is missing.
+5. Write the plan into the session file (what, which tickets, in which order) and list the
+   tickets in its `tickets:` line.
+6. Then start: `python3 tools/tickets.py next` shows what can be built and by which agent.
+
+Keep the planning proportionate: a few minutes for a small session. It is not optional,
+though: nothing is built without a ticket.
+
+### Ending a session
+
+1. `python3 tools/tickets.py session show` and `git status`.
+2. For every ticket the session touched:
+   - built: it is reviewed by someone other than its builder (the planner, or the
+     `ticket-reviewer` agent reports and the planner decides). When accepted, record result
+     and commits in the ticket and move it to `done`;
+   - not finished: move it back to `ready`, or to `blocked`, with a log entry that lets
+     someone continue without this conversation;
+   - nothing may stay `in_progress`.
+3. Commit what belongs together: code, docs, changelog and the ticket. Nothing outside
+   `tickets/` may stay uncommitted; if something should not be committed, tell the user and
+   put it aside.
+4. Write the Review section of the session file:
+   - what was done (tickets, versions);
+   - what was verified and how, and what the maintainer still has to try on the device;
+   - what stays open, and which ticket holds it;
+   - what was learned that the next session should know. A lasting rule or fact also goes
+     into `docs/` or `CLAUDE.md`.
+5. `python3 tools/tickets.py session end`, and fix whatever it reports.
+6. Commit `tickets/`. Tell the user what is ready to push; pushing `main` publishes a release
+   when the app changed.
+
+## Commits and releases
+
+- English, imperative subject, the reason in the body. Name the ticket: `(T-0017)`.
+- One logical change per commit. Code, its docs and its ticket update belong together.
+- A change a user can notice gets a line in `pi_touch_display_light/CHANGELOG.md` and a version
+  bump in `config.yaml` and `ptdl.h`. Pushing to `main` builds and publishes that version.
+- Never commit secrets, tokens, or personal data such as entity names, locations or logs from a
+  private installation. Logs in tickets are reduced to the lines that matter.
+
+## For contributors without Claude Code
+
+Everything works with a text editor and `python3 tools/tickets.py`.
+
+## With Claude Code
+
+`CLAUDE.md` holds the rules Claude Code reads on its own. The `.claude/` folder is not part of
+the repository; everyone keeps their own. `python3 tools/tickets.py claude-setup` copies the
+project's agents (three builders, one reviewer), its skills (`/session-start`, `/session-end`,
+`ptdl-dev`) and a hook that shows the ticket status at session start from `tools/claude/` into
+your `.claude/`, without overwriting what is already there. They are a convenience; the rules
+themselves are in `docs/`.

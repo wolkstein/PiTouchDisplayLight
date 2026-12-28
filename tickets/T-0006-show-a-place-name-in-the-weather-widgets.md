@@ -1,0 +1,40 @@
+---
+id: T-0006
+title: Show a place name in the weather widgets
+type: feature
+state: done
+tier: small
+created: 2026-12-27
+updated: 2026-12-28
+depends: [T-0004]
+context: []
+commits: [c0fe8d8]
+---
+
+## Goal
+
+The weather should say where it is for, because the camper moves.
+
+## Context
+
+The app must never send the position to an internet service on its own. The name therefore comes from an entity of Home Assistant whose state is the place name.
+
+## Scope
+
+Widget option `location`.
+
+## Acceptance criteria
+
+- [x] Both weather widgets show the state of the configured entity as place name
+
+## Verification
+
+Rendered with demo data. Not yet verified with a real entity on the device.
+
+## Log
+
+- 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+
+## Result
+
+Part of version 0.2.1.

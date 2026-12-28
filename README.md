@@ -29,6 +29,9 @@ Other apps that use the same display (an X11 kiosk, for example) must be stopped
 
 ## Development
 
+The project is developed with tickets, planned sessions and reviews, by people and AI agents
+alike. Start with [docs/PROJECT.md](docs/PROJECT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ```sh
 cd pi_touch_display_light
 docker build -t pi-touch-display-light:dev .

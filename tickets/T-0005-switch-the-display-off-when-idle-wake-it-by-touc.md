@@ -1,0 +1,43 @@
+---
+id: T-0005
+title: Switch the display off when idle, wake it by touch
+type: feature
+state: done
+tier: standard
+created: 2026-12-27
+updated: 2026-12-28
+depends: [T-0003]
+context: []
+commits: [8e9dee3, 3c3610c, 57f262f]
+---
+
+## Goal
+
+Save power: the display goes dark after a configurable idle time, the touch stays active and wakes it.
+
+## Context
+
+The DPMS property of the DRM connector is set with `drmModeConnectorSetProperty`. The LVGL DRM driver's data begins with `int fd; uint32_t conn_id`, which is what `power_init` relies on. Invalidations restart LVGL's refresh timer, so pausing that timer is not enough.
+
+## Scope
+
+Option `screen_off_minutes`; the touch that wakes the display must not operate anything.
+
+## Acceptance criteria
+
+- [x] The display switches off after the configured time
+- [x] A touch switches it on again
+- [x] No drawing and no error lines while it is off
+- [x] The waking touch does not press a button
+
+## Verification
+
+Verified on the maintainer's device (Raspberry Pi 5 with 1 GB RAM, Home Assistant OS, Touch Display 2 in portrait): off after two minutes, power draw fell from 6 W to 3 W, a touch wakes it at once. The error lines of 0.2.1 are gone from later logs. Whether a tap on the dark display can still switch something after 0.3.2 has NOT been confirmed on the device, see T-0016.
+
+## Log
+
+- 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+
+## Result
+
+Versions 0.2.1, 0.2.2 (drawing disabled with `lv_display_enable_invalidation` while off; before that the log filled with `drmModeAtomicCommit failed`), 0.3.2 (buttons ignore clicks while the display is flagged off, in addition to `lv_indev_wait_release`).

@@ -1,0 +1,13 @@
+name: Check tickets
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check tickets and sessions
+        run: python3 tools/tickets.py check

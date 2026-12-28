@@ -1,0 +1,41 @@
+---
+id: T-0010
+title: Buttons show that they wait for the confirmed state
+type: feature
+state: done
+tier: small
+created: 2026-12-27
+updated: 2026-12-28
+depends: [T-0003]
+context: []
+commits: [cac7fa3]
+---
+
+## Goal
+
+A button must only ever show the state the device really has. When the answer takes time, the button should not look dead.
+
+## Context
+
+A tap only sends the service call. The colour changes when Home Assistant reports the new state through the entity subscription.
+
+## Scope
+
+After a tap the button shows `...` until the state arrives, at most ten seconds.
+
+## Acceptance criteria
+
+- [x] A tapped button shows that it is waiting
+- [x] It returns to the last known state when nothing comes back
+
+## Verification
+
+Built and rendered. On the device the power bank answers so fast that the waiting state is hardly visible; the fallback after ten seconds was not exercised there.
+
+## Log
+
+- 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+
+## Result
+
+Part of version 0.3.1.

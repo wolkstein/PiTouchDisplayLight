@@ -1,0 +1,75 @@
+# Pi Touch Display Light
+
+A lightweight touch panel for Home Assistant OS that draws directly through DRM/KMS.
+
+**Read `docs/PROJECT.md` before anything else**: goals, the three rules in order of priority
+(1 simplicity and low memory, 2 robustness and little CPU time, 3 Home Assistant security
+rating), and the current state. Then `docs/development/workflow.md` for how work is organised
+and `docs/development/architecture.md` for where things are.
+
+## Every session
+
+1. Before anything else, run `python3 tools/tickets.py status` and tell the user what it says.
+   If a session was left without a review, do that review with the user first.
+2. Plan before building, following "Starting a session" in `docs/development/workflow.md`.
+   Every task becomes a ticket; nothing is built without one, however small. An idea that
+   comes up on the way becomes a draft ticket.
+3. End by following "Ending a session" there: review, consistent tickets, clean commit. If the
+   user is about to leave without it, remind them once.
+
+The `.claude/` folder is not part of the repository. `python3 tools/tickets.py claude-setup`
+installs the project's builder and reviewer agents, the skills `/session-start`,
+`/session-end` and `ptdl-dev`, and a hook that shows the status automatically. Offer it once
+if they are missing; everything also works without them.
+
+## Planning and building
+
+- The main session is the planner and runs on the most capable model (Fable or Opus). It
+  writes tickets and assigns each to the builder agent of its tier
+  (`python3 tools/tickets.py next` shows which). If the project agents are not installed, use
+  a general agent with the tier's model (small: haiku, standard: sonnet, complex: opus) and
+  tell it to read and follow `docs/development/builder.md` for that ticket. The planner builds
+  itself only when a ticket is `complex` and no split makes sense, or when the user asks.
+- A ticket must be buildable from what it names. Put what you learned in the conversation into
+  its Context section; the builder will not see the conversation.
+- When a builder reports a problem, solve it together: fix the ticket or the plan. Do not tell
+  it to work around the problem.
+- You are a builder when you are given a ticket to build. Then
+  `docs/development/builder.md` applies to you, above all: stop and report instead of
+  improvising.
+
+## Review and debugging are not optional
+
+- Nothing is `done` without a review by someone other than its builder, following
+  `docs/development/reviewer.md`: the planner, or a reviewer agent with the planner deciding. This holds for AI-written and for
+  human-written changes alike.
+- A bug is fixed only after its cause is shown by evidence: a reproduction, a log line, a
+  failing check. A change made on a guess is recorded as a guess, and its ticket stays open
+  until the effect is confirmed. See "Debugging" in `docs/development/workflow.md`.
+- When evidence is missing, the first step is to make the program tell us more (a log line, a
+  counter, a check), not to try a fix.
+
+## Rules that are easy to forget
+
+- Everything in the repository is English: code, comments, docs, tickets, commit messages. The
+  conversation with the maintainer may be in German.
+- A change a user can notice needs a `CHANGELOG.md` line and a version bump in `config.yaml`
+  and `ptdl.h`, in the same commit.
+- Say what was verified and how, and what was not. Much needs the real display, which you do
+  not have: render with `--snapshot`, and name what the maintainer has to try on the device.
+- The maintainer pushes; pushing `main` publishes a release. Commit locally, then say so.
+- No personal data in the repository: no entity names, locations, addresses or raw logs of a
+  private installation. Never send a real position to an internet service in a test; the
+  development skill names a neutral test position.
+- Parse YAML and check the editor's JavaScript before committing; the commands are in
+  `docs/development/building.md`.
+
+## Commands
+
+```
+python3 tools/tickets.py status      what is going on
+python3 tools/tickets.py next        tickets that can be started, with their agent
+python3 tools/tickets.py check       must pass before every commit
+```
+
+Building, rendering, checking and debugging: `docs/development/building.md`.

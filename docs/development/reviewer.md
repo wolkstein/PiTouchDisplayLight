@@ -1,0 +1,27 @@
+# Reviewing a ticket
+
+For whoever reviews a ticket in state `review`: the planner, another contributor, or the
+`ticket-reviewer` agent. The reviewer is never the one who built it.
+
+1. Read `docs/PROJECT.md`, the ticket, and the change itself: `git status` and `git diff` (new
+   files in full). Judge the change, not the builder's summary of it.
+2. Check, in this order:
+   - **Asked for.** Does the change do what the goal and the acceptance criteria say, no less
+     and no more? Anything outside the scope is a finding.
+   - **Correct.** Read the changed code line by line. Look in particular for: anything that
+     can block the main loop; missing error paths; memory that can grow without bound; timers
+     or objects that outlive their widget; arithmetic on unsigned times; anything drawn, sent
+     or switched while the display is off; data shared with a helper thread without the mutex.
+   - **Project rules,** in their order: simplicity and low memory, robustness and little CPU
+     time, Home Assistant security rating; and the privacy rule.
+   - **Evidence.** For a bug fix: does the ticket show the cause, or is the fix a guess? A
+     guess is a finding unless the ticket says so and stays open.
+   - **Verification.** Is it honest and sufficient? Repeat the checks you can repeat (see
+     [building.md](building.md)). Name what only the maintainer can check on the device.
+   - **Paperwork.** Changelog line where a user can notice the change; docs and
+     `docs/development/architecture.md` still true; `python3 tools/tickets.py check` passes.
+3. Report a verdict (accept, or return to the builder), then the findings ordered by severity,
+   each with file and line and a concrete failure scenario. Say plainly when you found nothing,
+   and say what you could not check.
+
+Do not move the ticket to `done`; the planner decides.
