@@ -1,6 +1,6 @@
 ---
 id: T-0048
-title: D-012 names the new place for releasing timers, and config.c counts the widget types itself
+title: Bring D-012 in line with T-0032 and let config.c count the widget types
 type: chore
 state: draft
 tier: small
