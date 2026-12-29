@@ -2,13 +2,13 @@
 id: T-0044
 title: One invalid entity id in the layout stops all values from arriving
 type: bug
-state: review
+state: done
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md, tools/mock_ha.py, tools/test_app.py]
-commits: []
+commits: [e8b2f82]
 device_check: pending
 ---
 
@@ -104,5 +104,14 @@ Notes:
 - 2026-12-29 ticket-builder: device check none -> pending
 - 2026-12-29 ticket-builder: in_progress -> review. Ids are trimmed, checked by Home Assistant's rule and a refused subscription is named; 0.5.5
 - 2026-12-29 wolkstein: finished ticket/T-0044 at 040ea36fc38d804280073aade5be900d11d59096
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
+
+Version 0.5.5. `config.c` trims `entity` and `location`; `entity_add` in `ha.c` takes only ids that match Home Assistant's `VALID_ENTITY_ID` and logs the others; a refused entity subscription is named in the log; the editor trims entity ids when a field changes; `tools/mock_ha.py` refuses bad ids, and `tools/test_app.py` covers padded ids, invalid ids and a refused subscription. The test failed before the fix in the way the device did.
+
+The ticket's first rule for a valid id was looser than Home Assistant's; the builder stopped and reported, and the rule was corrected (`__` is refused anywhere in the id, as Home Assistant's expression does, not only in the domain as decision 2 says).
+
+Review by the planner: the change was read in full; `python3 tools/check.py` passed in the working tree; in addition every widget type was rendered with invalid ids for `entity` and `location`, with a press on an ignored switch, and nothing crashed. One line in `ui_weather.c` lies outside the ticket's context list and is accepted: the weather widget names an ignored id as it names an entity that does not exist. On the device the maintainer removed the space by hand on 29 December 2026 and all widgets had values again, which fits the cause.
+
+Not verified: the rule against Home Assistant 2026.12.3 itself (it was read from the development branch), the editor in a browser, and the device, see Device check. A layout whose ids are all invalid subscribes with an empty list: T-0045.
