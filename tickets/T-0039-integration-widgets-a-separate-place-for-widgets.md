@@ -32,7 +32,13 @@ Decided so far with the maintainer on 29 December 2026 for the power bank widget
 - The widget does the arithmetic the integration leaves to the user, so no template helper is needed: DC output = "Output" minus "Total Output" (which is the AC output), AC input = total input minus DC input unless the integration's own AC input value proves reliable.
 - It shows bars for DC in, AC in, DC out, AC out and the totals beside them, plus the battery level and the remaining time, all in one compact widget.
 - Planner's proposal, not yet confirmed: the user enters only the prefix that ESPHome gives all entities of the device, and the widget appends the known endings (`_dc_input_power`, `_total_input_power`, `_output_power`, `_total_output_power`, `_battery`, `_remaining_hours`, `_time_to_full_charge`). All integration widgets are compiled into the one image; the size limit guards it.
-- Open: the full scale of the bars, and what to show while charging.
+- Observed on the maintainer's power bank on 29 December 2026, with AC input and loads on both outputs and no DC input (behaviour of the integration only; no values or names of the installation are kept here):
+  - "Total Output" is the AC output and "Output" is everything: their difference matched the DC loads the maintainer had switched on.
+  - The integration's own "AC Input Power" is not what is drawn from the mains but only the part that charges the battery: it equals total input minus AC output, because the AC loads are passed through. What comes from the mains is total input minus DC input, so the widget computes that and does not use "AC Input Power" for the bar.
+  - The remaining time is 0 while charging, and "Time to Full Charge" is filled only then; the widget can switch between the two by that.
+  - For a few seconds after the mains come on, the values do not fit together (a remaining time of hundreds of hours). The widget shows what arrives and does not smooth.
+  - Not observed yet: any DC input, so "total input minus DC input" with solar connected is unconfirmed.
+- Full scale: DC input 1200 W (two inputs of 600 W), AC input 1800 W, said by the maintainer. Open: the full scale of the two outputs, and whether the net power into or out of the battery (total input minus "Output") is a bar of its own or a number beside the battery level.
 
 After T-0032 a widget is two files with a record (`wdef_t`) and one line in the table `defs` of `ui.c`; see `docs/development/architecture.md`.
 
