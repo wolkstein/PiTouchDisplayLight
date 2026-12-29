@@ -2,13 +2,13 @@
 id: T-0052
 title: Show the widgets in the README with rendered pictures
 type: docs
-state: review
+state: done
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [README.md, tools/check.py, docs/development/building.md, tools/check/cases.json]
-commits: []
+commits: [f67d6d7]
 device_check: pending
 ---
 
@@ -60,6 +60,12 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0052
 - 2026-12-29 ticket-builder: in_progress -> review. pictures command, five pictures, README section, note in building.md; pictures added with git add -f (.gitignore)
 - 2026-12-29 wolkstein: finished ticket/T-0052 at 27591d99365cfef8bc9f57f802d7fdc3de60debe
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+`README.md` has the section "What it looks like" with four tab pictures and the power bank widget, drawn by the app with demo data. `python3 tools/check.py pictures` writes them to `docs/images/` (250 KiB together).
+
+Review by the planner: the diff was read; the pictures of the controls tab and of the power bank were looked at; `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). Added at the review: `.gitignore` ignored `docs/images/`, so the builder had to force the files in; the folder is now excepted, so that a later picture is not left out silently.
+
+Not verified: how GitHub shows the section, see Device check. Follow-up: T-0053, the English places picture shows two German words from the demo data.
