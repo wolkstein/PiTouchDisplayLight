@@ -2,36 +2,52 @@
 id: T-0048
 title: Bring D-012 in line with T-0032 and let config.c count the widget types
 type: chore
-state: draft
+state: ready
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
-context: []
+context: [docs/development/decisions.md, docs/development/architecture.md, pi_touch_display_light/src/config.c]
 commits: []
 ---
 
 ## Goal
 
-Two leftovers noticed by the builder of T-0032 (29 December 2026). First: D-012 in `docs/development/decisions.md` says that a widget releases what it owns in `ptdl_ui_destroy`; since T-0032 it does so in the `destroy` of its record, which `ptdl_ui_destroy` calls. Second: `config.c` (around line 105) loops over the widget types with a fixed `9`; whoever adds a type has to change that number or the new type is refused as unknown. Take the count from the table of names with `sizeof`, and name the place in the steps for adding a widget in `docs/development/architecture.md` if it still needs a manual step. To be done before the first new widget type (T-0039).
+Two leftovers of T-0032, to be gone before the first new widget type is added (T-0039): a decision that names the old place for releasing what a widget owns, and a fixed count of the widget types in `config.c`.
 
 ## Context
 
-_How the affected part works today, and the files to read (name them in `context:` above)._
+- D-012 in `docs/development/decisions.md` ends with "The price is that every widget must release what it owns in `ptdl_ui_destroy`." Since T-0032 a widget does so in the `destroy` function of its record (`wdef_t`), which `ptdl_ui_destroy` calls.
+- `config.c`, in the function that reads one widget, finds the type with `for(int i = 0; i < 9; i++) if(!strcmp(buf, types[i])) t = i;`. `types[]` is the table of type names in the same file. A tenth name in the table would never be reached, and the layout would be refused with "unknown widget type".
+- Step 3 of adding a widget in `docs/development/architecture.md` already names `types[]` of `config.c`; it needs no change.
 
 ## Scope
 
-Only what the goal says.
+1. `docs/development/decisions.md`, D-012: replace the last sentence by
+
+   ```
+   The price is that every widget must release what it owns besides LVGL objects (a timer) in the
+   `destroy` function of its record, which `ptdl_ui_destroy` calls.
+   ```
+
+   Fit the line breaks to the paragraph.
+2. `pi_touch_display_light/src/config.c`: replace the `9` in that loop by the number of elements of `types`, computed with `sizeof`. If `types` is not an array in scope there (a pointer, or declared elsewhere), stop and report.
+
+Nothing else. No changelog line and no version bump: no user can notice it.
 
 ## Acceptance criteria
 
-- [ ] D-012 names the new place for releasing timers, and config.c counts the widget types itself
+- [ ] D-012 names the `destroy` function of the record
+- [ ] `config.c` has no fixed count of the widget types
+- [ ] `python3 tools/check.py` passes
 
 ## Verification
 
-_How it is checked; after the work: what was run and what could not be verified._
+_To be filled in after the work._
 
 ## Log
+
+- 2026-12-29 wolkstein: draft -> ready. Written out by the planner
 
 ## Result
 
