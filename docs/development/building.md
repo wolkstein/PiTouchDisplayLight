@@ -73,6 +73,13 @@ and at all of them when the layouts changed.
 
 A green check does not replace looking at what you changed.
 
+### The pictures in the README
+
+`python3 tools/check.py pictures` renders as `render` does and writes the five pictures that
+`README.md` shows into `docs/images/`, compressed. Run it after a change that alters one of these
+views (the four tabs of the English layout, the card of the power bank widget) and commit the
+pictures with that change. The full check neither writes nor compares them.
+
 ## Build
 
 ```

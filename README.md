@@ -21,6 +21,22 @@ The layout is set up in the editor or in the app configuration, see [DOCS.md](pi
 The weather widgets can show the name of the place you are at. The app does not look it up itself;
 [DOCS.md](pi_touch_display_light/DOCS.md) describes how Home Assistant gets it from OpenStreetMap.
 
+## What it looks like
+
+<p>
+  <a href="docs/images/weather.png"><img src="docs/images/weather.png" width="180" alt="Weather tab with the current weather and the forecast"></a>
+  <a href="docs/images/controls.png"><img src="docs/images/controls.png" width="180" alt="Controls tab with gauges, bars, switches and the trip meter"></a>
+  <a href="docs/images/energy.png"><img src="docs/images/energy.png" width="180" alt="Energy tab"></a>
+  <a href="docs/images/places.png"><img src="docs/images/places.png" width="180" alt="Places tab with a list of places around the current position"></a>
+</p>
+<p>
+  <a href="docs/images/power-bank.png"><img src="docs/images/power-bank.png" width="360" alt="Widget for the AFERIY P280 power bank"></a>
+</p>
+
+The app draws these pictures itself, with invented demo data (`--snapshot --demo`). They are upright,
+720x1280, because that is how the Raspberry Pi Touch Display 2 is built and the app draws to the
+display as it is. A setting for the orientation does not exist yet.
+
 ## Installation
 
 1. In Home Assistant, go to Settings > Apps > Install app and add this repository:

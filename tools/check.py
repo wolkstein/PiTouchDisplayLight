@@ -3,10 +3,12 @@
 
     python3 tools/check.py [--quick]
     python3 tools/check.py [--quick] render DIR
+    python3 tools/check.py [--quick] pictures
 
 One PASS or FAIL line per step, exit code 0 only when all pass. `render` only writes the pictures
 of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
-clock fixed, so that two runs of the same code give byte-identical files. The limits for program size and memory use are in
+clock fixed, so that two runs of the same code give byte-identical files. `pictures` writes the
+pictures of the README to docs/images. The limits for program size and memory use are in
 tools/check/budgets.json; raising one is a decision of the planner (docs/development/workflow.md).
 --quick uses the app image as it is, if there is one.
 
@@ -35,6 +37,14 @@ CASES = os.path.join(CHECK, "cases.json")           # states that a layout alone
 CASE_KEYS = {"name", "layout", "tab", "size", "env", "trips"}
 SIZE = (720, 1280)                                  # the app's default
 BLANK = 0.99                                        # a picture is blank when one colour covers this much
+IMAGES = os.path.join(ROOT, "docs", "images")       # the pictures of the README, written by `pictures`
+README_PICTURES = (                                 # file there, picture of `render`, rows kept (None: all)
+    ("weather.png", "english-tab0.png", None),
+    ("controls.png", "english-tab1.png", None),
+    ("energy.png", "english-tab2.png", None),
+    ("places.png", "english-tab3.png", None),
+    ("power-bank.png", "power_en-tab0.png", 344),   # just below the widget's card
+)
 BUDGETS = os.path.join(CHECK, "budgets.json")
 EXECUTABLE = "usr/bin/pi-touch-display-light"       # in the app image
 PEAKS = {}                                          # picture name: peak memory, filled by the render step
@@ -107,10 +117,8 @@ def check_warnings():
         raise Failed("\n".join(["compiler warnings in the app's sources:"] + warnings))
 
 
-def check_picture(path, expected):
-    """Raises Failed unless the file is a picture of the expected size that shows something."""
-    if not os.path.isfile(path):
-        raise Failed(f"no picture was written: {path}")
+def read_picture(path):
+    """(width, height) and the pixel rows, each led by its filter byte, of a picture the app wrote."""
     with open(path, "rb") as f:
         data = f.read()
     # The app writes a fixed, simple PNG: 8-bit RGB, no filtering (png_out.c)
@@ -123,12 +131,19 @@ def check_picture(path, expected):
         elif kind == b"IDAT":
             packed += chunk
         pos += 12 + length
-    if size != expected:
-        raise Failed(f"{path}: size is {size}, expected {expected}")
     try:
-        raw = zlib.decompress(packed)
+        return size, zlib.decompress(packed)
     except zlib.error as e:
         raise Failed(f"{path}: broken picture ({e})")
+
+
+def check_picture(path, expected):
+    """Raises Failed unless the file is a picture of the expected size that shows something."""
+    if not os.path.isfile(path):
+        raise Failed(f"no picture was written: {path}")
+    size, raw = read_picture(path)
+    if size != expected:
+        raise Failed(f"{path}: size is {size}, expected {expected}")
     width, height = expected
     stride = 1 + 3 * width
     if len(raw) != stride * height:
@@ -254,6 +269,30 @@ def render(out_dir):
     return peaks
 
 
+def write_picture(path, width, rows):
+    """Writes pixel rows as read_picture returns them into a compressed 8-bit RGB PNG."""
+    def chunk(kind, data):
+        return struct.pack("!I", len(data)) + kind + data + struct.pack("!I", zlib.crc32(kind + data))
+    header = struct.pack("!IIBBBBB", width, len(rows) // (1 + 3 * width), 8, 2, 0, 0, 0)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) +
+                chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+def pictures():
+    """Renders as `render` does and writes the pictures of the README; returns their size."""
+    total = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        render(tmp)
+        os.makedirs(IMAGES, exist_ok=True)
+        for name, source, keep in README_PICTURES:
+            (width, height), rows = read_picture(os.path.join(tmp, source))
+            path = os.path.join(IMAGES, name)
+            write_picture(path, width, rows[:(keep or height) * (1 + 3 * width)])
+            total += os.path.getsize(path)
+    return f"{len(README_PICTURES)} pictures in {os.path.relpath(IMAGES, ROOT)}, {total / 1024:.0f} KiB"
+
+
 def step_render():
     with tempfile.TemporaryDirectory() as tmp:
         PEAKS.update(render(tmp))
@@ -352,12 +391,16 @@ def main():
     parser.add_argument("--quick", action="store_true", help="do not build the app image if there is one")
     sub = parser.add_subparsers(dest="mode")
     sub.add_parser("render", help="only write the pictures of all layouts and cases").add_argument("dir")
+    sub.add_parser("pictures", help="only write the pictures of the README to docs/images")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
 
     built = report("build", lambda: build(args.quick))
     if args.mode == "render":
         return 0 if built and report("render", lambda: f"{len(render(args.dir))} pictures in {args.dir}") else 1
+
+    if args.mode == "pictures":
+        return 0 if built and report("pictures", pictures) else 1
 
     passed = [built]
     for name, step, needs_image in (("render", step_render, True), ("budgets", step_budgets, True),

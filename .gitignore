@@ -1,6 +1,7 @@
 build/
 *.png
 !docs/*.png
+!docs/images/*.png
 .claude/
 __pycache__/
 .worktrees/

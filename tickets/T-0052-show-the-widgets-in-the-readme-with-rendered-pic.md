@@ -2,7 +2,7 @@
 id: T-0052
 title: Show the widgets in the README with rendered pictures
 type: docs
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
@@ -35,14 +35,19 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 
 ## Acceptance criteria
 
-- [ ] `python3 tools/check.py pictures` writes the five files, each a valid PNG of the right size (720x1280, the power bank one 720 wide and cut below its card), together below 400 KiB
-- [ ] Running it twice gives byte-identical files
-- [ ] `README.md` shows the pictures in the new section with the sentences on demo data and orientation
-- [ ] `python3 tools/check.py` passes; nothing in `pi_touch_display_light/` is changed
+- [x] `python3 tools/check.py pictures` writes the five files, each a valid PNG of the right size (720x1280, the power bank one 720 wide and cut below its card), together below 400 KiB
+- [x] Running it twice gives byte-identical files
+- [x] `README.md` shows the pictures in the new section with the sentences on demo data and orientation
+- [x] `python3 tools/check.py` passes; nothing in `pi_touch_display_light/` is changed
 
 ## Verification
 
-_To be filled in after the work; say which pictures you looked at._
+- `python3 tools/check.py pictures`: `PASS  pictures (5 pictures in docs/images, 250 KiB)`. Sizes in bytes: `weather.png` 65634, `controls.png` 59366, `energy.png` 48342, `places.png` 57097 (each 720x1280), `power-bank.png` 25625 (720x344).
+- A second run (`--quick pictures`) gave byte-identical files (`sha256sum -c`). A script compared the pixel rows of each file with a fresh render and checked signature and chunk checksums: all five equal.
+- Looked at all five: weather tab (current weather, hourly and daily forecast, footer buttons); controls tab (small weather, gauge, bar, value, two switches, trip meter); energy tab (table and bars per day); places tab (category buttons, four demo places); power bank (82 % + 64 %, +978 W, four power bars). The crop at 344 rows ends about 12 rows below the card and shows nothing of the second card, so the row of the ticket stayed.
+- `python3 tools/check.py`: all seven steps PASS. Nothing in `pi_touch_display_light/` changed.
+- `.gitignore` ignores `*.png` except `docs/*.png`, which does not cover `docs/images/`. The five files were added with `git add -f`; `.gitignore` is not in the scope and is unchanged. They are tracked, so later changes to them show up; a further picture in that folder would be ignored until a line `!docs/images/*.png` is added.
+- Not verified: how GitHub shows the section (see Device check).
 
 ## Device check
 
@@ -53,6 +58,8 @@ _To be filled in after the work; say which pictures you looked at._
 - 2026-12-29 planner-fable: device check none -> pending. How GitHub shows the README can only be seen there
 - 2026-12-29 wolkstein: draft -> ready. Written out by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0052
+- 2026-12-29 ticket-builder: in_progress -> review. pictures command, five pictures, README section, note in building.md; pictures added with git add -f (.gitignore)
+- 2026-12-29 wolkstein: finished ticket/T-0052 at 27591d99365cfef8bc9f57f802d7fdc3de60debe
 
 ## Result
 
