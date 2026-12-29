@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.5.5"
+#define PTDL_VERSION "0.6.0"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -16,7 +16,8 @@
 #define PTDL_FC_HOURLY    6
 #define PTDL_FC_DAILY     5
 
-typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP, PTDL_W_PLACES } ptdl_wtype_t;
+typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP, PTDL_W_PLACES,
+               PTDL_W_AFERIY_P280 } ptdl_wtype_t;
 
 typedef struct { double from; uint32_t color; } ptdl_zone_t;
 
@@ -174,6 +175,8 @@ void ptdl_ui_create(int start_tab);
 void ptdl_ui_destroy(void);
 int ptdl_ui_active_tab(void);
 void ptdl_ui_entity_changed(const ptdl_entity_t * e);
+bool ptdl_ui_widget_entity(const ptdl_widget_t * w, int i, char * id, size_t len);   /* the i-th entity besides w->entity, false when there is none */
+bool ptdl_ui_widget_demo(const ptdl_widget_t * w);   /* false when the widget has no demo of its own */
 void ptdl_ui_ha_state(ptdl_ha_state_t s);
 bool ptdl_ui_press(const char * entity_id);      /* snapshot mode: click a switch or button */
 void ptdl_ui_energy_changed(void);

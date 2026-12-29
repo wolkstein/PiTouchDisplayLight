@@ -70,7 +70,10 @@ static ptdl_entity_t * entity_add(const char * id)
     ptdl_entity_t * e = ptdl_entity_get(id);
     if(e || !id[0]) return e;
     if(!valid_id(id)) { ptdl_log("Layout: \"%s\" is not a valid entity id, ignored", id); return NULL; }
-    if(nentities >= PTDL_MAX_ENTITIES) return NULL;
+    if(nentities >= PTDL_MAX_ENTITIES) {
+        ptdl_log("Layout: the panel can watch %d entities, \"%s\" is one too many and is left out", PTDL_MAX_ENTITIES, id);
+        return NULL;
+    }
     e = &entities[nentities++];
     snprintf(e->id, sizeof e->id, "%s", id);
     return e;
@@ -406,6 +409,8 @@ static void register_entities(void)
         if(ptdl_info.widgets[i].type == PTDL_W_ENERGY) want_energy = true;
         else entity_add(ptdl_info.widgets[i].entity);
         if(ptdl_info.widgets[i].location[0]) entity_add(ptdl_info.widgets[i].location);
+        char id[sizeof ptdl_info.widgets[i].entity];
+        for(int k = 0; ptdl_ui_widget_entity(&ptdl_info.widgets[i], k, id, sizeof id); k++) entity_add(id);
     }
     for(int i = 0; i < ptdl_info.nfooter; i++) entity_add(ptdl_info.footer[i].entity);
 }
@@ -538,6 +543,7 @@ void ptdl_ha_demo(void)
             l->known = true;
             snprintf(l->state, sizeof l->state, "Garmisch-Partenkirchen");
         }
+        if(ptdl_ui_widget_demo(w)) continue;        /* without counting n, which varies the states of the others */
         if(!e || e->known) continue;
         e->known = true;
         e->attrs = cJSON_CreateObject();

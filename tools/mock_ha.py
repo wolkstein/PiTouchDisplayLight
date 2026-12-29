@@ -35,8 +35,24 @@ ENTITIES = {
     "sensor.mock_place": ("Mockville", {"friendly_name": "Mock place name"}),
 }
 
+# A power bank as the aferiy_p280 widget expects it: twelve entities with the same beginning
+ENTITIES.update({eid: (state, {"friendly_name": "Mock bank", **({"unit_of_measurement": unit} if unit else {})})
+                 for eid, state, unit in (
+    ("sensor.mock_bank_battery", "82", "%"),
+    ("sensor.mock_bank_battery_s1", "64", "%"),
+    ("sensor.mock_bank_battery_s2", "unknown", "%"),
+    ("binary_sensor.mock_bank_connected_s1", "on", None),
+    ("binary_sensor.mock_bank_connected_s2", "off", None),
+    ("sensor.mock_bank_total_input_power", "1809", "W"),
+    ("sensor.mock_bank_dc_input_power", "0", "W"),
+    ("sensor.mock_bank_ac_input_power", "1001", "W"),
+    ("sensor.mock_bank_output_power", "831", "W"),
+    ("sensor.mock_bank_total_output_power", "808", "W"),
+    ("sensor.mock_bank_remaining_minutes", "0", "min"),
+    ("sensor.mock_bank_time_to_full_charge", "25", "min"))})
+
 # Sent as differences right after the first full state: new states, and one removed entity.
-CHANGES = {"sensor.mock_level": "73", "weather.mock": "rainy"}
+CHANGES = {"sensor.mock_level": "73", "weather.mock": "rainy", "sensor.mock_bank_output_power": "845"}
 REMOVED = ["sensor.mock_gone"]
 
 ENERGY_PREFS = {"energy_sources": [

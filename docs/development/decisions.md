@@ -128,6 +128,18 @@ name, and the addresses in the answers of the places widget are those of the lis
 often missing, and exist only with that widget. Revisit: if Home Assistant offers the name of its
 own location.
 
+## Widgets for one device
+
+**D-027 Widgets made for one device or integration are allowed, and live apart from the standard
+widgets.**
+They have a folder each in `src/integrations/`, with a `REQUIREMENTS.md` that states what they depend
+on, and a group of their own in the editor and in `DOCS.md`. They do the arithmetic the integration
+leaves to the user, which D-008 otherwise avoids. All of them are compiled into the one image. Why:
+they are made to measure, carry assumptions of their own and depend on repositories outside this
+project, so they must not blur what the standard widgets promise; in return they spare the user
+collecting a dozen sensors with misleading names. One image serves all users, a widget costs
+little (the first one and the structure for it: 12 KiB), and the size limit of `tools/check.py` guards that. Revisit: when that limit is reached.
+
 ## The project itself
 
 **D-022 Releases are images built by GitHub Actions from `main`; pushing `main` publishes the

@@ -49,7 +49,7 @@ const T = {
   en: { general:"General", language:"Language", screenOff:"Display off after (minutes, 0 = never)", tabs:"Tabs", addTab:"Add tab", tabName:"Tab name",
         addWidget:"Add widget", footer:"Buttons below the tabs", footerCols:"Buttons per row", addButton:"Add button", type:"Type", entity:"Entity",
         location:"Place name from entity (empty: no place name)", name:"Label", unit:"Unit", min:"Minimum", max:"Maximum", decimals:"Decimals", zones:"Colour zones",
-        zonesHint:"e.g. 0:red, 20:yellow, 40:green", geo:"Position from (empty: zone.home, the location of Home Assistant)", price:"Start price per unit, e.g. 0.65 (shows cost, adjustable on the panel)", currency:"Currency", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
+        deviceGroup:"For one device", zonesHint:"e.g. 0:red, 20:yellow, 40:green", geo:"Position from (empty: zone.home, the location of Home Assistant)", price:"Start price per unit, e.g. 0.65 (shows cost, adjustable on the panel)", currency:"Currency", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
         failed:"Saving failed", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
         auto:"automatic", noWidgets:"No widgets on this tab yet.", refresh:"Reload entity list", del:"Delete", up:"Up", down:"Down",
         types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", trip:"Trip meter (resettable)", places:"Places nearby (needs internet)", switch:"Button / switch"},
@@ -57,7 +57,7 @@ const T = {
   de: { general:"Allgemein", language:"Sprache", screenOff:"Display aus nach (Minuten, 0 = nie)", tabs:"Tabs", addTab:"Tab hinzufügen", tabName:"Name des Tabs",
         addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
         location:"Ortsname aus Entität (leer: kein Ortsname)", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
-        zonesHint:"z. B. 0:red, 20:yellow, 40:green", geo:"Standort von (leer: zone.home, der Standort von Home Assistant)", price:"Startpreis je Einheit, z. B. 0.65 (zeigt Kosten, am Display einstellbar)", currency:"Währung", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
+        deviceGroup:"Für ein Gerät", zonesHint:"z. B. 0:red, 20:yellow, 40:green", geo:"Standort von (leer: zone.home, der Standort von Home Assistant)", price:"Startpreis je Einheit, z. B. 0.65 (zeigt Kosten, am Display einstellbar)", currency:"Währung", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
         failed:"Speichern fehlgeschlagen", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
         auto:"automatisch", noWidgets:"Auf diesem Tab sind noch keine Widgets.", refresh:"Entitätenliste neu laden", del:"Löschen", up:"Nach oben", down:"Nach unten",
         types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", trip:"Zähler (rücksetzbar)", places:"Orte in der Nähe (braucht Internet)", switch:"Taste / Schalter"},
@@ -67,13 +67,24 @@ const COLORS = { red:"#e5484d", orange:"#f08c2e", yellow:"#f2c94c", green:"#3fb9
 const FIELDS = { weather:["entity","location"], weather_compact:["entity","location"], energy:[],
                  gauge:["entity","name","unit","min","max","decimals","zones","color","size"], bar:["entity","name","unit","min","max","decimals","zones","color","size"],
                  value:["entity","name","unit","decimals","size"], trip:["entity","name","unit","decimals","price","currency","color","size"], places:["geo","color"], switch:["entity","name","color","size"] };
+/* Widgets for one device: they work only with its integration and are listed in a group of their own.
+   Each needs its fields, the entities to suggest, and its texts in both languages. */
+const INTEGRATIONS = {
+  aferiy_p280: { fields:["entity","name"], filter:"number",
+    en: { type:"AFERIY P280 power bank", entity:"Battery level of the power bank", name:"Power bank",
+          note:"Needs the ESPHome integration of the AFERIY P280. Choose the entity that ends in _battery; the other values are found by their names. DOCS.md says more." },
+    de: { type:"AFERIY P280 Powerbank", entity:"Akkustand der Powerbank", name:"Powerbank",
+          note:"Braucht die ESPHome-Integration der AFERIY P280. Die Entität wählen, die auf _battery endet; die anderen Werte werden über ihre Namen gefunden. Mehr dazu in DOCS.md." } }
+};
+const fieldsOf = type => FIELDS[type] || (INTEGRATIONS[type] || {}).fields || [];
 const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],
                   geo:["zone","device_tracker","person"], toggle:["switch","light","input_boolean","fan","cover","climate","automation","media_player","button","input_button","scene","script","siren","valve","humidifier"], any:null };
 const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", trip:"number", value:"any", switch:"toggle" };
 
 let cfg = { language:"en", tabs:[], widgets:[], footer:[] }, entities = [], dirty = false, entState = "";
 const $ = id => document.getElementById(id);
-const t = () => T[cfg.language === "de" ? "de" : "en"];
+const lang = () => cfg.language === "de" ? "de" : "en";
+const t = () => T[lang()];
 
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -104,7 +115,9 @@ function text(obj, key, opts = {}) {
 }
 function select(obj, key, options, opts = {}) {
   const s = el("select");
-  for (const [v, label] of options) s.append(el("option", { value: v }, label));
+  const option = ([v, label]) => el("option", { value: v }, label);
+  s.append(...options.map(option));
+  if (opts.group) s.append(el("optgroup", { label: opts.group }, ...opts.grouped.map(option)));
   s.value = obj[key] ?? opts.fallback ?? "";
   s.addEventListener("change", () => { if (s.value === "" && opts.optional) delete obj[key]; else obj[key] = s.value; touch(); if (opts.rerender) render(); });
   return s;
@@ -143,16 +156,17 @@ function colorSelect(obj) {
   return select(obj, "color", opts, { optional:true });
 }
 function widgetFields(w, footer) {
-  const names = footer ? ["entity","name","color"] : FIELDS[w.type] || [], L = t(), g = el("div", { class:"grid" });
-  const filter = footer ? "toggle" : FILTER[w.type] || "any";
+  const names = footer ? ["entity","name","color"] : fieldsOf(w.type), L = t(), g = el("div", { class:"grid" });
+  const device = !footer && INTEGRATIONS[w.type], D = device && device[lang()];
+  const filter = footer ? "toggle" : device ? device.filter : FILTER[w.type] || "any";
   let nameInput;
   for (const f of names) {
-    if (f === "entity") g.append(field(L.entity, entityInput(w, "entity", filter, e => {
-      if (nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
+    if (f === "entity") g.append(field(device ? D.entity : L.entity, entityInput(w, "entity", filter, e => {
+      if (!device && nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
     }), true));
     else if (f === "geo") g.append(field(L.geo, entityInput(w, "entity", "geo"), true));
     else if (f === "location") g.append(field(L.location, entityInput(w, "location", "any"), true));
-    else if (f === "name") g.append(field(L.name, nameInput = text(w, "name")));
+    else if (f === "name") g.append(field(L.name, nameInput = text(w, "name", { placeholder: device ? D.name : "" })));
     else if (f === "unit") g.append(field(L.unit, text(w, "unit", { placeholder:L.auto })));
     else if (f === "min") g.append(field(L.min, text(w, "min", { number:true, placeholder:"0" })));
     else if (f === "max") g.append(field(L.max, text(w, "max", { number:true, placeholder:"100" })));
@@ -163,6 +177,7 @@ function widgetFields(w, footer) {
     else if (f === "color") g.append(field(L.color, colorSelect(w)));
     else if (f === "size") g.append(field(L.size, select(w, "size", Object.entries(L.sizes), { fallback:"half" })));
   }
+  if (device) g.append(el("p", { class:"hint", style:"grid-column:1 / -1" }, D.note));
   return g;
 }
 function render() {
@@ -194,7 +209,8 @@ function render() {
     const ws = cfg.widgets.filter(mine);
     if (!ws.length) card.append(el("p", { class:"hint" }, L.noWidgets));
     for (const w of ws) {
-      const type = select(w, "type", Object.entries(L.types), { rerender:true });
+      const type = select(w, "type", Object.entries(L.types), { rerender:true, group:L.deviceGroup,
+        grouped: Object.entries(INTEGRATIONS).map(([k, d]) => [k, d[lang()].type]) });
       card.append(el("div", { class:"item" }, itemHead(type, cfg.widgets, w, mine), widgetFields(w, false)));
     }
     card.append(el("div", { class:"row", style:"margin-top:10px" },
@@ -255,7 +271,7 @@ function clean(o) {
 }
 async function save() {
   const body = { language: cfg.language === "de" ? "de" : "en", tabs: cfg.tabs,
-    widgets: cfg.widgets.filter(w => w.type === "energy" || w.type === "places" || w.entity).map(w => { const c = clean(w), keep = ["tab","type", ...(FIELDS[w.type] || [])]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
+    widgets: cfg.widgets.filter(w => w.type === "energy" || w.type === "places" || w.entity).map(w => { const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
     footer: cfg.footer.filter(b => b.entity).map(clean) };
   if (cfg.footer_columns) body.footer_columns = Math.min(6, Math.max(1, Math.round(cfg.footer_columns)));
   if (cfg.screen_off_minutes) body.screen_off_minutes = Math.max(0, Math.round(cfg.screen_off_minutes));

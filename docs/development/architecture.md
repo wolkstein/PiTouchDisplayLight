@@ -42,6 +42,7 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `ui.c` | 300 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
 | `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
 | `ui_<name>.c`, `ui_<name>.h` | 25 to 335 | One module per widget; see below |
+| `integrations/<name>/` | 205 | Widgets for one device, see below |
 | `places.c` | 545 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
@@ -69,6 +70,11 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 - The record holds the size of the widget's state and its functions: `build` creates the LVGL objects
   once, `update` runs when the entity changes, `tick` once a second from the clock timer of `ui.c`,
   `destroy` before the state is freed. `tick` and `destroy` may be `NULL`.
+- Two more members, also `NULL` for most: `entity` names the entities a widget reads besides `w->entity`,
+  one per call, and `demo` gives a widget's entities their demo states. `ha.c` reaches them through
+  `ptdl_ui_widget_entity` and `ptdl_ui_widget_demo`. `entity` is called before the widget is built, so it
+  works from the layout (`w->entity`) alone. When one of these entities changes, `update` runs with the
+  widget's own entity as the argument, as for `location`; it fetches the others with `ptdl_entity_get`.
 - `ui.c` finds the record in the table `defs`, indexed by the widget type. Apart from `ptdl_ui_press`, a
   test aid for switches, nothing else in `ui.c` names a type.
 - Each module defines the struct of its own state in its `.c` file, with `wui_t` as the first member.
@@ -85,12 +91,31 @@ To add a widget:
    owns besides LVGL objects (a timer) is released in its `destroy`.
 2. `ui.c`: include the header, one line in the table `defs`.
 3. The file in `CMakeLists.txt`, the type in `ptdl.h` and in `types[]` of `config.c` (same order).
-4. The editor (`web/editor.html`), `DOCS.md`, and a layout in `tools/check/layouts/`.
+4. The editor (`web/editor.html`), `DOCS.md`, the list of types in the schema of `config.yaml`, and a
+   layout in `tools/check/layouts/`.
+
+### Integration widgets
+
+Widgets for one device live in `src/integrations/<name>/`, apart from the standard widgets (D-027). The
+rules are in `src/integrations/README.md`. They use the same record and the same helpers.
+
+| Folder | Lines | Widget type |
+|---|---|---|
+| `aferiy_p280` | 205 | `aferiy_p280`: a power bank connected through ESPHome. Reads twelve entities |
+
+To add one, follow the steps above with these differences:
+
+1. The two files go into `src/integrations/<name>/`, with a `REQUIREMENTS.md` as the README there asks.
+   Fill in `entity` when the widget reads more than one entity, and `demo` so that the pictures show
+   something. No branch for the type in `ha.c`.
+2. In the editor, one entry in `INTEGRATIONS` instead of `types` and `FIELDS`.
+3. In `DOCS.md`, a part of "Widgets for one device".
+4. A check layout of its own: a tab added to an existing layout changes every picture of it.
 
 ### Data flow
 
 1. `config.c` reads the layout into `ptdl_info` (tabs, widgets, footer).
-2. `ha.c` subscribes to every entity a widget names and keeps their states in a fixed table.
+2. `ha.c` subscribes to every entity a widget names, in the layout or through `entity` of its record, and keeps their states in a fixed table.
 3. On a change `ha.c` calls `ptdl_ui_entity_changed`, which updates the widgets of that entity.
 4. A tap calls `ptdl_ha_activate`, which only sends the service call; the widget changes when
    Home Assistant reports the new state.
@@ -112,7 +137,8 @@ To add a widget:
 ## Limits
 
 Fixed sizes are in `ptdl.h`: 8 tabs, 48 widgets, 24 footer buttons, 64 entities, 8 zones,
-7 place categories with 60 places each.
+7 place categories with 60 places each. An `aferiy_p280` widget uses 12 of the entities. An entity beyond
+the limit is left out and named in the log.
 
 ## External interfaces
 

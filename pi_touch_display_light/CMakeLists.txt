@@ -25,7 +25,8 @@ else()
 endif()
 
 add_executable(pi-touch-display-light src/main.c src/config.c src/ha.c src/ws.c src/web.c src/places.c src/test.c src/png_out.c
-  src/ui.c src/ui_weather.c src/ui_number.c src/ui_gauge.c src/ui_bar.c src/ui_value.c src/ui_switch.c src/ui_trip.c src/ui_places.c src/ui_energy.c)
+  src/ui.c src/ui_weather.c src/ui_number.c src/ui_gauge.c src/ui_bar.c src/ui_value.c src/ui_switch.c src/ui_trip.c src/ui_places.c src/ui_energy.c
+  src/integrations/aferiy_p280/ui_aferiy_p280.c)
 target_compile_options(pi-touch-display-light PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_include_directories(pi-touch-display-light PRIVATE src)
 find_package(Threads REQUIRED)

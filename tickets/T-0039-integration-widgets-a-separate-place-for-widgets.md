@@ -2,7 +2,7 @@
 id: T-0039
 title: Integration widgets get a place of their own, with the AFERIY P280 power bank as the first
 type: feature
-state: in_progress
+state: review
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
@@ -75,25 +75,36 @@ The ESPHome configuration the entities come from, named by the maintainer: the e
 10. Editor (`web/editor.html`): the type list shows integration widgets in a group of their own below the standard types ("For one device" / "Für ein Gerät"), built from a list in the script so that the next one is one entry. Fields: the entity (label for this type: "Battery level of the power bank" / "Akkustand der Powerbank", numbers only) and the label. Below the fields a short note, in both languages: that the widget needs the ESPHome integration of the AFERIY P280, that the other values are found by their names, and that `DOCS.md` says more.
 11. `DOCS.md`: a section "Widgets for one device" after the standard widgets, with what an integration widget is and a part for this one: what it shows, what it needs, how the values are computed (the table of Context in the user's words), and the quirks. `README.md`: one line in the list of widgets if there is such a list.
 12. `REQUIREMENTS.md` of the widget, as the rules of point 1 ask, from Context.
-13. Checks: the widget on a tab of its own, "Power", in both layouts of `tools/check/layouts/` with a demo entity id that ends in `_battery`; `tools/mock_ha.py` gets the twelve entities and `tools/test_app.py` a run that shows the widget's entities are subscribed and that a change of one of the derived entities reaches the widget (follow how the existing runs assert; if the test cannot see the second, say so in Verification and do not build a new test aid).
-14. `CHANGELOG.md` and version 0.6.0 in `config.yaml` and `ptdl.h`; the state line of `docs/PROJECT.md`.
+13. Checks: two new layout files in `tools/check/layouts/`, `power_en.json` and `power_de.json`, each with one tab that holds the widget twice: first with a demo entity id that ends in `_battery`, then with a demo entity id that does not, so that the hint of point 7 is in the picture too. The existing layouts stay untouched (a tab added to them would change every picture, as the builder showed). The widget's `demo` must not move the counter by which `ptdl_ha_demo` varies the states of the other widgets; `tools/mock_ha.py` gets the twelve entities and `tools/test_app.py` a run that shows the widget's entities are subscribed and that a change of one of the derived entities reaches the widget (follow how the existing runs assert; if the test cannot see the second, say so in Verification and do not build a new test aid).
+14. `config.yaml`: the new type in the list of widget types of the options schema. `CHANGELOG.md` and version 0.6.0 in `config.yaml` and `ptdl.h`; the state line of `docs/PROJECT.md`.
 
 Not in scope: switches of the power bank (inverter, outputs), the USB port powers, a setting for the full scales, half width, smoothing, moving or changing any standard widget or its demo branch.
 
 ## Acceptance criteria
 
-- [ ] The widget's files are in `src/integrations/aferiy_p280/` with a `REQUIREMENTS.md`; `src/integrations/README.md` has the rules
-- [ ] Neither `ha.c` nor `ui.c` names the new widget type apart from the table `defs`; no standard widget file is changed
-- [ ] The picture of the "Power" tab shows the head with 82 %, "+ 64 %", "+978 W" and "full in 25 min", and four rows with 0, 1809 (two parts, "1001 W charging"), 23 and 808 W; the German picture the same in German
-- [ ] All other pictures are byte-identical to before
-- [ ] The mock test shows that the derived entities are subscribed
-- [ ] The editor offers the type in its own group with the note, and saving a layout with it works (editor script check passes; say how the page was tried)
-- [ ] `python3 tools/check.py` passes with no limit in `budgets.json` raised; the Verification names executable size and peak memory before and after
-- [ ] D-027, `architecture.md`, `DOCS.md`, `CHANGELOG.md` and the version are in the same change
+- [x] The widget's files are in `src/integrations/aferiy_p280/` with a `REQUIREMENTS.md`; `src/integrations/README.md` has the rules
+- [x] Neither `ha.c` nor `ui.c` names the new widget type apart from the table `defs` (`config.c` and `config.yaml` name it, as they name every type); no standard widget file is changed
+- [x] The picture of `power_en.json` shows the hint for the second widget, and for the first the head with 82 %, "+ 64 %", "+978 W" and "full in 25 min", and four rows with 0, 1809 (two parts, "1001 W charging"), 23 and 808 W; the German picture the same in German
+- [x] All 13 pictures that existed before are byte-identical
+- [x] The mock test shows that the derived entities are subscribed
+- [x] The editor offers the type in its own group with the note, and saving a layout with it works (editor script check passes; say how the page was tried)
+- [x] `python3 tools/check.py` passes with no limit in `budgets.json` raised; the Verification names executable size and peak memory before and after
+- [x] D-027, `architecture.md`, `DOCS.md`, `CHANGELOG.md` and the version are in the same change
 
 ## Verification
 
-_To be filled in after the work._
+Run on 29 December 2026 in the working tree, on amd64, without the device.
+
+- `python3 tools/check.py`: all steps pass, no limit changed. Before: executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory 13568 of 16000 KiB. After: 895, 19183 and 13824 KiB.
+- Pictures: rendered before the change and after it, compared with `diff -r`: the 13 old ones are byte-identical, `power_en-tab0.png` and `power_de-tab0.png` are new.
+- Looked at the new pictures. English: "Power bank", "82 %", "+ 64 %", "+978 W", "full in 25 min"; DC in 0 W with an empty bar; AC in 1809 W with a full bar, green for a little over half and then grey, "1001 W charging"; DC out 23 W and AC out 808 W in orange. The second card, "Wrong entity", holds only the line "Choose the battery level (its entity ends in _battery)". German the same: "Powerbank", "voll in 25 min", "DC ein", "AC ein", "DC aus", "AC aus", "1001 W laden", "Bitte den Akkustand wählen (Entität endet auf _battery)". These layouts have one tab, so the tab bar and the name "Power" do not show.
+- `python3 tools/test_app.py`: the new run "widget for one device" passes; one entity in the layout leads to one subscription with all twelve. The automatic test does not see that a change of a derived entity arrives: `--states` prints only the entities a widget names itself. (The report on the blocked ticket said otherwise; that was wrong.)
+- That change was tried by hand instead, with a picture of the app against the mock, which sends 831 and then 845 for `_output_power` (nothing of this is in the repository): the picture shows +964 W and DC out 37 W, so the value arrived and the widget was drawn again.
+- Other states tried by hand the same way: discharging ("reicht noch 47,9 h", "−2905 W", AC out above its full scale with a full bar), days ("reicht noch 7 T"), two expansion batteries with one level unknown ("+ —  + 100 %"), one connected at 0 % ("+ 0 %"), one not connected but with a level (not shown), net 0, single values and all derived entities missing (dashes and empty bars, the rest unaffected).
+- The entity limit: a layout with more than 64 entities gives one log line for each one left out, with its name and the limit.
+- Editor: the page was run in jsdom against the app and the mock, not in a real browser. The type is in the group "For one device" / "Für ein Gerät" below the standard types, with its own entity label, suggestions for numbers and the note, in both languages. Choosing it, entering the entity and "Save and show" stored the layout, and the app rebuilt the panel with the widget (picture looked at).
+
+Not verified: the look of the editor in a browser, and everything under Device check.
 
 ## Device check
 
@@ -110,6 +121,17 @@ _To be filled in after the work._
 - 2026-12-29 planner-fable: device check none -> pending. Needs the power bank
 - 2026-12-29 wolkstein: draft -> ready. All open points answered by the maintainer
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0039
+- 2026-12-29 ticket-builder-complex: Baseline before any change: check.py passes; executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory (english-tab0.png) 13568 of 16000 KiB; 13 pictures
+- 2026-12-29 ticket-builder-complex: Also noticed, no decision taken: the options schema in config.yaml lists the widget types, so aferiy_p280 must be added there for YAML layouts; the Scope names config.yaml only for the version
+- 2026-12-29 ticket-builder-complex: in_progress -> blocked. BLOCKED: Wrong: Scope 13 (a tab 'Power' in both existing check layouts) contradicts the criterion that all other pictures stay byte-identical. The tab bar is part of every picture; german.json has one tab, so its hidden bar appears and the page gets shorter. Tried on the unchanged app, layout copies outside the repository, a value widget as stand-in: tab added to both layouts = all 13 old pictures change; the widget in two layout files of its own = none change, two new ones. Need: a decision between (A) two new layout files, english.json and german.json untouched (recommended; also keeps the only picture without a tab bar), or (B) the tab in the old layouts and a criterion that allows the changed pictures. No code written yet
+- 2026-12-29 planner-fable: blocked -> in_progress. Decision A: the widget gets two layout files of its own; config.yaml schema added to the Scope
+- 2026-12-29 ticket-builder-complex: Decision: time left is on the label's line and the net power below it, right-aligned: all head values in one line do not fit 720 px with two expansion batteries
+- 2026-12-29 ticket-builder-complex: Decision: when the total is known but "AC Input Power" is not, the AC in bar is grey and the text says "— charging", so an unknown part is not taken for 0
+- 2026-12-29 ticket-builder-complex: Decision: the editor does not take the label from the chosen entity for integration widgets (that would be the name of the battery sensor); the default label is shown as placeholder
+- 2026-12-29 ticket-builder-complex: Decision: the limit line is written for each entity left out, with its id, as for invalid ids, so the user sees which values are missing
+- 2026-12-29 ticket-builder-complex: in_progress -> review. Structure for integration widgets and the aferiy_p280 widget built; check passes, old pictures byte-identical
+- 2026-12-29 planner-fable: The builder was stopped by accident after it had written the Verification and before its commit; the planner committed its work unchanged on the branch after reading it
+- 2026-12-29 wolkstein: finished ticket/T-0039 at 0553574a174de4f954ff1c869f8c6302cbec195b
 
 ## Result
 

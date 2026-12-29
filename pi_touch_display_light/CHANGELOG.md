@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- New widget `aferiy_p280` for the AFERIY P280 power bank connected through ESPHome: battery level, net
+  power, time left or time to full, the levels of connected expansion batteries, and a bar for each of
+  DC in, AC in, DC out and AC out. The AC in bar shows how much of the shore power charges the battery.
+- It is the first of a new kind, widgets made for one device. The editor lists them in a group of
+  their own, and the documentation says what they need.
+- The log names every entity that is left out because the panel already watches 64.
+
 ## 0.5.5
 
 - One mistyped entity id no longer leaves the whole panel without values. White space around an id

@@ -126,8 +126,72 @@ right, top to bottom.
 - Colours: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `grey`
   or a hex value such as `"#ff8800"`.
 
+Besides these there are widgets made for one device, see "Widgets for one device" below.
+
 Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
 `homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+## Widgets for one device
+
+The widgets above show any entity of a kind. The ones in this section are made to measure for one
+device: they work only when Home Assistant is set up in a certain way, and they depend on projects
+outside this app, which can change. The editor lists them in a group of their own, "For one device".
+
+### AFERIY P280 power bank
+
+The type `aferiy_p280` shows the power bank in one card of full width:
+
+- the battery level, behind it the level of each connected expansion battery (`+ 64 %`), and the net
+  power into the battery: `+978 W` while it charges, `−23 W` while it is drained
+- at the top right the time until it is full, or how long it still lasts
+- four bars: DC in, AC in, DC out, AC out
+
+The AC in bar has two parts: green is what charges the battery, also given as a number, grey is what is
+passed through to the AC loads. It tells how much of the shore power still reaches the battery.
+
+The bars end at 1200 W (DC in), 1800 W (AC in), 1000 W (DC out) and 2800 W (AC out). Their scale is
+compressed so that a few watts can be seen: a quarter of the full power fills half of the bar.
+
+**What it needs.** The power bank connected through ESPHome with the component
+[esp-fbot](https://github.com/ylianst/esp-fbot), with the entity names of the example in its README. No
+helpers are needed.
+
+```yaml
+widgets:
+  - tab: Power
+    type: aferiy_p280
+    entity: sensor.my_power_bank_battery
+```
+
+- `entity`: the battery level, whose id ends in `_battery`. The widget finds the other values by their
+  names: they begin the same and end differently. With any other entity it shows only a line that says
+  which one to choose.
+- `name`: the label, "Power bank" if omitted.
+
+If you gave the values other names in your ESPHome configuration, the widget does not find them and
+shows dashes.
+
+**How the values are worked out.** Some names of the integration say something else than they mean:
+
+| On the panel | Worked out from | Note |
+|---|---|---|
+| DC in | `_dc_input_power` | |
+| AC in | `_total_input_power` − `_dc_input_power` | What is drawn from the mains |
+| "... W charging" | `_ac_input_power` | Not the whole AC input: only the part that charges the battery |
+| DC out | `_output_power` − `_total_output_power` | "Output" is everything, DC and AC |
+| AC out | `_total_output_power` | "Total Output" is the AC output only |
+| Net power | `_total_input_power` − `_output_power` | |
+| "full in" / "lasts" | `_time_to_full_charge` / `_remaining_minutes` | Below an hour in minutes, below two days in hours, then in days |
+| Expansion batteries | `_battery_s1`, `_battery_s2` | Only while `binary_sensor` `..._connected_s1` or `..._connected_s2` is `on` |
+
+**Good to know**
+
+- For a few seconds after the mains come on, the values of the power bank do not fit together. The
+  widget shows what arrives.
+- A value that is not available is shown as a dash.
+- The widget was not tried with solar power on the DC input, nor with an expansion battery. With solar
+  connected the charging part of AC in may be wrong.
+- It watches twelve entities; the whole panel can watch 64. The log names those that are left out.
 
 ## A place name for the weather widget
 

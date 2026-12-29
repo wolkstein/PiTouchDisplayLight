@@ -1,0 +1,8 @@
+{
+  "language": "en",
+  "tabs": ["Power"],
+  "widgets": [
+    {"tab": "Power", "type": "aferiy_p280", "entity": "sensor.demo_bank_battery"},
+    {"tab": "Power", "type": "aferiy_p280", "entity": "sensor.demo_power", "name": "Wrong entity"}
+  ]
+}

@@ -40,12 +40,15 @@ Further rules that follow from what the app is for:
 - **Usable with a finger, readable at a glance**, in a vehicle: large targets, no hidden
   gestures, destructive actions need a long press.
 
-## State (version 0.5.5, 29 December 2026)
+## State (version 0.6.0, 29 December 2026)
 
 Working and confirmed on the device: DRM output and touch, connection to Home Assistant with
 live entity updates, weather with forecast, gauge, bar, value, switch and push buttons, footer
 button grid, energy widget fed by the energy dashboard, display off when idle (6 W to 3 W),
 layout editor in the sidebar with entity suggestions, trip meter with price, places widget.
+
+Built, not yet confirmed on the device: `aferiy_p280`, the first widget made for one device
+(`src/integrations/`, D-027).
 
 Open, see `tools/tickets.py list`:
 

@@ -1,4 +1,4 @@
-/* What the modules of the UI share. Private to ui*.c; the rest of the app uses ptdl.h only. */
+/* What the modules of the UI share. Private to ui*.c and integrations/; the rest of the app uses ptdl.h only. */
 #ifndef PTDL_UI_COMMON_H
 #define PTDL_UI_COMMON_H
 
@@ -32,6 +32,11 @@ typedef struct {
     void (*update)(ptdl_widget_t * w, const ptdl_entity_t * e);
     void (*tick)(ptdl_widget_t * w, const struct tm * tm);        /* once a second, or NULL */
     void (*destroy)(ptdl_widget_t * w);                           /* before the state is freed, or NULL */
+    /* Writes the id of the i-th entity the widget reads besides w->entity; false when there is none. Or NULL.
+     * Called before the widget is built, so w->ui may not be used */
+    bool (*entity)(const ptdl_widget_t * w, int i, char * id, size_t len);
+    /* Demo mode: gives the widget's entities their demo states. Or NULL */
+    void (*demo)(const ptdl_widget_t * w);
 } wdef_t;
 
 /* Helpers, defined in ui.c */

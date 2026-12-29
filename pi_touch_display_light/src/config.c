@@ -90,7 +90,7 @@ static int tab_index(const char * name)
 
 static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
 {
-    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip", "places"};
+    static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip", "places", "aferiy_p280"};
     memset(w, 0, sizeof *w);
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
     copy_id(j, "entity", w->entity, sizeof w->entity);
@@ -111,7 +111,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
         buf[0] = 0;
         copy_str(j, "size", buf, sizeof buf);
         w->div = !strcmp(buf, "full") ? 1 : !strcmp(buf, "third") ? 3 : !strcmp(buf, "quarter") ? 4 : 2;
-        if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_ENERGY || w->type == PTDL_W_WEATHER_COMPACT) w->div = 1;
+        if(w->type == PTDL_W_WEATHER || w->type == PTDL_W_ENERGY || w->type == PTDL_W_WEATHER_COMPACT || w->type == PTDL_W_AFERIY_P280) w->div = 1;
     }
     if(w->type == PTDL_W_PLACES) {              /* position: the home zone unless another entity is named */
         w->div = 1;

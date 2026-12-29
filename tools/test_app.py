@@ -110,6 +110,17 @@ def check(server, code, log):
     yield "invalid entity ids", problems
 
 
+def check_device_widget(server, code, log):
+    """The problems of a run with a widget for one device, which names one entity and reads twelve. Only the
+    subscription: --states does not print the entities a widget finds by itself."""
+    problems = [] if code == 0 else [f"the app ended with exit code {code}"]
+    wanted = sorted([e for e in mock_ha.ENTITIES if ".mock_bank_" in e] + [PRESS])
+    subscribed = [sorted(m.get("entity_ids", [])) for m in server.received if m.get("type") == "subscribe_entities"]
+    if subscribed != [wanted]:
+        problems.append(f"subscriptions were {subscribed}, expected one for {wanted}")
+    return problems
+
+
 def check_refusal(code, log):
     """The problems of a run in which the mock refuses the entity subscription."""
     problems = [] if code == 0 else [f"the app ended with exit code {code}"]
@@ -134,6 +145,15 @@ def main():
     code, log = run_app(args.image, server.server_address[1], server.token)
     server.shutdown()
     results = list(check(server, code, log))
+
+    bank = mock_ha.start()
+    code, bank_log = run_app(args.image, bank.server_address[1], bank.token,
+                             {"tabs": ["Test"], "widgets": [{"tab": "Test", "type": "aferiy_p280", "entity": "sensor.mock_bank_battery"}],
+                              "footer": [{"entity": PRESS}]})
+    bank.shutdown()
+    results.append(("widget for one device", check_device_widget(bank, code, bank_log)))
+    if results[-1][1]:
+        log += "\nRun with the widget for one device:\n" + bank_log
 
     refusing = mock_ha.start()
     refusing.refuse_subscription = True

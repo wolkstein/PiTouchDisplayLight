@@ -1,5 +1,5 @@
 /* The panel: tabs with configurable widgets, a footer with switches that is always visible.
- * Each widget is a module of its own, ui_<name>.c. */
+ * Each widget is a module of its own, ui_<name>.c; those for one device are in integrations/. */
 #include "ui_bar.h"
 #include "ui_energy.h"
 #include "ui_gauge.h"
@@ -8,6 +8,7 @@
 #include "ui_trip.h"
 #include "ui_value.h"
 #include "ui_weather.h"
+#include "integrations/aferiy_p280/ui_aferiy_p280.h"
 #include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
@@ -151,6 +152,7 @@ static const wdef_t * const defs[] = {
     [PTDL_W_GAUGE] = &gauge_def, [PTDL_W_BAR] = &bar_def, [PTDL_W_VALUE] = &value_def,
     [PTDL_W_SWITCH] = &switch_def, [PTDL_W_ENERGY] = &energy_def, [PTDL_W_TRIP] = &trip_def,
     [PTDL_W_PLACES] = &places_def,
+    [PTDL_W_AFERIY_P280] = &aferiy_p280_def,
 };
 
 /* NULL for a type that is not in the table; a widget that has a state always has an entry */
@@ -176,12 +178,35 @@ static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width)
     widget_update(w, ptdl_entity_get(w->entity));
 }
 
+bool ptdl_ui_widget_entity(const ptdl_widget_t * w, int i, char * id, size_t len)
+{
+    const wdef_t * def = def_of(w);
+    return def && def->entity && def->entity(w, i, id, len);
+}
+
+bool ptdl_ui_widget_demo(const ptdl_widget_t * w)
+{
+    const wdef_t * def = def_of(w);
+    if(!def || !def->demo) return false;
+    def->demo(w);
+    return true;
+}
+
+/* Whether the widget reads this entity besides its own */
+static bool reads_entity(const ptdl_widget_t * w, const char * id)
+{
+    char other[sizeof w->entity];
+    if(w->location[0] && !strcmp(w->location, id)) return true;
+    for(int i = 0; ptdl_ui_widget_entity(w, i, other, sizeof other); i++) if(!strcmp(other, id)) return true;
+    return false;
+}
+
 void ptdl_ui_entity_changed(const ptdl_entity_t * e)
 {
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
         ptdl_widget_t * w = &ptdl_info.widgets[i];
         if(!strcmp(w->entity, e->id)) widget_update(w, e);
-        else if(w->location[0] && !strcmp(w->location, e->id)) widget_update(w, ptdl_entity_get(w->entity));
+        else if(reads_entity(w, e->id)) widget_update(w, ptdl_entity_get(w->entity));
     }
     for(int i = 0; i < ptdl_info.nfooter; i++) if(!strcmp(ptdl_info.footer[i].entity, e->id)) widget_update(&ptdl_info.footer[i], e);
 }
