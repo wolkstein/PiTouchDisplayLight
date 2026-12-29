@@ -2,7 +2,7 @@
 id: T-0048
 title: Bring D-012 in line with T-0032 and let config.c count the widget types
 type: chore
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
@@ -48,6 +48,7 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-29 wolkstein: draft -> ready. Written out by the planner
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0048
 
 ## Result
 
