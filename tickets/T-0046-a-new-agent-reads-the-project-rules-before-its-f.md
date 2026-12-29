@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, CLAUDE.md, CONTRIBUTING.md, tools/tickets.py, tools/claude/skills/session-start/SKILL.md]
 commits: [ce5d1fe]
-device_check: pending
+device_check: confirmed
 ---
 
 ## Goal
@@ -124,7 +124,7 @@ and the hook were not run in an installed `.claude/`.
 
 ## Device check
 
-- [ ] The maintainer opens a fresh agent session in the repository with a first message that asks for something else (for example the current tickets): the agent reads the documents and says which ones before or with its first answer.
+- [x] The maintainer opens a fresh agent session in the repository with a first message that asks for something else (for example the current tickets): the agent reads the documents and says which ones before or with its first answer.
 
 ## Log
 
@@ -134,6 +134,8 @@ and the hook were not run in an installed `.claude/`.
 - 2026-12-29 ticket-builder: in_progress -> review. rules are read first: CLAUDE.md, status line, workflow.md, session-start skill, CONTRIBUTING.md
 - 2026-12-29 wolkstein: finished ticket/T-0046 at 442b344c5077f32c675dc997442c01bbb3525561
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result; the try with a fresh session waits for the maintainer
+- 2026-12-29 wolkstein: Tried by the maintainer on 29 December 2026 on another machine: fresh clone of a test branch at the state of this ticket, no .claude folder there, Claude Code with Fable 5.2, first message asked to look at the tickets. The agent read two files before answering and began its answer by naming docs/PROJECT.md and docs/development/workflow.md as read in this session. Not seen in that answer: the offer of claude-setup that CLAUDE.md asks for when the project agents are missing. One try with one model; other models and tools are not covered
+- 2026-12-29 maintainer: device check pending -> confirmed. First start in a fresh clone, reported by the maintainer
 
 ## Result
 
