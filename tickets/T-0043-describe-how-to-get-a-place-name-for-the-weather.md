@@ -2,7 +2,7 @@
 id: T-0043
 title: Describe how to get a place name for the weather widget from OpenStreetMap
 type: docs
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
@@ -202,5 +202,6 @@ _To be filled in after the work._
 - 2026-12-29 wolkstein: Device, 29 December 2026: the weather widget shows the name from the sensor. Still not seen: the automation after a move
 - 2026-12-29 wolkstein: Maintainer, 29 December 2026: build it. The automation after a move has still not been seen; that becomes a device check
 - 2026-12-29 wolkstein: draft -> ready. The configuration was tried and the name shows in the widget; scope written out as text to copy
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0043
 
 ## Result
