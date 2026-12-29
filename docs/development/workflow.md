@@ -235,13 +235,16 @@ review, the tool says so and refuses to start a new one; the review is then caug
 
 ### Starting a session
 
-1. Run `python3 tools/tickets.py status`.
-2. If it reports a session that was left without a review: say so, and do that review with the
+1. Read `docs/PROJECT.md` and this file, unless you have in this sitting. An AI agent reads them in
+   every session and says in its first answer which documents it has read; `CLAUDE.md` lists
+   what else to read before building, reviewing or writing a ticket that changes code.
+2. Run `python3 tools/tickets.py status`.
+3. If it reports a session that was left without a review: say so, and do that review with the
    user first. Reconstruct it from `git log` since that session's date and from the tickets it
    names; write it into the Review section of that session file; run
    `python3 tools/tickets.py session end`; commit `tickets/`.
-3. Run `python3 tools/tickets.py session start`.
-4. Plan with the user, briefly:
+4. Run `python3 tools/tickets.py session start`.
+5. Plan with the user, briefly:
    - What is this session for? Check it against `docs/PROJECT.md`, in particular the three
      rules in their order.
    - Which existing tickets does it cover (`python3 tools/tickets.py list`)? What is new?
@@ -250,9 +253,9 @@ review, the tool says so and refuses to start a new one; the review is then caug
      scope, acceptance criteria and verification, complete enough that a builder who has not
      seen this conversation can do it. Name the files to read. Choose the smallest tier that
      fits. Move it to `ready` when it is complete; the tool refuses if something is missing.
-5. Write the plan into the session file (what, which tickets, in which order) and list the
+6. Write the plan into the session file (what, which tickets, in which order) and list the
    tickets in its `tickets:` line.
-6. Then start: `python3 tools/tickets.py next` shows what can be built and by which agent.
+7. Then start: `python3 tools/tickets.py next` shows what can be built and by which agent.
 
 Keep the planning proportionate: a few minutes for a small session. It is not optional,
 though: nothing is built without a ticket.

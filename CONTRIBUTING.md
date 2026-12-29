@@ -46,6 +46,10 @@ in the repository. `python3 tools/tickets.py claude-setup` installs the project'
 skills and a session-start hook into your own `.claude/`; the hook only runs
 `tools/tickets.py status`.
 
+Whatever AI tool you use: have it read the three documents named above before it does anything,
+and have it tell you which ones it has read. An agent that starts on the first request without
+them works from guesses, and it will not tell you unless you ask.
+
 ## Without Claude Code
 
 Everything works with a text editor and Python 3. The ticket tool needs no packages.

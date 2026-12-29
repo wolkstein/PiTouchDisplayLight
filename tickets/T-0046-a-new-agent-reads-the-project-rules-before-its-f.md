@@ -2,7 +2,7 @@
 id: T-0046
 title: A new agent reads the project rules before its first answer
 type: chore
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
@@ -95,14 +95,32 @@ Keep lines within 100 characters where the file does. Not in scope: checking mec
 
 ## Acceptance criteria
 
-- [ ] `CLAUDE.md` has one order for the start of a session, with the reading first, and no second "before anything else"
-- [ ] `python3 tools/tickets.py status` prints the line first; `python3 tools/tickets.py check` passes
-- [ ] `workflow.md`, the session-start skill and `CONTRIBUTING.md` carry the texts above
-- [ ] `python3 tools/check.py` passes
+- [x] `CLAUDE.md` has one order for the start of a session, with the reading first, and no second "before anything else"
+- [x] `python3 tools/tickets.py status` prints the line first; `python3 tools/tickets.py check` passes
+- [x] `workflow.md`, the session-start skill and `CONTRIBUTING.md` carry the texts above
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work._
+Run in the working tree on 29 December 2026:
+
+- `python3 tools/tickets.py status`: the new line is the first line of the output, and equals the
+  text in Scope 2 (compared with `diff`).
+- `python3 tools/tickets.py check`: 47 tickets, 0 problems.
+- `python3 tools/check.py`: all steps PASS (build, render, budgets, mock test, YAML, editor script,
+  tickets).
+- A script found the texts of Scope 1, 3, 4 and 5 unchanged in their files. `git diff` was read;
+  steps under "Starting a session" are numbered 1 to 7, and "If it reports" still follows the
+  step that runs `status`.
+- `grep -niE "before anything else" CLAUDE.md` finds nothing.
+- Searched the repository for code that reads the output of `status`: only the hook in
+  `tools/claude/settings.json`, which passes it through. `tools/check.py` passes with it.
+
+Seen but not changed: `session start` calls `cmd_status`, so there the new line comes after the
+"Started S-..." line, not first.
+
+Not verified: whether a fresh agent session does read the documents (see Device check); the skill
+and the hook were not run in an installed `.claude/`.
 
 ## Device check
 
@@ -113,5 +131,11 @@ _To be filled in after the work._
 - 2026-12-29 planner-fable: device check none -> pending. A fresh session can only be tried by the maintainer
 - 2026-12-29 wolkstein: draft -> ready. Decided with the maintainer; texts written out
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0046
+- 2026-12-29 ticket-builder: in_progress -> review. rules are read first: CLAUDE.md, status line, workflow.md, session-start skill, CONTRIBUTING.md
+- 2026-12-29 wolkstein: finished ticket/T-0046 at 442b344c5077f32c675dc997442c01bbb3525561
 
 ## Result
+
+Note from the builder: copies already installed in anybody's `.claude/` keep the old session-start
+skill, because `claude-setup` does not overwrite them. Delete the installed
+`.claude/skills/session-start/SKILL.md` and run `claude-setup` again to get the new text.

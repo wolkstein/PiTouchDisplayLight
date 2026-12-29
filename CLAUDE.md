@@ -2,19 +2,25 @@
 
 A lightweight touch panel for Home Assistant OS that draws directly through DRM/KMS.
 
-**Read `docs/PROJECT.md` before anything else**: goals, the three rules in order of priority
-(1 simplicity and low memory, 2 robustness and little CPU time, 3 Home Assistant security
-rating), and the current state. Then `docs/development/workflow.md` for how work is organised
-and `docs/development/architecture.md` for where things are.
+The rules are in `docs/`. What to read, and when, is step 1 of "Every session" below.
 
 ## Every session
 
-1. Before anything else, run `python3 tools/tickets.py status` and tell the user what it says.
-   If a session was left without a review, do that review with the user first.
-2. Plan before building, following "Starting a session" in `docs/development/workflow.md`.
+1. Read before you answer, whatever the first message asks for: `docs/PROJECT.md` (goals, the
+   three rules in order of priority, the current state) and `docs/development/workflow.md`
+   (tickets, sessions, review, debugging). Say in your first answer which documents you have
+   read in this session. Having read them in an earlier session does not count.
+   Before you do one of these for the first time in a session, read its documents too, and say so:
+   - write or change a ticket that changes code: `docs/development/architecture.md` and
+     `docs/development/decisions.md`
+   - build a ticket: `docs/development/builder.md` and `docs/development/building.md`
+   - review a ticket: `docs/development/reviewer.md`
+2. Run `python3 tools/tickets.py status` and tell the user what it says. If a session was left
+   without a review, do that review with the user first.
+3. Plan before building, following "Starting a session" in `docs/development/workflow.md`.
    Every task becomes a ticket; nothing is built without one, however small. An idea that
    comes up on the way becomes a draft ticket.
-3. End by following "Ending a session" there: review, consistent tickets, clean commit. If the
+4. End by following "Ending a session" there: review, consistent tickets, clean commit. If the
    user is about to leave without it, remind them once.
 
 The `.claude/` folder is not part of the repository. `python3 tools/tickets.py claude-setup`

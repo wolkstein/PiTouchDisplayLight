@@ -772,6 +772,8 @@ def dirty_files():
 
 
 def cmd_status(args):
+    print("New session? Read docs/PROJECT.md and docs/development/workflow.md before you answer, "
+          "and say that you did (CLAUDE.md, \"Every session\").")
     problems, _, sessions, _ = run_check()
     tickets = load_view()
     s = open_session(sessions)
