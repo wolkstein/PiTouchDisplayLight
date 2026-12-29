@@ -2,7 +2,7 @@
 id: T-0047
 title: Record the decision that the app does not look up place names
 type: docs
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
@@ -45,5 +45,6 @@ _To be filled in after the work; `python3 tools/tickets.py check` is enough for 
 ## Log
 
 - 2026-12-29 wolkstein: draft -> ready. Text written out by the planner
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0047
 
 ## Result
