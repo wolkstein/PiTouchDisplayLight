@@ -2,13 +2,13 @@
 id: T-0048
 title: Bring D-012 in line with T-0032 and let config.c count the widget types
 type: chore
-state: review
+state: done
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [docs/development/decisions.md, docs/development/architecture.md, pi_touch_display_light/src/config.c]
-commits: []
+commits: [bdba401]
 ---
 
 ## Goal
@@ -54,6 +54,8 @@ Nothing else. No changelog line and no version bump: no user can notice it.
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0048
 - 2026-12-29 ticket-builder-small: in_progress -> review. D-012 wording and sizeof loop bound in config.c; check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0048 at 3d528da51f3b33b324afc76c4d2333be8acb3ecb
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+D-012 names the `destroy` function of the record, and the loop over the widget types in `config.c` takes its bound from the table of names. Review by the planner: the diff holds these two changes and nothing else; `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). All layouts of the check are still accepted, so the nine names are found as before.
