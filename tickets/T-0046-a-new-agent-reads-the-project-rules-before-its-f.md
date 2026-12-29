@@ -2,13 +2,13 @@
 id: T-0046
 title: A new agent reads the project rules before its first answer
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, CLAUDE.md, CONTRIBUTING.md, tools/tickets.py, tools/claude/skills/session-start/SKILL.md]
-commits: []
+commits: [ce5d1fe]
 device_check: pending
 ---
 
@@ -133,9 +133,14 @@ and the hook were not run in an installed `.claude/`.
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0046
 - 2026-12-29 ticket-builder: in_progress -> review. rules are read first: CLAUDE.md, status line, workflow.md, session-start skill, CONTRIBUTING.md
 - 2026-12-29 wolkstein: finished ticket/T-0046 at 442b344c5077f32c675dc997442c01bbb3525561
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result; the try with a fresh session waits for the maintainer
 
 ## Result
 
-Note from the builder: copies already installed in anybody's `.claude/` keep the old session-start
-skill, because `claude-setup` does not overwrite them. Delete the installed
-`.claude/skills/session-start/SKILL.md` and run `claude-setup` again to get the new text.
+`CLAUDE.md` has one order for the start of a session: read first and say what was read, then the status, then plan, then end. `tools/tickets.py status` begins with a line that says so, and with it the session-start hook. `docs/development/workflow.md` ("Starting a session"), the session-start skill and `CONTRIBUTING.md` carry the same.
+
+Review by the planner: the diff was read and holds the texts of the Scope and nothing else; `python3 tools/check.py` passed in the working tree; `status` prints the line first. After `session start` the line follows the "Started" line, which is fine.
+
+Copies already installed in anybody's `.claude/` keep the old session-start skill, because `claude-setup` does not overwrite them: delete the installed `.claude/skills/session-start/SKILL.md` and run `claude-setup` again.
+
+Not verified, and the point of the ticket: that a fresh agent session reads the documents and says so. Only the maintainer can try that, see Device check.
