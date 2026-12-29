@@ -6,7 +6,7 @@ state: draft
 tier: complex
 created: 2026-12-28
 updated: 2026-12-28
-depends: [T-0032]
+depends: [T-0032, T-0048]
 context: []
 commits: []
 ---
@@ -26,6 +26,15 @@ What the maintainer said:
 - Therefore each integration widget lives in its own folder inside a folder for integration widgets, and that folder holds a file listing its dependencies.
 
 The planner's first thoughts, to be checked then: a directory such as `src/integrations/<name>/` with the widget's `.c` and `.h` and a `REQUIREMENTS.md` (integration and version it was written against, the entities it expects and what each really means, helpers to create with their settings, known quirks); the editor lists these widgets in a group of their own and shows the requirements before one is added; `DOCS.md` gets a section per integration widget. To be decided with the three project rules in mind: whether all integration widgets are compiled into the one image (simple, but every user carries every widget; the size limit of T-0027 applies) or chosen at build time. How a widget takes several entities, which the standard widgets do not, is part of the design.
+
+Decided so far with the maintainer on 29 December 2026 for the power bank widget, which shapes this ticket:
+
+- The widget does the arithmetic the integration leaves to the user, so no template helper is needed: DC output = "Output" minus "Total Output" (which is the AC output), AC input = total input minus DC input unless the integration's own AC input value proves reliable.
+- It shows bars for DC in, AC in, DC out, AC out and the totals beside them, plus the battery level and the remaining time, all in one compact widget.
+- Planner's proposal, not yet confirmed: the user enters only the prefix that ESPHome gives all entities of the device, and the widget appends the known endings (`_dc_input_power`, `_total_input_power`, `_output_power`, `_total_output_power`, `_battery`, `_remaining_hours`, `_time_to_full_charge`). All integration widgets are compiled into the one image; the size limit guards it.
+- Open: the full scale of the bars, and what to show while charging.
+
+After T-0032 a widget is two files with a record (`wdef_t`) and one line in the table `defs` of `ui.c`; see `docs/development/architecture.md`.
 
 ## Scope
 

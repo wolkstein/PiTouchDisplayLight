@@ -19,7 +19,7 @@ Reported by the maintainer on 28 December 2026, from the device: after tapping t
 
 Suspected cause, found by the planner by reading the code, not yet shown by a run:
 
-- `places_radius` in `ui_places.c` sets `pl_radius[pl_cat]` to the next step, redraws (the button now shows the new radius) and calls `places_check(w, u, true)`.
+- `places_radius` in `ui_places.c` sets `pl_radius[pl_cat]` to the next step, redraws (the button now shows the new radius) and calls `places_check(w, true)`.
 - `places_check` returns at once while the category is `PTDL_PL_LOADING`. A tap during a running request therefore changes the button but asks for nothing.
 - When the running request finishes, `ptdl_places_poll` in `places.c` finds it current (the category's `radius_km` is still the old one) and the list of the old radius is shown under the new label.
 - Nothing asks again until the next tap; without a tap `places_check` waits up to ten minutes (`t_try`).

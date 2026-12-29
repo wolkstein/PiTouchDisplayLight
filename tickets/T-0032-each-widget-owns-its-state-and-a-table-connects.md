@@ -2,13 +2,13 @@
 id: T-0032
 title: Each widget owns its state, and a table connects the widgets to the common part
 type: chore
-state: review
+state: done
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
 depends: [T-0028]
 context: [docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_bar.h, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_energy.h, pi_touch_display_light/src/ui_gauge.c, pi_touch_display_light/src/ui_gauge.h, pi_touch_display_light/src/ui_number.c, pi_touch_display_light/src/ui_number.h, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ui_places.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_switch.h, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/ui_trip.h, pi_touch_display_light/src/ui_value.c, pi_touch_display_light/src/ui_value.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_weather.h]
-commits: []
+commits: [632c0be]
 device_check: pending
 ---
 
@@ -135,6 +135,14 @@ Not verified: real touch, the real display and a real Home Assistant; see the de
 - 2026-12-29 ticket-builder-complex: The name label of gauge, bar, value and trip stays a field as listed in Context, although it is only written, never read
 - 2026-12-29 ticket-builder-complex: in_progress -> review. State per widget, table of records in ui.c; pictures byte-identical, check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0032 at 7036008075047d6bd59cd2e09cde4c8430210969
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+`wui_t` holds only the card. Each widget module defines its own state and exports one record (`wdef_t`); `ui.c` finds it in the table `defs` and names a widget type nowhere else, apart from `ptdl_ui_press`. Adding a widget is now two files and one line in that table, besides the type in `ptdl.h` and `config.c`, the editor and a check layout.
+
+Review by the planner: the changes to `ui.c`, `ui_common.h`, the headers, switch, energy, number, places and the trip meter were read line by line and follow the decisions; of weather, gauge, bar and value the structure was read, and their drawing is covered by the identical pictures. `python3 tools/check.py` was run again in the working tree and passed, `budgets.json` untouched. The peak memory of that run was 13952 KiB, a value the check also showed on `main` before this change; it scatters by a few steps of 128 KiB, so no change can be read from it.
+
+Not verified: real touch and a real Home Assistant, see Device check. The builder's run of all tap handlers under valgrind was made with a throwaway build and cannot be repeated from the repository; T-0050 would make it a check.
+
+Follow-ups: T-0038 quoted the old signature of `places_check` and was corrected; T-0048 (D-012 names the old place for releasing timers; `config.c` counts the widget types with a fixed 9); T-0049 (log entries of an agent are filed under the git user).
