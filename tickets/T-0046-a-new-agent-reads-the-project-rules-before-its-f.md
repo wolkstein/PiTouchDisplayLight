@@ -2,7 +2,7 @@
 id: T-0046
 title: A new agent reads the project rules before its first answer
 type: chore
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
@@ -112,5 +112,6 @@ _To be filled in after the work._
 
 - 2026-12-29 planner-fable: device check none -> pending. A fresh session can only be tried by the maintainer
 - 2026-12-29 wolkstein: draft -> ready. Decided with the maintainer; texts written out
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0046
 
 ## Result
