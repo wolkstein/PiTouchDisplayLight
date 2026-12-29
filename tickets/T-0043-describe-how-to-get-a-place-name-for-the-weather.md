@@ -2,13 +2,13 @@
 id: T-0043
 title: Describe how to get a place name for the weather widget from OpenStreetMap
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, README.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md]
-commits: []
+commits: [26560cd]
 device_check: pending
 ---
 
@@ -219,5 +219,12 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 - 2026-12-29 ticket-builder-small: in_progress -> review. Rework: first paragraph of the section on duplicate keys
 - 2026-12-29 ticket-builder-small: device check pending -> pending
 - 2026-12-29 wolkstein: finished ticket/T-0043 at f6cb7518ec57049a50d8dd36a87e802932f2d6f6
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
+
+`DOCS.md` has the section "A place name for the weather widget" with a configuration for Home Assistant that asks OpenStreetMap's Nominatim, and the rules of that service; the `location` item and `README.md` point to it. Part of version 0.5.5. The app is unchanged.
+
+Review by the planner: the diff was read and holds only the texts of the Scope, no entity names, places or coordinates of the maintainer's installation. One finding went back to the builder: the text told the reader to write keys into `configuration.yaml` that the file usually has already; the sentence was corrected. `python3 tools/check.py` was run by the builder after the rework, not again by the planner (text only).
+
+Tried: the configuration in the maintainer's Home Assistant, in a town, with the name showing in the widget. Not tried: the automation after a move (device check), the countryside, and the configuration exactly as printed, since the maintainer's automation lives in `automations.yaml` in that file's own style.
