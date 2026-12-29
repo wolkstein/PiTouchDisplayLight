@@ -2,7 +2,7 @@
 id: T-0052
 title: Show the widgets in the README with rendered pictures
 type: docs
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
@@ -52,6 +52,7 @@ _To be filled in after the work; say which pictures you looked at._
 
 - 2026-12-29 planner-fable: device check none -> pending. How GitHub shows the README can only be seen there
 - 2026-12-29 wolkstein: draft -> ready. Written out by the planner
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0052
 
 ## Result
 
