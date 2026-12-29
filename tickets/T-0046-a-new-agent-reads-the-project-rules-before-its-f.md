@@ -29,7 +29,7 @@ Why it could happen, as the agent that did it sees it (an account, not a measure
 
 Not known: whether other models or tools behave the same way; whether a longer `CLAUDE.md` would be read less carefully.
 
-Decided with the maintainer on 29 December 2026: all five proposals are built. The maintainer's reason for the whole way of working, for whoever wonders whether it is worth it: it is how their team worked before generative AI (a short daily with a look at the tickets, work by tickets, a short review in the evening), and with an AI it scales to a growing project without the agent losing the frame and starting to guess.
+Decided with the maintainer on 29 December 2026: all five proposals are built.
 
 ## Scope
 
