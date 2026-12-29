@@ -26,29 +26,44 @@ A user who wants a place name in the weather widget should find in the documenta
 - What follows for the hint: ask only when the position has moved, not on a timer; round the position to two decimals (about a kilometre, as D-017 does); name the policy and link it.
 - Rate wanted by the maintainer (29 December 2026): every 15 minutes while the position changes. The first candidate asked at every change of the rounded position, which on a motorway is more than once a minute; the automation below asks when the rounded position has been the same for two minutes (arrived, or slow), and every 15 minutes while it has changed within the last 15. No request on a timer while parked: the answer would be the same, and the policy warns against repeating the same query. The `rest:` sensor's own daily poll remains.
 - Noise (maintainer, 29 December 2026): the GNSS position wanders around a parked vehicle, at times by 50 m. A merely rounded position flips between two values when the vehicle stands near a rounding boundary, and every flip would cause a request. The candidate therefore keeps an anchor that moves only when the position is more than 0.5 km away from it (the unit of `distance()` follows Home Assistant's unit system; 0.5 assumes kilometres); the request uses the anchor rounded to two decimals.
-- Candidate configuration, NOT tried in a Home Assistant yet. The maintainer tries it first; only what worked goes into the documentation:
+- Tried on 29 December 2026 in the maintainer's Home Assistant (2026.12.3, metric units): the configuration below passed `ha core check`, and after a restart `sensor.position_anchor` held the position with three decimals and `sensor.place_name` held the name of the town. `zoom=10` gave the town's name there; the countryside has not been tried. Not yet seen: the automation firing after a move, and the name in the widget.
+- Seen on that try: right after the restart Home Assistant's own location had longitude 0 for a moment, because an automation of that installation sets the location while one of its two source sensors has no value yet. The anchor followed and corrected itself a minute later. The two-minute wait of the automation keeps such a jump from causing a request, and the documentation should say that whatever feeds Home Assistant's location must not write half a position.
+- The configuration as tried, under an existing `template:` key the first block is one more list item:
 
 ```yaml
 template:
   - triggers:
       - trigger: state
         entity_id: zone.home
+      - trigger: homeassistant
+        event: start
     sensor:
       - name: "Position anchor"
+        icon: mdi:anchor
         state: >-
           {% set lat = state_attr('zone.home', 'latitude') %}
           {% set lon = state_attr('zone.home', 'longitude') %}
-          {% set old = this.state.split(',') if this.state is defined and this.state else [] %}
-          {% if old | length == 2 and distance(lat, lon, old[0] | float, old[1] | float) < 0.5 %}{{ this.state }}{% else %}{{ lat | round(3) }},{{ lon | round(3) }}{% endif %}
+          {% set cur = this.state | default('') %}
+          {% set old = cur.split(',') %}
+          {% if lat is none or lon is none %}{{ cur }}
+          {% elif old | length == 2 and distance(lat, lon, old[0] | float(0), old[1] | float(0)) < 0.5 %}{{ cur }}
+          {% else %}{{ lat | round(3) }},{{ lon | round(3) }}{% endif %}
 
 rest:
-  - resource_template: "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat={{ states('sensor.position_anchor').split(',')[0] | float | round(2) }}&lon={{ states('sensor.position_anchor').split(',')[1] | float | round(2) }}"
+  - resource_template: >-
+      {% set a = states('sensor.position_anchor').split(',') %}
+      {% set lat = a[0] if a | length == 2 else state_attr('zone.home', 'latitude') %}
+      {% set lon = a[1] if a | length == 2 else state_attr('zone.home', 'longitude') %}
+      https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat={{ lat | float(0) | round(2) }}&lon={{ lon | float(0) | round(2) }}
     headers:
-      User-Agent: "Home Assistant place name sensor (your contact address)"
+      User-Agent: "HomeAssistant-place-name-sensor/1.0 (private installation)"
     scan_interval: 86400
+    timeout: 20
     sensor:
       - name: "Place name"
-        value_template: "{{ value_json.name }}"
+        icon: mdi:map-marker
+        value_template: >-
+          {{ value_json.name or value_json.address.city | default(value_json.address.town | default(value_json.address.village | default(''))) }}
 
 automation:
   - alias: "Place name follows the position"
@@ -84,5 +99,6 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-29 wolkstein: Maintainer: the weather entity carries no place name in its attributes, so the name cannot come with the weather. It stays with a sensor fed by OpenStreetMap; waits for the maintainer's try of the candidate configuration
+- 2026-12-29 wolkstein: The configuration was tried in the maintainer's Home Assistant and gave a place name, see Context. Still open before the documentation is written: the name in the weather widget, and the automation after a move
 
 ## Result
