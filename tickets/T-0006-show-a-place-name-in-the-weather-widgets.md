@@ -5,11 +5,11 @@ type: feature
 state: done
 tier: small
 created: 2026-12-27
-updated: 2026-12-28
+updated: 2026-12-29
 depends: [T-0004]
 context: []
 commits: [c0fe8d8]
-device_check: pending
+device_check: confirmed
 ---
 
 ## Goal
@@ -34,13 +34,15 @@ Rendered with demo data. Not yet verified with a real entity on the device.
 
 ## Device check
 
-- [ ] Set `location` of a weather widget to a real entity whose state is a place name: the widget shows that name.
+- [x] Set `location` of a weather widget to a real entity whose state is a place name: the widget shows that name.
 
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
 - 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer reports that the weather widget shows no place name. Device check stays pending; the cause is not known yet, see T-0040
 - 2026-12-28 wolkstein: The try of 28 December 2026 was made with an empty location field (see T-0040), so it was not a try of this item. Device check stays pending until an entity with a place name exists
+- 2026-12-29 wolkstein: Device, 0.5.4, 29 December 2026: with location set to a sensor whose state is the name of the town (fed by OpenStreetMap, see T-0043) the weather widget shows that name
+- 2026-12-29 maintainer: device check pending -> confirmed. Seen on the display by the maintainer
 
 ## Result
 

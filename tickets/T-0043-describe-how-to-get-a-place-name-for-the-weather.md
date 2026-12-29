@@ -100,5 +100,6 @@ _To be filled in after the work._
 
 - 2026-12-29 wolkstein: Maintainer: the weather entity carries no place name in its attributes, so the name cannot come with the weather. It stays with a sensor fed by OpenStreetMap; waits for the maintainer's try of the candidate configuration
 - 2026-12-29 wolkstein: The configuration was tried in the maintainer's Home Assistant and gave a place name, see Context. Still open before the documentation is written: the name in the weather widget, and the automation after a move
+- 2026-12-29 wolkstein: Device, 29 December 2026: the weather widget shows the name from the sensor. Still not seen: the automation after a move
 
 ## Result
