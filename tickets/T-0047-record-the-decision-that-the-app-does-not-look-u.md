@@ -2,7 +2,7 @@
 id: T-0047
 title: Record the decision that the app does not look up place names
 type: docs
-state: in_progress
+state: review
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
@@ -36,15 +36,23 @@ own location.
 
 ## Acceptance criteria
 
-- [ ] `decisions.md` has the entry D-026 as written above
+- [x] `decisions.md` has the entry D-026 as written above
 
 ## Verification
 
-_To be filled in after the work; `python3 tools/tickets.py check` is enough for this change._
+- Inserted the D-026 block from Scope into `docs/development/decisions.md` in section "Privacy and the
+  internet", after D-021, one empty line before and after; the text is copied as written.
+- Checked before editing: D-021 exists, D-025 is the highest number, D-026 was not present.
+- Ran `python3 tools/tickets.py check` (documentation only, as the ticket says), exit 0:
+  `47 ticket(s), 5 session(s), 0 problem(s)`.
+- Not verified: nothing on the device; this is a documentation change. The reference to `DOCS.md`
+  in the entry is copied as written; the file is at `pi_touch_display_light/DOCS.md`, not at the repository root.
 
 ## Log
 
 - 2026-12-29 wolkstein: draft -> ready. Text written out by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0047
+- 2026-12-29 ticket-builder-small: in_progress -> review. D-026 entry added to decisions.md after D-021, as written in Scope
+- 2026-12-29 wolkstein: finished ticket/T-0047 at d8329740740d6c6ceeb82612616abe64565986e3
 
 ## Result

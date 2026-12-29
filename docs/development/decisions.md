@@ -118,6 +118,15 @@ Why: TLS is not something to write ourselves. It is initialised only when the pl
 makes its first request. Revisit: if it turns out to cost more memory on the device than the places
 widget is worth (not measured yet, see T-0014).
 
+**D-026 The app does not turn a position into a place name; Home Assistant does.**
+A weather widget shows the name that an entity of Home Assistant holds, and no name when none is
+given. `DOCS.md` describes one way to fill such an entity from OpenStreetMap. Why: the app would
+repeat what Home Assistant can do, and a widget that needs no internet would start to contact it
+(D-016, rule 1). Two shortcuts were looked at and dropped: the weather entity carries no place
+name, and the addresses in the answers of the places widget are those of the listed places, are
+often missing, and exist only with that widget. Revisit: if Home Assistant offers the name of its
+own location.
+
 ## The project itself
 
 **D-022 Releases are images built by GitHub Actions from `main`; pushing `main` publishes the
