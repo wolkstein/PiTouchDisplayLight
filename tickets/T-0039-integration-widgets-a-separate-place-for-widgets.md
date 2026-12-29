@@ -2,7 +2,7 @@
 id: T-0039
 title: Integration widgets get a place of their own, with the AFERIY P280 power bank as the first
 type: feature
-state: draft
+state: ready
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
@@ -37,7 +37,7 @@ What the integration's values mean, observed on the maintainer's power bank on 2
 
 From the manufacturer's data sheet: DC input two MPPT inputs of 600 W, AC input 1800 W, AC output 2800 W; DC outputs together 836 W (two USB-A of 12 W, two USB-C of 20 W, two USB-C of 140 W, a car socket of 120 W, two barrel sockets of 36 W, one XT60 of 300 W).
 
-Decided by the maintainer on 29 December 2026: the widget does the arithmetic itself, so no template helper is needed; bars for DC in, AC in, DC out and AC out; the AC input is one bar in two parts (what charges the battery, and what is passed through to the loads), because the charging part tells how much of the shore power still reaches the battery; a compressed scale, so that a few watts are visible on a scale of thousands; the battery level and the remaining time; the level of an expansion battery is shown when it is connected, and a level of 0 % must not be taken as the sign for that, so the widget goes by the integration's "connected" entities; the net power is a signed number in the head; the power bank widget is the example that proves the structure, there is no dummy widget. Decided by the planner: the rest of the Scope.
+Decided by the maintainer on 29 December 2026: the widget does the arithmetic itself, so no template helper is needed; bars for DC in, AC in, DC out and AC out; the AC input is one bar in two parts (what charges the battery, and what is passed through to the loads), because the charging part tells how much of the shore power still reaches the battery; a compressed scale, so that a few watts are visible on a scale of thousands; the battery level and the remaining time; the level of an expansion battery is shown when it is connected, and a level of 0 % must not be taken as the sign for that, so the widget goes by the integration's "connected" entities; the net power is a signed number in the head; the power bank widget is the example that proves the structure, there is no dummy widget. Also decided by the maintainer: the type is named after the device that was tried, `aferiy_p280`, with the fixed full scales of that device; a choice of models is a later idea (T-0051). The maintainer on why these widgets are kept apart: they are made to measure, they carry assumptions of their own, and they depend on repositories outside this project. `src/integrations/README.md` and D-027 say so. Decided by the planner: the rest of the Scope.
 
 The ESPHome configuration the entities come from, named by the maintainer: the external component `github://ylianst/esp-fbot` (https://github.com/ylianst/esp-fbot, Apache-2.0, looked at on 29 December 2026). Its description names FOSSiBOT, SYDPOWER and AFERIY P210 and P310 power stations; the P280 is not in its list and works on the maintainer's device. The entity names are not fixed by the component: they are the `name:` lines of the user's ESPHome YAML, and the endings above are those of the example in the component's README. A user who renamed them there has other endings; `REQUIREMENTS.md` and `DOCS.md` must say that the widget expects the names of the example. "Remaining Hours" and "Net Charging Power" are template sensors of that example, not values of the component, so the widget does not read them: it takes "Remaining Minutes" (`_remaining_minutes`, min) and computes the net power itself.
 
@@ -108,6 +108,7 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-29 planner-fable: device check none -> pending. Needs the power bank
+- 2026-12-29 wolkstein: draft -> ready. All open points answered by the maintainer
 
 ## Result
 
