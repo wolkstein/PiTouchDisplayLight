@@ -1,71 +1,113 @@
 ---
 id: T-0039
-title: Integration widgets: a separate place for widgets that depend on an integration
+title: Integration widgets get a place of their own, with the AFERIY P280 power bank as the first
 type: feature
 state: draft
 tier: complex
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-29
 depends: [T-0032, T-0048]
-context: []
+context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/CMakeLists.txt, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, tools/check.py, tools/check/layouts/english.json, tools/check/layouts/german.json, tools/mock_ha.py, tools/test_app.py]
 commits: []
+device_check: pending
 ---
 
 ## Goal
 
-The widgets so far are general: they show any entity of a kind (a number, a switch, weather). The maintainer wants a second family, decided on 28 December 2026: integration widgets, built for one device or integration, for example a widget for the Afery power bank that is connected through ESPHome. They are allowed and wanted, but they must not be mixed with the standard widgets, because they only work when Home Assistant is set up in a certain way. Give them their own place in the code and in the editor, and make every one of them state what it depends on.
+The widgets so far are general: they show any entity of a kind. The maintainer wants a second family, decided on 28 December 2026: integration widgets, built for one device or integration. They are wanted, but they must not be mixed with the standard widgets, because they only work when Home Assistant is set up in a certain way. This ticket gives them their own place in the code, in the editor and in the documentation, and builds the first one: a compact widget for the AFERIY P280 power bank connected through ESPHome. It frees the user from collecting a dozen sensors and from the misleading names of that integration.
 
 ## Context
 
-To be completed by the planner when T-0032 is done (each widget owns its state, a table connects the widgets to the common part), because that table is what an integration widget plugs into.
+Since T-0032 a widget is two files with a record (`wdef_t` in `ui_common.h`) and one line in the table `defs` of `ui.c`; `docs/development/architecture.md` has the steps. Since T-0048 `config.c` counts `types[]` itself.
 
-What the maintainer said:
+What the standard widgets cannot do, and this widget needs:
 
-- An integration widget depends on settings that only come with the integration: entities with certain meanings, and helpers the user has to create.
-- The example at hand: the Afery power bank needs a difference sensor made as a template helper (total input minus DC input gives AC input), and its ESPHome description names two sensors misleadingly: "Total Output" is in fact the AC output, and "Output" is everything, DC channels and AC together. A widget for it is correct only with this knowledge.
-- Therefore each integration widget lives in its own folder inside a folder for integration widgets, and that folder holds a file listing its dependencies.
+- A widget has one entity (`w->entity`, the weather widget also `w->location`). `register_entities` in `ha.c` subscribes exactly these, and `ptdl_ui_entity_changed` in `ui.c` updates a widget only when one of the two changes. The power bank widget reads ten entities.
+- `ptdl_ha_demo` in `ha.c` gives every widget's entity a demo value by widget type; the pictures of the check are made with `--demo`.
+- `PTDL_MAX_ENTITIES` is 64 for the whole layout.
 
-The planner's first thoughts, to be checked then: a directory such as `src/integrations/<name>/` with the widget's `.c` and `.h` and a `REQUIREMENTS.md` (integration and version it was written against, the entities it expects and what each really means, helpers to create with their settings, known quirks); the editor lists these widgets in a group of their own and shows the requirements before one is added; `DOCS.md` gets a section per integration widget. To be decided with the three project rules in mind: whether all integration widgets are compiled into the one image (simple, but every user carries every widget; the size limit of T-0027 applies) or chosen at build time. How a widget takes several entities, which the standard widgets do not, is part of the design.
+What the integration's values mean, observed on the maintainer's power bank on 29 December 2026 with AC input and loads on both outputs (no values or names of that installation are kept here):
 
-Decided so far with the maintainer on 29 December 2026 for the power bank widget, which shapes this ticket:
+- All entities of the device share one prefix, the device name ESPHome puts in front. The endings are: `_battery` (%), `_battery_s1` and `_battery_s2` (%, expansion batteries, `unknown` when none is connected), `_total_input_power`, `_dc_input_power`, `_ac_input_power`, `_output_power`, `_total_output_power` (all W), `_remaining_hours` (h), `_time_to_full_charge` (min). All are in the domain `sensor`.
+- "Total Output" is the AC output only. "Output" is everything, DC and AC. So DC output = "Output" minus "Total Output"; this matched the DC loads at two load states.
+- "AC Input Power" is not what is drawn from the mains but only the part that charges the battery: it equalled total input minus AC output, because AC loads are passed through. What comes from the mains is total input minus DC input.
+- The remaining hours are 0 while charging, and the time to full is above 0 only then.
+- For a few seconds after the mains come on the values do not fit together. The widget shows what arrives and does not smooth.
+- Not observed: any DC input. Whether "AC Input Power" still shows only the AC part of the charging when solar is connected is unconfirmed; it is a device check.
 
-- The widget does the arithmetic the integration leaves to the user, so no template helper is needed: DC output = "Output" minus "Total Output" (which is the AC output), AC input = total input minus DC input unless the integration's own AC input value proves reliable.
-- It shows bars for DC in, AC in, DC out, AC out and the totals beside them, plus the battery level and the remaining time, all in one compact widget.
-- Planner's proposal, not yet confirmed: the user enters only the prefix that ESPHome gives all entities of the device, and the widget appends the known endings (`_dc_input_power`, `_total_input_power`, `_output_power`, `_total_output_power`, `_battery`, `_remaining_hours`, `_time_to_full_charge`). All integration widgets are compiled into the one image; the size limit guards it.
-- Observed on the maintainer's power bank on 29 December 2026, with AC input and loads on both outputs and no DC input (behaviour of the integration only; no values or names of the installation are kept here):
-  - "Total Output" is the AC output and "Output" is everything: their difference matched the DC loads the maintainer had switched on.
-  - The integration's own "AC Input Power" is not what is drawn from the mains but only the part that charges the battery: it equals total input minus AC output, because the AC loads are passed through. What comes from the mains is total input minus DC input, so the widget computes that and does not use "AC Input Power" for the bar.
-  - The remaining time is 0 while charging, and "Time to Full Charge" is filled only then; the widget can switch between the two by that.
-  - For a few seconds after the mains come on, the values do not fit together (a remaining time of hundreds of hours). The widget shows what arrives and does not smooth.
-  - Not observed yet: any DC input, so "total input minus DC input" with solar connected is unconfirmed.
-- The maintainer on the charging part of the AC input: it is worth showing, because with loads passed through it tells how much of the shore power still reaches the battery, which matters when planning to disconnect before the battery is full.
-- Confirmed by the maintainer on 29 December 2026: the AC input is one bar in two parts, as described next. The rest of this layout is the planner's proposal and not confirmed yet: a head line with the battery level, the remaining time or the time to full, and the net power into or out of the battery as a signed number (total input minus "Output"); then four bars. DC in; AC in as one bar in two parts, what charges the battery ("AC Input Power") and what is passed through to the AC loads (the rest of total input minus DC input); DC out; AC out.
-- Full scale, from the maintainer and the manufacturer's data sheet (29 December 2026): DC input 1200 W (two MPPT inputs of 600 W), AC input 1800 W, AC output 2800 W. DC outputs by the data sheet: two USB-A of 12 W, two USB-C of 20 W, two USB-C of 140 W, a car socket of 120 W, two barrel sockets of 36 W, one XT60 of 300 W, together 836 W; the DC output bar ends at 1000 W.
-- Decided by the maintainer: the bars use a compressed scale (the length grows with the square root of the power), so that a load of a few watts is visible on a scale of thousands; the exact number stands beside the bar.
-- Open: whether the net power is a signed number in the head line (planner's proposal). The integration also has battery levels for two expansion batteries; whether the widget shows them when they exist is not decided.
+From the manufacturer's data sheet: DC input two MPPT inputs of 600 W, AC input 1800 W, AC output 2800 W; DC outputs together 836 W (two USB-A of 12 W, two USB-C of 20 W, two USB-C of 140 W, a car socket of 120 W, two barrel sockets of 36 W, one XT60 of 300 W).
 
-After T-0032 a widget is two files with a record (`wdef_t`) and one line in the table `defs` of `ui.c`; see `docs/development/architecture.md`.
+Decided by the maintainer on 29 December 2026: the widget does the arithmetic itself, so no template helper is needed; bars for DC in, AC in, DC out and AC out; the AC input is one bar in two parts (what charges the battery, and what is passed through to the loads), because the charging part tells how much of the shore power still reaches the battery; a compressed scale, so that a few watts are visible on a scale of thousands; the battery level and the remaining time; the levels of expansion batteries are shown when one is connected; the power bank widget is the example that proves the structure, there is no dummy widget. Decided by the planner: the rest of the Scope.
+
+The ESPHome configuration the entities come from: __TO BE NAMED BY THE MAINTAINER (name and where to get it); the ticket is not ready without it__.
 
 ## Scope
 
-Not written yet. This ticket sets up the structure and the rules, with one small example to prove it; the Afery power bank widget itself is a ticket of its own after it.
+### The structure
 
-Not in scope: moving any standard widget.
+1. Integration widgets live in `pi_touch_display_light/src/integrations/<name>/`, each folder with `ui_<name>.c`, `ui_<name>.h` and `REQUIREMENTS.md`. `src/integrations/README.md` gives the rules in a few lines: what an integration widget is; that it never changes a standard widget; that its type name starts with the name of the device; what `REQUIREMENTS.md` must hold (the integration and where to get it, the version or date it was written against, every entity it reads with its ending, unit and what the value really means, helpers to create if any, known quirks, what was not tried). The files are listed in `CMakeLists.txt` like the others.
+2. `wdef_t` gets two optional members, both may be `NULL`:
+
+   ```c
+   /* Writes the id of the i-th entity the widget reads besides w->entity; false when there is none */
+   bool (*entity)(const ptdl_widget_t * w, int i, char * id, size_t len);
+   /* Demo mode: gives the widget's entities their demo states */
+   void (*demo)(const ptdl_widget_t * w);
+   ```
+
+   `ui.c` offers them to the rest of the app through `ptdl.h` (names by the builder, for example `ptdl_ui_widget_entity` and `ptdl_ui_widget_demo`). `register_entities` in `ha.c` subscribes these entities too; `ptdl_ui_entity_changed` calls the widget's `update` when one of them changes, with the widget's own entity as argument as for `location`; `ptdl_ha_demo` calls `demo` for a widget that has one and adds no branch for the type. The standard widgets keep their records and their demo branches unchanged.
+3. Check what `entity_add` does when `PTDL_MAX_ENTITIES` is reached. If it fails silently, add one log line that names the limit; do not raise the limit.
+4. `docs/development/decisions.md`: a new decision D-027 after D-026's group or where it fits, in the form of the others: integration widgets are allowed, live apart from the standard widgets, state what they depend on in `REQUIREMENTS.md`, do the arithmetic the integration leaves to the user, and are all compiled into the one image (why: one image for all users, a widget costs a few KiB, the size limit of the check guards it; revisit: when the limit is reached).
+5. `docs/development/architecture.md`: the folder, the two new members, and the steps for adding an integration widget.
+
+### The widget
+
+6. Type name `aferiy_p280`, `PTDL_W_AFERIY_P280` at the end of the enum, the name at the end of `types[]`. Files in `src/integrations/aferiy_p280/`.
+7. The user chooses one entity: the battery level of the power bank (ending `_battery`). The widget takes the id without that ending as the prefix and appends the endings named in Context. If the chosen entity does not end in `_battery`, the widget reads nothing else and shows one line that says which entity to choose (English and German).
+8. Full width only; the height as small as the content allows. Content:
+   - Head: the label (`name`, default "Power bank" / "Powerbank"); the battery level, large; behind it, smaller, the level of each expansion battery that has a number ("+ 64 %"); the net power into the battery as a signed whole number of watts (total input minus "Output", "+978 W" / "−23 W", a real minus sign); and on the right "full in 25 min" / "voll in 25 min" when the time to full is above 0, otherwise "lasts 1.7 h" / "reicht noch 1,7 h" when the remaining hours are above 0, otherwise nothing. Times: below 60 min in minutes, below 48 h in hours with one decimal, from there in whole days ("7 d" / "7 T").
+   - Four rows, each with a label, a bar and the watts as a whole number: "DC in" (DC input, full scale 1200 W), "AC in" (total input minus DC input, 1800 W), "DC out" ("Output" minus "Total Output", 1000 W), "AC out" ("Total Output", 2800 W). German labels: "DC ein", "AC ein", "DC aus", "AC aus".
+   - The AC in bar has two parts: first what charges the battery ("AC Input Power", at most the whole), then the rest, passed through to the loads, in a dimmer colour. Behind its number, when the charging part is above 0: "1001 W charging" / "1001 W laden" in the dim text colour.
+   - Bar length: `sqrt(value / full scale)` of the track, at most 1; for the two-part bar the whole length is computed from the sum and divided between the parts in proportion to their watts.
+   - Every computed value is at least 0. A value whose sources are not all numbers shows "—" and an empty bar; nothing else in the widget depends on it.
+   - Colours from `ui_common.h` and the ones the energy widget uses: inputs green, outputs orange, the passed-through part grey. Use `fmt_number` for numbers, so German gets its decimal comma.
+9. `demo`: battery 82 %, first expansion battery 64 %, second `unknown`, DC input 0, total input 1809, "AC Input Power" 1001, "Output" 831, "Total Output" 808, remaining hours 0, time to full 25. The entities must be known to the app in demo mode even without Home Assistant; see how `ptdl_ha_demo` and the entity table work and stop and report if a widget cannot create its demo entities within this design.
+10. Editor (`web/editor.html`): the type list shows integration widgets in a group of their own below the standard types ("For one device" / "Für ein Gerät"), built from a list in the script so that the next one is one entry. Fields: the entity (label for this type: "Battery level of the power bank" / "Akkustand der Powerbank", numbers only) and the label. Below the fields a short note, in both languages: that the widget needs the ESPHome integration of the AFERIY P280, that the other values are found by their names, and that `DOCS.md` says more.
+11. `DOCS.md`: a section "Widgets for one device" after the standard widgets, with what an integration widget is and a part for this one: what it shows, what it needs, how the values are computed (the table of Context in the user's words), and the quirks. `README.md`: one line in the list of widgets if there is such a list.
+12. `REQUIREMENTS.md` of the widget, as the rules of point 1 ask, from Context.
+13. Checks: the widget on a tab of its own, "Power", in both layouts of `tools/check/layouts/` with a demo entity id that ends in `_battery`; `tools/mock_ha.py` gets the ten entities and `tools/test_app.py` a run that shows the widget's entities are subscribed and that a change of one of the derived entities reaches the widget (follow how the existing runs assert; if the test cannot see the second, say so in Verification and do not build a new test aid).
+14. `CHANGELOG.md` and version 0.6.0 in `config.yaml` and `ptdl.h`; the state line of `docs/PROJECT.md`.
+
+Not in scope: switches of the power bank (inverter, outputs), the USB port powers, a setting for the full scales, half width, smoothing, moving or changing any standard widget or its demo branch.
 
 ## Acceptance criteria
 
-- [ ] _An observable result_
+- [ ] The widget's files are in `src/integrations/aferiy_p280/` with a `REQUIREMENTS.md`; `src/integrations/README.md` has the rules
+- [ ] Neither `ha.c` nor `ui.c` names the new widget type apart from the table `defs`; no standard widget file is changed
+- [ ] The picture of the "Power" tab shows the head with 82 %, "+ 64 %", "+978 W" and "full in 25 min", and four rows with 0, 1809 (two parts, "1001 W charging"), 23 and 808 W; the German picture the same in German
+- [ ] All other pictures are byte-identical to before
+- [ ] The mock test shows that the derived entities are subscribed
+- [ ] The editor offers the type in its own group with the note, and saving a layout with it works (editor script check passes; say how the page was tried)
+- [ ] `python3 tools/check.py` passes with no limit in `budgets.json` raised; the Verification names executable size and peak memory before and after
+- [ ] D-027, `architecture.md`, `DOCS.md`, `CHANGELOG.md` and the version are in the same change
 
 ## Verification
 
-_How it is checked: commands, what to look at. After the work: what was actually run and what
-could not be verified (for example anything that needs the real display)._
+_To be filled in after the work._
 
 ## Device check
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0039 pending_
+- [ ] The widget on the device shows the same watts as the power bank's own display, for a DC load alone, an AC load on battery, and AC input with loads
+- [ ] With AC input and an AC load: the two parts of the AC in bar and "... W charging" make sense, and the net power has the right sign
+- [ ] With solar on the DC input: DC in shows it, and AC in with its charging part still fits (not observed before this ticket)
+- [ ] "lasts ..." while discharging and "full in ..." while charging appear and change over
+- [ ] With an expansion battery connected its level appears; without one nothing is shown for it
+- [ ] The editor shows the type in its own group with the note; a chosen entity that is not the battery level gives the hint on the panel
+- [ ] The other tabs are as before
 
 ## Log
+
+- 2026-12-29 planner-fable: device check none -> pending. Needs the power bank
 
 ## Result
 
