@@ -2,13 +2,13 @@
 id: T-0039
 title: Integration widgets get a place of their own, with the AFERIY P280 power bank as the first
 type: feature
-state: review
+state: done
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
 depends: [T-0032, T-0048]
 context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/CMakeLists.txt, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, tools/check.py, tools/check/layouts/english.json, tools/check/layouts/german.json, tools/mock_ha.py, tools/test_app.py]
-commits: []
+commits: [2746dc4]
 device_check: pending
 ---
 
@@ -132,6 +132,16 @@ Not verified: the look of the editor in a browser, and everything under Device c
 - 2026-12-29 ticket-builder-complex: in_progress -> review. Structure for integration widgets and the aferiy_p280 widget built; check passes, old pictures byte-identical
 - 2026-12-29 planner-fable: The builder was stopped by accident after it had written the Verification and before its commit; the planner committed its work unchanged on the branch after reading it
 - 2026-12-29 wolkstein: finished ticket/T-0039 at 0553574a174de4f954ff1c869f8c6302cbec195b
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+Integration widgets have their place: `src/integrations/<name>/` with a `REQUIREMENTS.md`, the rules in `src/integrations/README.md`, decision D-027, a group "For one device" in the editor and a section in `DOCS.md`. A widget's record can name further entities (`entity`) and give them demo states (`demo`); `ha.c` subscribes them and `ui.c` updates the widget when one changes, without naming a type. The first such widget, `aferiy_p280`, is in version 0.6.0.
+
+Review by the planner: the changes to `ui.c`, `ui_common.h`, `ha.c`, `ptdl.h`, `config.c`, `config.yaml`, the whole widget file, the editor change, `REQUIREMENTS.md`, the rules, D-027, the changelog and the new section of `DOCS.md` were read. `python3 tools/check.py` was run again and passed (executable 895 of 1010 KiB, image 19183 of 22000 KiB), no limit raised. The pictures were rendered again: the 13 old ones are byte-identical to those from before the change, and the German picture of the widget was looked at and shows what the criterion asks, with the hint for the wrong entity. No name or value of a private installation is in the change (searched).
+
+The ticket was blocked once: the planner had asked for a new tab in the existing check layouts and for unchanged pictures at once. The widget got layouts of its own.
+
+Not verified, see Device check: everything on the real power bank, DC input, an expansion battery, and the editor in a real browser (the builder ran the page in jsdom). The mock test shows that the twelve entities are subscribed; that a change of a derived entity redraws the widget was tried by the builder by hand only.
+
+Noted, not changed: an entity id so long that prefix and ending do not fit 95 characters is cut off silently and its value is then not found.
