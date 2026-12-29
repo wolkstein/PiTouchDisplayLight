@@ -102,7 +102,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     else {
         copy_str(j, "type", buf, sizeof buf);
         int t = -1;
-        for(int i = 0; i < 9; i++) if(!strcmp(buf, types[i])) t = i;
+        for(size_t i = 0; i < sizeof types / sizeof types[0]; i++) if(!strcmp(buf, types[i])) t = (int)i;
         if(t < 0) { ptdl_log("Options: unknown widget type \"%s\" for %s", buf, w->entity); return false; }
         w->type = (ptdl_wtype_t)t;
         buf[0] = 0;

@@ -69,7 +69,8 @@ keeps the security rating (rule 3). The server accepts only the ingress peer.
 
 **D-012 Saving a layout rebuilds the panel inside the running process.**
 Why: a restart would blank the display and reconnect; rebuilding takes a moment. The price is
-that every widget must release what it owns in `ptdl_ui_destroy`.
+that every widget must release what it owns besides LVGL objects (a timer) in the `destroy`
+function of its record, which `ptdl_ui_destroy` calls.
 
 ## Running unattended
 

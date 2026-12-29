@@ -2,7 +2,7 @@
 id: T-0048
 title: Bring D-012 in line with T-0032 and let config.c count the widget types
 type: chore
-state: in_progress
+state: review
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
@@ -37,18 +37,23 @@ Nothing else. No changelog line and no version bump: no user can notice it.
 
 ## Acceptance criteria
 
-- [ ] D-012 names the `destroy` function of the record
-- [ ] `config.c` has no fixed count of the widget types
-- [ ] `python3 tools/check.py` passes
+- [x] D-012 names the `destroy` function of the record
+- [x] `config.c` has no fixed count of the widget types
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work._
+- `docs/development/decisions.md`, D-012: last sentence replaced as the Scope gives it (the text of the Scope, with the line breaks fitted to the paragraph). Read back: it names the `destroy` function of the record and no longer `ptdl_ui_destroy` as the place to release things.
+- `pi_touch_display_light/src/config.c`, loop in `parse_widget`: `i < 9` replaced by `i < sizeof types / sizeof types[0]` (`types` is a local static array in the same function, so `sizeof` applies); `t = (int)i`. The `9` no longer appears.
+- `python3 tools/check.py`: PASS build, PASS render (13 pictures), PASS budgets (executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory 13824 of 16000 KiB), PASS mock test, PASS YAML files (5 files), PASS editor script, PASS tickets. Exit 0. The build compiles with `-Wall -Wextra` and reported no warnings.
+- Not verified: the layout behaviour on the device (no change to output expected; the loop accepts the same nine names). No display or Home Assistant here.
 
 ## Log
 
 - 2026-12-29 wolkstein: draft -> ready. Written out by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0048
+- 2026-12-29 ticket-builder-small: in_progress -> review. D-012 wording and sizeof loop bound in config.c; check.py passes
+- 2026-12-29 wolkstein: finished ticket/T-0048 at 3d528da51f3b33b324afc76c4d2333be8acb3ecb
 
 ## Result
 
