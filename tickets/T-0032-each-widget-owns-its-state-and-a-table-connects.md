@@ -2,7 +2,7 @@
 id: T-0032
 title: Each widget owns its state, and a table connects the widgets to the common part
 type: chore
-state: ready
+state: in_progress
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
@@ -101,6 +101,7 @@ _To be filled in after the work: the comparison of the pictures with its output,
 
 - 2026-12-29 planner-fable: device check none -> pending. Tap handlers and timers are not run by any check
 - 2026-12-29 wolkstein: draft -> ready. Written from the code after T-0028; decisions by the planner
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0032
 
 ## Result
 
