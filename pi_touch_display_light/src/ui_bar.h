@@ -4,7 +4,6 @@
 
 #include "ui_common.h"
 
-void bar_build(ptdl_widget_t * w, wui_t * u, int width);
-void bar_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e);
+extern const wdef_t bar_def;
 
 #endif

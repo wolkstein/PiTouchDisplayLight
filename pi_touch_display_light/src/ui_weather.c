@@ -22,6 +22,16 @@ static const cond_t conds[] = {      /* icons: Material Design Icons */
     {"exceptional", 0xF05D6, 0xf08c2e, "Exceptional", "Unwetter"},
 };
 
+typedef struct {
+    wui_t base;
+    lv_obj_t * icon, * value, * clock, * date;
+    lv_obj_t * place, * sub;    /* NULL in the compact widget, as are the d_ ones */
+    char place_txt[64];
+    lv_obj_t * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];      /* the compact widget has three */
+    lv_obj_t * d_day[PTDL_FC_DAILY], * d_icon[PTDL_FC_DAILY], * d_lo[PTDL_FC_DAILY], * d_fill[PTDL_FC_DAILY], * d_hi[PTDL_FC_DAILY];
+    int track_w;                /* width of the temperature tracks */
+} weather_ui_t;
+
 static const cond_t * cond_find(const char * id)
 {
     for(size_t i = 0; i < sizeof conds / sizeof conds[0]; i++) if(!strcmp(conds[i].id, id)) return &conds[i];
@@ -44,31 +54,32 @@ static lv_obj_t * icon_label(lv_obj_t * parent, const lv_font_t * font)
     return l;
 }
 
-void weather_build(ptdl_widget_t * w, wui_t * u, int width)
+static void weather_build(ptdl_widget_t * w, int width)
 {
+    weather_ui_t * u = w->ui;
     int inner = width - 40;
-    lv_obj_set_height(u->card, 800);
-    u->icon = icon_label(u->card, i_xl);
+    lv_obj_set_height(u->base.card, 800);
+    u->icon = icon_label(u->base.card, i_xl);
     lv_obj_set_pos(u->icon, 10, 0);
-    u->value = label(u->card, f_l, COL_TEXT, "");                 /* temperature and condition */
+    u->value = label(u->base.card, f_l, COL_TEXT, "");                 /* temperature and condition */
     lv_obj_set_pos(u->value, 260, 8);
-    u->clock = label(u->card, f_clock, COL_TEXT, "--:--");
+    u->clock = label(u->base.card, f_clock, COL_TEXT, "--:--");
     lv_obj_set_pos(u->clock, 256, 50);
-    u->date = label(u->card, f_m, COL_DIM, "");
+    u->date = label(u->base.card, f_m, COL_DIM, "");
     lv_obj_set_pos(u->date, 260, 172);
-    u->place = label(u->card, f_s, COL_TEXT, "");
+    u->place = label(u->base.card, f_s, COL_TEXT, "");
     lv_obj_set_size(u->place, 240, 26);
     lv_label_set_long_mode(u->place, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_align(u->place, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(u->place, 0, 204);
-    u->sub = label(u->card, f_s, COL_DIM, "");                    /* humidity, wind */
+    u->sub = label(u->base.card, f_s, COL_DIM, "");                    /* humidity, wind */
     lv_obj_set_pos(u->sub, 260, 210);
 
-    lv_obj_t * line = box(u->card, inner, 2, COL_TRACK, 0);
+    lv_obj_t * line = box(u->base.card, inner, 2, COL_TRACK, 0);
     lv_obj_set_pos(line, 0, 250);
     int cw = inner / PTDL_FC_HOURLY;
     for(int i = 0; i < PTDL_FC_HOURLY; i++) {
-        lv_obj_t * col = box(u->card, cw, 150, COL_CARD, 0);
+        lv_obj_t * col = box(u->base.card, cw, 150, COL_CARD, 0);
         lv_obj_set_pos(col, i * cw, 262);
         u->h_time[i] = label(col, f_s, COL_DIM, "");
         lv_obj_align(u->h_time[i], LV_ALIGN_TOP_MID, 0, 4);
@@ -77,23 +88,23 @@ void weather_build(ptdl_widget_t * w, wui_t * u, int width)
         u->h_temp[i] = label(col, f_m, COL_TEXT, "");
         lv_obj_align(u->h_temp[i], LV_ALIGN_TOP_MID, 0, 100);
     }
-    line = box(u->card, inner, 2, COL_TRACK, 0);
+    line = box(u->base.card, inner, 2, COL_TRACK, 0);
     lv_obj_set_pos(line, 0, 424);
     u->track_w = inner - 330;
     for(int i = 0; i < PTDL_FC_DAILY; i++) {
         int y = 440 + i * 62;
-        u->d_day[i] = label(u->card, f_m, COL_TEXT, "");
+        u->d_day[i] = label(u->base.card, f_m, COL_TEXT, "");
         lv_obj_set_pos(u->d_day[i], 0, y + 6);
-        u->d_icon[i] = icon_label(u->card, i_s);
+        u->d_icon[i] = icon_label(u->base.card, i_s);
         lv_obj_set_pos(u->d_icon[i], 70, y + 4);
-        u->d_lo[i] = label(u->card, f_m, COL_TEXT, "");
+        u->d_lo[i] = label(u->base.card, f_m, COL_TEXT, "");
         lv_obj_set_width(u->d_lo[i], 90);
         lv_obj_set_style_text_align(u->d_lo[i], LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_set_pos(u->d_lo[i], 120, y + 6);
-        lv_obj_t * track = box(u->card, u->track_w, 24, COL_TRACK, 12);
+        lv_obj_t * track = box(u->base.card, u->track_w, 24, COL_TRACK, 12);
         lv_obj_set_pos(track, 226, y + 10);
         u->d_fill[i] = box(track, 0, 24, 0x5fc7a8, 12);
-        u->d_hi[i] = label(u->card, f_m, COL_TEXT, "");
+        u->d_hi[i] = label(u->base.card, f_m, COL_TEXT, "");
         lv_obj_set_width(u->d_hi[i], 90);
         lv_obj_set_style_text_align(u->d_hi[i], LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_set_pos(u->d_hi[i], inner - 90, y + 6);
@@ -101,25 +112,26 @@ void weather_build(ptdl_widget_t * w, wui_t * u, int width)
 }
 
 /* One row: icon, temperature, clock and the next hours. Leaves room for other widgets on the same tab. */
-void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width)
+static void weather_compact_build(ptdl_widget_t * w, int width)
 {
+    weather_ui_t * u = w->ui;
     int inner = width - 40;
-    lv_obj_set_height(u->card, 216);
-    u->icon = icon_label(u->card, i_l);
+    lv_obj_set_height(u->base.card, 216);
+    u->icon = icon_label(u->base.card, i_l);
     lv_obj_set_pos(u->icon, 0, 26);
-    u->clock = label(u->card, f_xl, COL_TEXT, "--:--");
+    u->clock = label(u->base.card, f_xl, COL_TEXT, "--:--");
     lv_obj_set_pos(u->clock, 140, 0);
-    u->value = label(u->card, f_l, COL_TEXT, "");
+    u->value = label(u->base.card, f_l, COL_TEXT, "");
     lv_obj_set_pos(u->value, 140, 76);
     lv_obj_set_width(u->value, inner - 140 - 3 * 84 - 8);
     lv_label_set_long_mode(u->value, LV_LABEL_LONG_MODE_DOTS);
-    u->date = label(u->card, f_s, COL_DIM, "");
+    u->date = label(u->base.card, f_s, COL_DIM, "");
     lv_obj_set_pos(u->date, 140, 130);
     lv_obj_set_width(u->date, inner - 140 - 3 * 84 - 8);
     lv_label_set_long_mode(u->date, LV_LABEL_LONG_MODE_DOTS);
     int n = 3, cw = 84;
     for(int i = 0; i < n; i++) {
-        lv_obj_t * col = box(u->card, cw, 176, COL_CARD, 0);
+        lv_obj_t * col = box(u->base.card, cw, 176, COL_CARD, 0);
         lv_obj_set_pos(col, inner - (n - i) * cw, 0);
         u->h_time[i] = label(col, f_s, COL_DIM, "");
         lv_obj_align(u->h_time[i], LV_ALIGN_TOP_MID, 0, 8);
@@ -130,7 +142,7 @@ void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width)
     }
 }
 
-static void set_date(wui_t * u, const struct tm * tm)
+static void set_date(weather_ui_t * u, const struct tm * tm)
 {
     char date[64];
     fmt_date(date, sizeof date, tm);
@@ -144,8 +156,9 @@ static void fmt_temp(char * out, size_t len, double t, const char * unit)
     if(!strncmp(out, "-0 ", 3)) memmove(out, out + 1, strlen(out));
 }
 
-void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
+static void weather_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
+    weather_ui_t * u = w->ui;
     char buf[96], t[24];
     const ptdl_entity_t * loc = w->location[0] ? ptdl_entity_get(w->location) : NULL;
     snprintf(u->place_txt, sizeof u->place_txt, "%s", is_unavailable(loc) ? "" : loc->state);
@@ -222,8 +235,13 @@ void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
     }
 }
 
-void weather_clock(wui_t * u, const struct tm * tm)
+/* Clock and date, once a second */
+static void weather_tick(ptdl_widget_t * w, const struct tm * tm)
 {
+    weather_ui_t * u = w->ui;
     lv_label_set_text_fmt(u->clock, "%02d:%02d", tm->tm_hour, tm->tm_min);
     set_date(u, tm);
 }
+
+const wdef_t weather_def = {.size = sizeof(weather_ui_t), .build = weather_build, .update = weather_update, .tick = weather_tick};
+const wdef_t weather_compact_def = {.size = sizeof(weather_ui_t), .build = weather_compact_build, .update = weather_update, .tick = weather_tick};

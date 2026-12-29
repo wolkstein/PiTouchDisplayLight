@@ -4,7 +4,6 @@
 
 #include "ui_common.h"
 
-void switch_build(ptdl_widget_t * w, wui_t * u, int width);
-void switch_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e);
+extern const wdef_t switch_def;
 
 #endif

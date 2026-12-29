@@ -39,9 +39,9 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `ha.c` | 565 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |
 | `web.c` | 145 | Minimal HTTP server for the editor (ingress, port 8099) |
-| `ui.c` | 320 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets |
-| `ui_common.h` | 55 | What the `ui*.c` files share: `wui_t`, colours, sizes, fonts, helper prototypes. Private to them |
-| `ui_<name>.c`, `ui_<name>.h` | 20 to 315 | One module per widget; see below |
+| `ui.c` | 300 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
+| `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
+| `ui_<name>.c`, `ui_<name>.h` | 25 to 335 | One module per widget; see below |
 | `places.c` | 545 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
@@ -50,32 +50,40 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 ### The widgets
 
 Every widget is a module `ui_<name>.c` with a small header `ui_<name>.h`. The header declares only
-what `ui.c` calls; everything else in the module is `static`.
+the module's record, a `wdef_t` such as `gauge_def`; everything else in the module is `static`, except
+what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_ui_places_changed`,
+`ptdl_ui_places_wiki_changed`).
 
 | Module | Lines | Widget types |
 |---|---|---|
-| `ui_weather` | 230 | `weather` and `weather_compact`: one condition table, one update function |
-| `ui_gauge` | 80 | `gauge` |
-| `ui_bar` | 45 | `bar` |
-| `ui_value` | 20 | `value` |
+| `ui_weather` | 245 | `weather` and `weather_compact`: one condition table, one update function, two records |
+| `ui_gauge` | 90 | `gauge` |
+| `ui_bar` | 55 | `bar` |
+| `ui_value` | 25 | `value` |
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
-| `ui_switch` | 55 | `switch`, and every footer button |
-| `ui_trip` | 190 | `trip` |
-| `ui_places` | 315 | `places`: what is on screen. The data comes from `places.c` |
-| `ui_energy` | 115 | `energy` |
+| `ui_switch` | 80 | `switch`, and every footer button |
+| `ui_trip` | 210 | `trip` |
+| `ui_places` | 335 | `places`: what is on screen. The data comes from `places.c` |
+| `ui_energy` | 130 | `energy` |
 
-- `*_build` creates the LVGL objects of a widget once, `*_update` runs when its entity changes.
-  `weather_clock` and `places_check` are called by the clock timer of `ui.c`, once a second.
-- The objects of all widgets live in one struct, `wui_t` in `ui_common.h`, reached through `w->ui`.
+- The record holds the size of the widget's state and its functions: `build` creates the LVGL objects
+  once, `update` runs when the entity changes, `tick` once a second from the clock timer of `ui.c`,
+  `destroy` before the state is freed. `tick` and `destroy` may be `NULL`.
+- `ui.c` finds the record in the table `defs`, indexed by the widget type. Apart from `ptdl_ui_press`, a
+  test aid for switches, nothing else in `ui.c` names a type.
+- Each module defines the struct of its own state in its `.c` file, with `wui_t` as the first member.
+  `ui.c` allocates it, creates the card and stores it in `w->ui`; it sees nothing of it but the card.
+- What must survive a reload of the layout does not belong into that state. Places keeps the chosen
+  category and radius in file-level statics for this reason.
 - A widget module never includes the header of another widget. What two of them need becomes a
   helper in `ui.c`, declared in `ui_common.h`.
 - A ticket for one widget usually needs `ptdl.h`, `ui_common.h` and the two files of the widget.
 
 To add a widget:
 
-1. `ui_<name>.c` and `ui_<name>.h` with the build and update functions; its objects go into `wui_t`.
-2. `ui.c`: include the header, one `case` each in `widget_build` and `widget_update`. What the widget
-   owns besides LVGL objects (a timer) is released in `ptdl_ui_destroy`.
+1. `ui_<name>.c` with the state and the functions, and `ui_<name>.h` with the record. What the widget
+   owns besides LVGL objects (a timer) is released in its `destroy`.
+2. `ui.c`: include the header, one line in the table `defs`.
 3. The file in `CMakeLists.txt`, the type in `ptdl.h` and in `types[]` of `config.c` (same order).
 4. The editor (`web/editor.html`), `DOCS.md`, and a layout in `tools/check/layouts/`.
 
@@ -95,7 +103,8 @@ To add a widget:
   our own timing.
 - While the display is off, invalidation is disabled (`lv_display_enable_invalidation`). Every
   click handler returns early when `ptdl_screen_off` is set.
-- `ptdl_ui_destroy` frees every `wui_t`; a widget that owns timers must delete them there.
+- `ptdl_ui_destroy` frees the state of every widget; a widget that owns timers must delete them in the
+  `destroy` of its record, which is called just before.
 - Unsigned time differences: read the clock after the poll, not before.
 - A version bump touches three places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, and
   `CHANGELOG.md`. The image workflow tags the image with the version from `config.yaml`.

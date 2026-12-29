@@ -51,7 +51,7 @@ typedef struct {
     double price;               /* trip meter: cost per unit, 0 = do not show a cost */
     char currency[8];
     ptdl_trip_t trip;
-    void * ui;                  /* owned by ui.c */
+    void * ui;                  /* the widget's own state: owned by its module, freed by ui.c */
 } ptdl_widget_t;
 
 typedef struct {

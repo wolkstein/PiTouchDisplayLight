@@ -4,7 +4,6 @@
 
 #include "ui_common.h"
 
-void value_build(ptdl_widget_t * w, wui_t * u);
-void value_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e);
+extern const wdef_t value_def;
 
 #endif

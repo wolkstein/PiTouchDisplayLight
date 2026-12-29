@@ -145,45 +145,34 @@ void fmt_date(char * out, size_t len, const struct tm * tm)
 
 /* ---------- common ---------- */
 
+/* The widget types: the one place where the common part learns about them */
+static const wdef_t * const defs[] = {
+    [PTDL_W_WEATHER] = &weather_def, [PTDL_W_WEATHER_COMPACT] = &weather_compact_def,
+    [PTDL_W_GAUGE] = &gauge_def, [PTDL_W_BAR] = &bar_def, [PTDL_W_VALUE] = &value_def,
+    [PTDL_W_SWITCH] = &switch_def, [PTDL_W_ENERGY] = &energy_def, [PTDL_W_TRIP] = &trip_def,
+    [PTDL_W_PLACES] = &places_def,
+};
+
+/* NULL for a type that is not in the table; a widget that has a state always has an entry */
+static const wdef_t * def_of(const ptdl_widget_t * w)
+{
+    return (size_t)w->type < sizeof defs / sizeof defs[0] ? defs[w->type] : NULL;
+}
+
 static void widget_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
-    wui_t * u = w->ui;
-    if(!u) return;
-    switch(w->type) {
-        case PTDL_W_WEATHER: case PTDL_W_WEATHER_COMPACT: weather_update(w, u, e); break;
-        case PTDL_W_SWITCH: switch_update(w, u, e); break;
-        case PTDL_W_ENERGY: energy_update(u); break;
-        case PTDL_W_TRIP: trip_update(w, u, e); break;
-        case PTDL_W_PLACES: places_update(w, u); break;
-        case PTDL_W_GAUGE: gauge_update(w, u, e); break;
-        case PTDL_W_BAR: bar_update(w, u, e); break;
-        case PTDL_W_VALUE: value_update(w, u, e); break;
-    }
+    if(w->ui) def_of(w)->update(w, e);
 }
 
 static void widget_build(ptdl_widget_t * w, lv_obj_t * parent, int width)
 {
-    wui_t * u = calloc(1, sizeof *u);
+    const wdef_t * def = def_of(w);
+    wui_t * u = def ? calloc(1, def->size) : NULL;
     if(!u) return;
     w->ui = u;
     u->card = box(parent, width, 156, COL_CARD, 18);
     lv_obj_set_style_pad_all(u->card, 20, 0);
-    if(w->type == PTDL_W_SWITCH) {
-        lv_obj_set_style_border_width(u->card, 3, 0);
-        lv_obj_set_style_border_opa(u->card, LV_OPA_COVER, 0);
-        lv_obj_set_style_pad_all(u->card, 8, 0);
-    }
-    switch(w->type) {
-        case PTDL_W_WEATHER: weather_build(w, u, width); break;
-        case PTDL_W_WEATHER_COMPACT: weather_compact_build(w, u, width); break;
-        case PTDL_W_ENERGY: energy_build(u, width); break;
-        case PTDL_W_TRIP: trip_build(w, u, width); break;
-        case PTDL_W_PLACES: places_build(w, u, width); break;
-        case PTDL_W_GAUGE: gauge_build(w, u, width); break;
-        case PTDL_W_BAR: bar_build(w, u, width); break;
-        case PTDL_W_VALUE: value_build(w, u); break;
-        case PTDL_W_SWITCH: switch_build(w, u, width); break;
-    }
+    def->build(w, width);
     widget_update(w, ptdl_entity_get(w->entity));
 }
 
@@ -211,11 +200,6 @@ bool ptdl_ui_press(const char * entity_id)
     return false;
 }
 
-void ptdl_ui_energy_changed(void)
-{
-    for(int i = 0; i < ptdl_info.nwidgets; i++) if(ptdl_info.widgets[i].type == PTDL_W_ENERGY && ptdl_info.widgets[i].ui) energy_update(ptdl_info.widgets[i].ui);
-}
-
 void ptdl_ui_ha_state(ptdl_ha_state_t s)
 {
     if(!lbl_ha) return;
@@ -233,11 +217,8 @@ static void clock_timer(lv_timer_t * t)
     fmt_date(date, sizeof date, &tm);
     lv_label_set_text_fmt(lbl_time, "%02d:%02d   %s", tm.tm_hour, tm.tm_min, date);
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
-        wui_t * u = ptdl_info.widgets[i].ui;
-        if(u && ptdl_info.widgets[i].type == PTDL_W_TRIP && tm.tm_sec == 0)       /* running time, once a minute */
-            trip_update(&ptdl_info.widgets[i], u, ptdl_entity_get(ptdl_info.widgets[i].entity));
-        if(u && ptdl_info.widgets[i].type == PTDL_W_PLACES) places_check(&ptdl_info.widgets[i], u, false);
-        if(u && u->clock) weather_clock(u, &tm);
+        ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(w->ui && def_of(w)->tick) def_of(w)->tick(w, &tm);
     }
 }
 
@@ -313,9 +294,8 @@ void ptdl_ui_destroy(void)
     lbl_time = lbl_ha = tabview = NULL;
     for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
         ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
-        wui_t * u = w->ui;
-        if(u && u->pending) lv_timer_delete(u->pending);
-        free(u);
+        if(w->ui && def_of(w)->destroy) def_of(w)->destroy(w);
+        free(w->ui);
         w->ui = NULL;
     }
 }

@@ -4,9 +4,6 @@
 
 #include "ui_common.h"
 
-void weather_build(ptdl_widget_t * w, wui_t * u, int width);
-void weather_compact_build(ptdl_widget_t * w, wui_t * u, int width);
-void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e);
-void weather_clock(wui_t * u, const struct tm * tm);      /* clock and date, once a second */
+extern const wdef_t weather_def, weather_compact_def;
 
 #endif

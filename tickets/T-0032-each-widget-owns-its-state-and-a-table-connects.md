@@ -2,7 +2,7 @@
 id: T-0032
 title: Each widget owns its state, and a table connects the widgets to the common part
 type: chore
-state: in_progress
+state: review
 tier: complex
 created: 2026-12-28
 updated: 2026-12-29
@@ -78,15 +78,44 @@ Not in scope: any change a user can see (so no changelog line and no version bum
 
 ## Acceptance criteria
 
-- [ ] `wui_t` holds only the card; no module includes the fields of another widget
-- [ ] `ui.c` names widget types only in the table and in `ptdl_ui_press`; no `switch` on the widget type is left in it
-- [ ] The pictures of `python3 tools/check.py render` are byte-identical before and after the change ("Compare pictures before and after a change" in `docs/development/building.md`)
-- [ ] `python3 tools/check.py` passes, with no limit in `tools/check/budgets.json` raised; the Verification names the peak memory before and after
-- [ ] `docs/development/architecture.md` describes the new structure
+- [x] `wui_t` holds only the card; no module includes the fields of another widget
+- [x] `ui.c` names widget types only in the table and in `ptdl_ui_press`; no `switch` on the widget type is left in it
+- [x] The pictures of `python3 tools/check.py render` are byte-identical before and after the change ("Compare pictures before and after a change" in `docs/development/building.md`)
+- [x] `python3 tools/check.py` passes, with no limit in `tools/check/budgets.json` raised; the Verification names the peak memory before and after
+- [x] `docs/development/architecture.md` describes the new structure
 
 ## Verification
 
-_To be filled in after the work: the comparison of the pictures with its output, `check.py` with the budget lines before and after, and which callbacks were only read and not run._
+Pictures: `python3 tools/check.py render` before the first change to the code and after it, then
+`diff -r before after`: no output, "pictures unchanged" (13 pictures). `places-detail` and
+`trip-running` were also looked at.
+
+`python3 tools/check.py`: all seven steps PASS before and after, `budgets.json` untouched.
+
+- before: `executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory (english-tab1.png) 13568 of 16000 KiB`
+- after: `executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory (places-detail.png) 13824 of 16000 KiB`
+
+The peak scatters from run to run in steps of 128 KiB. Five more runs each, before / after: controls tab
+13568 to 13696 / 13440 to 13568, places details 13568 to 13696 / 13568 to 13952. So lower on one tab, up to
+256 KiB higher on the other (the last run of the check showed 13952, places help); the cause of that difference was not looked for.
+
+Callbacks and lifetimes, with a throwaway debug build outside the repository (not a check anyone can repeat
+from the repository): a timer sent click, short click, long press, repeat and release events to every
+clickable object while the layout was saved through the editor API every six seconds. One run used
+`--demo`, one the mock Home Assistant, both without a network.
+
+- Under valgrind, 200 s and 30 saves each: 0 errors, 0 bytes definitely lost. In the mock run a switch was
+  destroyed 15 times while its `pending` timer was running.
+- A coverage build of the same runs (80 s) shows that every tap handler and timer callback of switch, trip
+  meter and places ran, the once-a-minute update of the trip meter included. This shows that they reach their
+  state without a memory error, not that what they draw is right.
+
+Only read, not run: `ptdl_ui_places_wiki_changed` (needs an answer from Wikipedia). All callbacks that reach
+the state through `w->ui` were read again after the change: `switch_pending_over`, `switch_clicked`,
+`trip_go`, `trip_reset`, `trip_reset_hint`, `trip_price`, `places_chip`, `places_radius`, `places_close`,
+`places_row_clicked`.
+
+Not verified: real touch, the real display and a real Home Assistant; see the device check.
 
 ## Device check
 
@@ -102,6 +131,10 @@ _To be filled in after the work: the comparison of the pictures with its output,
 - 2026-12-29 planner-fable: device check none -> pending. Tap handlers and timers are not run by any check
 - 2026-12-29 wolkstein: draft -> ready. Written from the code after T-0028; decisions by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0032
+- 2026-12-29 ticket-builder-complex: Decisions inside the scope: the member of type wui_t is called base in every state; the internal functions of places take only the widget and read the state from w->ui; def_of() in ui.c checks the type against the table, so a type without an entry builds nothing
+- 2026-12-29 ticket-builder-complex: The name label of gauge, bar, value and trip stays a field as listed in Context, although it is only written, never read
+- 2026-12-29 ticket-builder-complex: in_progress -> review. State per widget, table of records in ui.c; pictures byte-identical, check.py passes
+- 2026-12-29 wolkstein: finished ticket/T-0032 at 7036008075047d6bd59cd2e09cde4c8430210969
 
 ## Result
 

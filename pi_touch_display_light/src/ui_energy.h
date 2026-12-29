@@ -4,7 +4,6 @@
 
 #include "ui_common.h"
 
-void energy_build(wui_t * u, int width);
-void energy_update(wui_t * u);
+extern const wdef_t energy_def;
 
 #endif

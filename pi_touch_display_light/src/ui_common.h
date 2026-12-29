@@ -22,22 +22,17 @@ extern const lv_font_t * f_s, * f_m, * f_l, * f_xl, * f_clock, * i_s, * i_m, * i
 
 extern int page_h;              /* usable height of a tab page, set before the widgets are built */
 
+/* First member of every widget's own state, so the common part can reach the card */
+typedef struct { lv_obj_t * card; } wui_t;
+
+/* What the common part knows about a widget type. The functions find the widget's state in w->ui. */
 typedef struct {
-    lv_obj_t * card, * name, * value, * sub, * bar, * arc, * needle, * icon;
-    lv_point_precise_t pts[2];
-    int d;                      /* gauge diameter */
-    lv_obj_t * t_state, * t_since, * t_go, * t_go_lbl, * t_cost, * t_price, * t_minus;     /* trip meter */
-    lv_obj_t * p_chip[PTDL_PL_CATS], * p_status, * p_radius, * p_list, * p_detail, * p_wiki, * p_wiki_by;      /* places */
-    lv_timer_t * pending;       /* switch: tapped, waiting for Home Assistant to report the new state */
-    /* energy */
-    lv_obj_t * e_val[5][3], * e_seg[7][3], * e_day[7], * e_sum[7], * e_msg;
-    /* weather */
-    lv_obj_t * clock, * date, * place;
-    char place_txt[64];
-    lv_obj_t * h_time[PTDL_FC_HOURLY], * h_icon[PTDL_FC_HOURLY], * h_temp[PTDL_FC_HOURLY];
-    lv_obj_t * d_day[PTDL_FC_DAILY], * d_icon[PTDL_FC_DAILY], * d_lo[PTDL_FC_DAILY], * d_fill[PTDL_FC_DAILY], * d_hi[PTDL_FC_DAILY];
-    int track_w;
-} wui_t;
+    size_t size;                                                  /* of the widget's state */
+    void (*build)(ptdl_widget_t * w, int width);
+    void (*update)(ptdl_widget_t * w, const ptdl_entity_t * e);
+    void (*tick)(ptdl_widget_t * w, const struct tm * tm);        /* once a second, or NULL */
+    void (*destroy)(ptdl_widget_t * w);                           /* before the state is freed, or NULL */
+} wdef_t;
 
 /* Helpers, defined in ui.c */
 lv_obj_t * box(lv_obj_t * parent, int w, int h, uint32_t color, int radius);

@@ -5,6 +5,6 @@
 #include "ui_common.h"
 
 double fraction(const ptdl_widget_t * w, double v);
-bool number_text(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e, double * v);
+bool number_text(ptdl_widget_t * w, lv_obj_t * value, lv_obj_t * sub, const ptdl_entity_t * e, double * v);
 
 #endif
