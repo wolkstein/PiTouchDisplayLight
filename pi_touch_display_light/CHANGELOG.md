@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.5
+
+- One mistyped entity id no longer leaves the whole panel without values. White space around an id
+  is removed; an id that Home Assistant would not accept is left out and named in the log.
+- When Home Assistant refuses the subscription to the entities, the log says so in words.
+
 ## 0.5.4
 
 - Every log line starts with the time of day, and the first line also names date and time zone.

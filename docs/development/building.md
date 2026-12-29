@@ -116,8 +116,9 @@ python3 tools/test_app.py
 ```
 
 Builds the image, starts the mock server, runs the app against it and prints `PASS` or `FAIL`
-for connection, entity updates, a service call, and the forecast and energy requests; the exit
-code is 0 only when all pass. `--no-build` uses the image as it is, `--verbose` shows the app
+for connection, entity updates, a service call, the forecast and energy requests, invalid and
+padded entity ids, and (in a second run) a refused subscription; the exit code is 0 only when all
+pass. `--no-build` uses the image as it is, `--verbose` shows the app
 log. It needs Python 3.8 or newer and Docker on Linux (the container uses the host network);
 no other packages.
 

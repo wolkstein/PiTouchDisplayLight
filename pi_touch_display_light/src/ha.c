@@ -55,10 +55,22 @@ ptdl_entity_t * ptdl_entity_get(const char * id)
     return NULL;
 }
 
+/* VALID_ENTITY_ID of homeassistant/core.py. Home Assistant refuses the whole subscription when one
+ * id in it does not match, so such an id must not get in. */
+static bool valid_id(const char * id)
+{
+    const char * dot = strchr(id, '.');
+    if(id[strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789_.")] || strstr(id, "__")) return false;
+    if(!dot || strchr(dot + 1, '.') || dot == id || !dot[1]) return false;      /* one dot, two parts */
+    return id[0] != '_' && dot[-1] != '_' && dot[1] != '_' && id[strlen(id) - 1] != '_';
+}
+
 static ptdl_entity_t * entity_add(const char * id)
 {
     ptdl_entity_t * e = ptdl_entity_get(id);
-    if(e || nentities >= PTDL_MAX_ENTITIES) return e;
+    if(e || !id[0]) return e;
+    if(!valid_id(id)) { ptdl_log("Layout: \"%s\" is not a valid entity id, ignored", id); return NULL; }
+    if(nentities >= PTDL_MAX_ENTITIES) return NULL;
     e = &entities[nentities++];
     snprintf(e->id, sizeof e->id, "%s", id);
     return e;
@@ -322,7 +334,9 @@ static void on_message(const char * text, size_t len)
     else if(!strcmp(type, "result")) {
         if(cJSON_IsFalse(cJSON_GetObjectItem(j, "success"))) {
             const cJSON * m = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "error"), "message");
-            ptdl_log("Home Assistant: request %d failed: %s", id, cJSON_IsString(m) ? m->valuestring : "?");
+            const char * why = cJSON_IsString(m) ? m->valuestring : "?";
+            if(id == id_entities) ptdl_log("Home Assistant: the entity subscription was refused, no values will arrive: %s", why);
+            else ptdl_log("Home Assistant: request %d failed: %s", id, why);
         }
         else if(id == id_config) {
             const cJSON * tz = cJSON_GetObjectItem(cJSON_GetObjectItem(j, "result"), "time_zone");

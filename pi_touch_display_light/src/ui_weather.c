@@ -159,7 +159,7 @@ void weather_update(ptdl_widget_t * w, wui_t * u, const ptdl_entity_t * e)
     if(is_unavailable(e)) {
         lv_label_set_text(u->value, ptdl_info.german ? "Keine Wetterdaten" : "No weather data");
         lv_label_set_text(u->icon, "");
-        if(u->sub) lv_label_set_text(u->sub, e ? e->id : "");
+        if(u->sub) lv_label_set_text(u->sub, w->entity);
     }
     else {
         const cond_t * c = cond_find(e->state);

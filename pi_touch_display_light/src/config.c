@@ -37,6 +37,18 @@ static void copy_str(const cJSON * obj, const char * key, char * out, size_t len
     if(cJSON_IsString(v)) snprintf(out, len, "%s", v->valuestring);
 }
 
+/* An entity id: white space typed or pasted around it does not belong to it */
+static void copy_id(const cJSON * obj, const char * key, char * out, size_t len)
+{
+    const cJSON * v = cJSON_GetObjectItem(obj, key);
+    if(!cJSON_IsString(v)) return;
+    const char * s = v->valuestring;
+    while(isspace((unsigned char)*s)) s++;
+    size_t n = strlen(s);
+    while(n && isspace((unsigned char)s[n - 1])) n--;
+    snprintf(out, len, "%.*s", (int)n, s);
+}
+
 static bool get_num(const cJSON * obj, const char * key, double * out)
 {
     const cJSON * v = cJSON_GetObjectItem(obj, key);
@@ -81,9 +93,9 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     static const char * types[] = {"weather", "gauge", "bar", "value", "switch", "weather_compact", "energy", "trip", "places"};
     memset(w, 0, sizeof *w);
     w->min = 0; w->max = 100; w->decimals = -1; w->color = 0x4a9eff;
-    copy_str(j, "entity", w->entity, sizeof w->entity);
+    copy_id(j, "entity", w->entity, sizeof w->entity);
     copy_str(j, "name", w->name, sizeof w->name);
-    copy_str(j, "location", w->location, sizeof w->location);
+    copy_id(j, "location", w->location, sizeof w->location);
     copy_str(j, "unit", w->unit, sizeof w->unit);
     char buf[128] = "";
     if(footer) { w->type = PTDL_W_SWITCH; w->tab = -1; }

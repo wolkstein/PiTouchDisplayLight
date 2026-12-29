@@ -110,7 +110,17 @@ function select(obj, key, options, opts = {}) {
   return s;
 }
 function entityInput(obj, key, filter, onPick) {
-  return text(obj, key, { list: "ent-" + filter, placeholder: "sensor.…", onchange: v => { const e = entities.find(x => x.id === v); if (e && onPick) onPick(e); } });
+  const pick = v => { const e = entities.find(x => x.id === v); if (e && onPick) onPick(e); };
+  const i = text(obj, key, { list: "ent-" + filter, placeholder: "sensor.…", onchange: pick });
+  i.addEventListener("change", () => {          // drop white space typed or pasted around the id
+    const v = i.value.trim();
+    if (v === i.value) return;
+    i.value = v;
+    if (v === "") delete obj[key]; else obj[key] = v;
+    touch();
+    pick(v);
+  });
+  return i;
 }
 function move(list, item, dir, same) {
   const i = list.indexOf(item);

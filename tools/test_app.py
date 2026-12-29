@@ -19,26 +19,32 @@ import mock_ha  # noqa: E402
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pi_touch_display_light")
 PRESS = "switch.mock_pump"
 
+# Ids Home Assistant would refuse, one per rule; the app has to leave each of them out
+INVALID = ["sensor.mock_bad_", "sensor._mock_bad", "_sensor.mock_bad", "sensor_.mock_bad", "sensor.mock__bad",
+           "sensor.mock.bad", "sensor.", "Sensor.mock_bad", "sensor.mock bad"]
+# Ids typed with white space around them, which have to work as the ids without it
+PADDED = ["sensor.mock_place ", " \tsensor.mock_power\n", " button.mock_horn "]
+
 LAYOUT = {
     "tabs": ["Test"],
     "widgets": [
-        {"tab": "Test", "type": "weather", "entity": "weather.mock"},
+        {"tab": "Test", "type": "weather", "entity": "weather.mock", "location": PADDED[0]},
         {"tab": "Test", "type": "gauge", "entity": "sensor.mock_level"},
-        {"tab": "Test", "type": "value", "entity": "sensor.mock_power"},
+        {"tab": "Test", "type": "value", "entity": PADDED[1]},
         {"tab": "Test", "type": "value", "entity": "sensor.mock_gone"},
         {"tab": "Test", "type": "energy"},
-    ],
-    "footer": [{"entity": PRESS}, {"entity": "button.mock_horn"}],
+    ] + [{"tab": "Test", "type": "value", "entity": e} for e in INVALID],
+    "footer": [{"entity": PRESS}, {"entity": PADDED[2]}],
 }
 
 
-def run_app(image, port, token):
+def run_app(image, port, token, layout=LAYOUT):
     """One snapshot run against the mock; returns the exit code and the log."""
     name = f"ptdl-test-{os.getpid()}"
     with tempfile.TemporaryDirectory() as tmp:
         options = os.path.join(tmp, "options.json")
         with open(options, "w") as f:
-            json.dump(LAYOUT, f)
+            json.dump(layout, f)
         cmd = ["docker", "run", "--rm", "--name", name, "--network", "host",
                "-e", "PTDL_HA_HOST=127.0.0.1", "-e", f"PTDL_HA_PORT={port}", "-e", f"SUPERVISOR_TOKEN={token}",
                "-v", f"{options}:/options.json:ro", image,
@@ -58,7 +64,8 @@ def check(server, code, log):
     commands = server.received
     of_type = lambda kind: [m for m in commands if m.get("type") == kind]
 
-    wanted = sorted([w["entity"] for w in LAYOUT["widgets"] if "entity" in w] + [f["entity"] for f in LAYOUT["footer"]])
+    wanted = sorted({w[k].strip() for w in LAYOUT["widgets"] + LAYOUT["footer"] for k in ("entity", "location")
+                     if k in w and w[k] not in INVALID})
     subscribed = [sorted(m.get("entity_ids", [])) for m in of_type("subscribe_entities")]
     problems = []
     if code != 0:
@@ -97,6 +104,20 @@ def check(server, code, log):
         problems.append("the app did not ask for the energy sources and their statistics")
     yield "forecast and energy requests", problems
 
+    said = sorted(line for line in lines if "is not a valid entity id" in line)
+    meant = sorted(f'Layout: "{e}" is not a valid entity id, ignored' for e in INVALID)
+    problems = [] if said == meant else [f"lines about invalid ids were {said}, expected {meant}"]
+    yield "invalid entity ids", problems
+
+
+def check_refusal(code, log):
+    """The problems of a run in which the mock refuses the entity subscription."""
+    problems = [] if code == 0 else [f"the app ended with exit code {code}"]
+    meant = "Home Assistant: the entity subscription was refused, no values will arrive: the mock was told"
+    if not any(line[9:].startswith(meant) for line in log.splitlines()):     # without the time
+        problems.append(f"no log line starting {meant!r}")
+    return problems
+
 
 def main():
     parser = argparse.ArgumentParser(description="Test the app against the mock Home Assistant")
@@ -112,9 +133,21 @@ def main():
     server = mock_ha.start()
     code, log = run_app(args.image, server.server_address[1], server.token)
     server.shutdown()
+    results = list(check(server, code, log))
+
+    refusing = mock_ha.start()
+    refusing.refuse_subscription = True
+    # nothing in this layout is wrong, only the server says no
+    code, refused_log = run_app(args.image, refusing.server_address[1], refusing.token,
+                                {"tabs": ["Test"], "widgets": [{"tab": "Test", "type": "value", "entity": "sensor.mock_power"}],
+                                 "footer": [{"entity": PRESS}]})
+    refusing.shutdown()
+    results.append(("refused subscription", check_refusal(code, refused_log)))
+    if results[-1][1]:
+        log += "\nRun with the refused subscription:\n" + refused_log
 
     failed = False
-    for name, problems in check(server, code, log):
+    for name, problems in results:
         print(f"{'FAIL' if problems else 'PASS'}  {name}")
         for p in problems:
             print(f"      {p}")

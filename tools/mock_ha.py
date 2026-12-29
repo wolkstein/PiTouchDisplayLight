@@ -12,12 +12,17 @@ import base64
 import datetime
 import hashlib
 import json
+import re
 import socketserver
 import struct
 import threading
 
 TOKEN = "mock-token"
 TIME_ZONE = "Europe/Berlin"
+
+# VALID_ENTITY_ID of homeassistant/core.py: one id that does not match gets the whole subscription refused
+_PART = r"(?!_)[\da-z_]+(?<!_)"
+VALID_ENTITY_ID = re.compile(r"^(?!.+__)" + _PART + r"\." + _PART + r"\Z")
 
 ENTITIES = {
     "weather.mock": ("cloudy", {"friendly_name": "Mock weather", "temperature": 8, "humidity": 80,
@@ -27,6 +32,7 @@ ENTITIES = {
     "sensor.mock_gone": ("1", {"friendly_name": "Mock entity that is removed"}),
     "switch.mock_pump": ("off", {"friendly_name": "Mock pump"}),
     "button.mock_horn": ("unknown", {"friendly_name": "Mock horn"}),
+    "sensor.mock_place": ("Mockville", {"friendly_name": "Mock place name"}),
 }
 
 # Sent as differences right after the first full state: new states, and one removed entity.
@@ -53,6 +59,7 @@ class Mock(socketserver.ThreadingTCPServer):
         self.removed = set()
         self.authenticated = False
         self.received = []          # every command after the login, in order
+        self.refuse_subscription = False    # for tests: refuse it whatever it holds
 
 
 class Client(socketserver.StreamRequestHandler):
@@ -149,6 +156,14 @@ class Client(socketserver.StreamRequestHandler):
         elif kind == "get_config":
             self.result(msg, {"time_zone": TIME_ZONE})
         elif kind == "subscribe_entities":
+            ids = msg.get("entity_ids", [])
+            bad = [e for e in ids if not VALID_ENTITY_ID.match(e)]
+            if bad or self.server.refuse_subscription:
+                text = (f"Entity ID {bad[0]} is an invalid entity ID at 'entity_ids'. Got {ids}" if bad
+                        else "the mock was told to refuse the subscription")
+                self.send({"id": msg["id"], "type": "result", "success": False,
+                           "error": {"code": "invalid_format", "message": text}})
+                return
             self.entity_sub = msg["id"]
             self.watched = [e for e in msg.get("entity_ids", []) if e in states and e not in self.server.removed]
             self.result(msg)
