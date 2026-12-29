@@ -2,13 +2,13 @@
 id: T-0047
 title: Record the decision that the app does not look up place names
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
 context: [docs/development/decisions.md]
-commits: []
+commits: [0933a6b]
 ---
 
 ## Goal
@@ -54,5 +54,8 @@ own location.
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0047
 - 2026-12-29 ticket-builder-small: in_progress -> review. D-026 entry added to decisions.md after D-021, as written in Scope
 - 2026-12-29 wolkstein: finished ticket/T-0047 at d8329740740d6c6ceeb82612616abe64565986e3
+- 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
+
+`docs/development/decisions.md` has the entry D-026 after D-021. Review by the planner: the diff is the text of the Scope and nothing else; `python3 tools/tickets.py check` passes. The builder noted that `DOCS.md` lies in `pi_touch_display_light/`; the short name is how D-016 refers to it as well, so it stays.
