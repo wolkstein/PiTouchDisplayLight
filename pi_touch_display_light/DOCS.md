@@ -117,7 +117,7 @@ right, top to bottom.
   name, and the app does not send the position anywhere to look one up. The name has to come
   from Home Assistant, for example from a sensor that an integration fills with a
   reverse-geocoded address. Such an integration sends the position to its service; which one to
-  trust is your choice.
+  trust is your choice. See "A place name for the weather widget" below.
 - `min`, `max`: range of a gauge or bar, 0 to 100 if omitted.
 - `unit`: taken from the entity if omitted.
 - `zones`: coloured ranges, written as `value:colour` pairs. Each colour applies from its value
@@ -128,6 +128,87 @@ right, top to bottom.
 
 Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
 `homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+## A place name for the weather widget
+
+The weather widgets show a place name when `location` names an entity whose state is that name. Home
+Assistant knows where it is, but only as coordinates, and the app does not send the position
+anywhere. The name therefore has to be made in Home Assistant. One way that needs no account and no
+key is Nominatim, the geocoder of OpenStreetMap. The configuration below was tried with Home
+Assistant 2026.12; it goes into `configuration.yaml`. If that file already has a `template:`,
+`rest:` or `automation:` key, add the entries under the existing key instead of writing the key a
+second time; the last block can also be made in the automation editor.
+
+Before you use it, read the
+[Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/). In short: at
+most one request per second, a `User-Agent` that says who is asking, no requests on a timer, and
+never the same request again and again. The service is run by the OpenStreetMap Foundation for
+free and can be withdrawn at any time. The configuration keeps to this:
+
+- The position leaves Home Assistant rounded to two decimals, which is about a kilometre.
+- `sensor.position_anchor` moves only when the position is more than 500 m away from it (0.5 in
+  the template, in the length unit of your Home Assistant), so the noise of a GNSS receiver
+  around a parked vehicle causes no request.
+- The automation asks when the anchor has not moved for two minutes, and every 15 minutes while
+  it is moving. While you stay, nothing is asked except once a day.
+- Put a contact into the `User-Agent` line.
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: zone.home
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: "Position anchor"
+        icon: mdi:anchor
+        state: >-
+          {% set lat = state_attr('zone.home', 'latitude') %}
+          {% set lon = state_attr('zone.home', 'longitude') %}
+          {% set cur = this.state | default('') %}
+          {% set old = cur.split(',') %}
+          {% if lat is none or lon is none %}{{ cur }}
+          {% elif old | length == 2 and distance(lat, lon, old[0] | float(0), old[1] | float(0)) < 0.5 %}{{ cur }}
+          {% else %}{{ lat | round(3) }},{{ lon | round(3) }}{% endif %}
+
+rest:
+  - resource_template: >-
+      {% set a = states('sensor.position_anchor').split(',') %}
+      {% set lat = a[0] if a | length == 2 else state_attr('zone.home', 'latitude') %}
+      {% set lon = a[1] if a | length == 2 else state_attr('zone.home', 'longitude') %}
+      https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&lat={{ lat | float(0) | round(2) }}&lon={{ lon | float(0) | round(2) }}
+    headers:
+      User-Agent: "HomeAssistant-place-name-sensor/1.0 (private installation)"
+    scan_interval: 86400
+    timeout: 20
+    sensor:
+      - name: "Place name"
+        icon: mdi:map-marker
+        value_template: >-
+          {{ value_json.name or value_json.address.city | default(value_json.address.town | default(value_json.address.village | default(''))) }}
+
+automation:
+  - alias: "Place name follows the position"
+    triggers:
+      - trigger: state
+        entity_id: sensor.position_anchor
+        for: "00:02:00"
+      - trigger: time_pattern
+        minutes: "/15"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.platform == 'state' or (now() - states.sensor.position_anchor.last_changed) < timedelta(minutes=15) }}"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.place_name
+```
+
+Then enter `sensor.place_name` as `location` of the weather widget. Whatever keeps the location of
+Home Assistant up to date must write latitude and longitude together: half a position, for
+example a longitude of 0 while a sensor has no value yet, moves the anchor to a place you are not
+at.
 
 ## Places nearby
 

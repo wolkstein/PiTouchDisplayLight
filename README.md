@@ -17,6 +17,9 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
 The layout is set up in the editor or in the app configuration, see [DOCS.md](pi_touch_display_light/DOCS.md).
 
+The weather widgets can show the name of the place you are at. The app does not look it up itself;
+[DOCS.md](pi_touch_display_light/DOCS.md) describes how Home Assistant gets it from OpenStreetMap.
+
 ## Installation
 
 1. In Home Assistant, go to Settings > Apps > Install app and add this repository:

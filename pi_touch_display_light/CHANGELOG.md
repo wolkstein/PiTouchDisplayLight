@@ -5,6 +5,7 @@
 - One mistyped entity id no longer leaves the whole panel without values. White space around an id
   is removed; an id that Home Assistant would not accept is left out and named in the log.
 - When Home Assistant refuses the subscription to the entities, the log says so in words.
+- The documentation describes how to get a place name for the weather widget from OpenStreetMap in Home Assistant.
 
 ## 0.5.4
 
