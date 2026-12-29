@@ -2,36 +2,56 @@
 id: T-0052
 title: Show the widgets in the README with rendered pictures
 type: docs
-state: draft
-tier: small
+state: ready
+tier: standard
 created: 2026-12-29
 updated: 2026-12-29
 depends: []
-context: []
+context: [README.md, tools/check.py, docs/development/building.md, tools/check/cases.json]
 commits: []
+device_check: pending
 ---
 
 ## Goal
 
-Idea of the maintainer of 29 December 2026: `README.md` shows what the panel looks like, with pictures the app renders itself (`--snapshot` with demo data, as `python3 tools/check.py render` writes them), so that no picture holds anything of a private installation and every picture can be made again from the code. Proposed by the planner: four to six pictures (weather, controls, energy, places, the power bank widget), scaled down, in a folder outside `pi_touch_display_light/` such as `docs/images/` so that they do not get into the image and its size limit; and one command that writes them anew. To be decided when written: which pictures, their size, and whether a check warns when they differ from what the code renders now.
+`README.md` shows what the panel looks like, with pictures the app renders itself, so that no picture holds anything of a private installation and every picture can be made again from the code. Asked for by the maintainer on 29 December 2026: the English version, in portrait.
 
 ## Context
 
-_How the affected part works today, and the files to read (name them in `context:` above)._
+- `python3 tools/check.py render DIR` writes the pictures of all check layouts with demo data: 720x1280, 8-bit RGB PNG, about 2.7 MB each because the app writes them almost uncompressed (filter 0). Tried by the planner: compressing the same pixel rows again with `zlib` level 9 from the standard library gives 33 to 64 KiB per picture. No picture tool (Pillow, ImageMagick) is installed, and none may be required.
+- `tools/check.py` already reads PNG files (see where it uses `zlib` and `IHDR`).
+- The pictures wanted: `english-tab0.png` (weather), `english-tab1.png` (controls), `english-tab2.png` (energy), `english-tab3.png` (places), `power_en-tab0.png` (the power bank widget). In the last one the widget's card ends at about row 332; below it is a second card that exists only for the check (a hint for a wrong entity) and then empty space.
+- Why portrait, in the maintainer's words: the Raspberry Pi Touch Display 2 comes without rotation and is upright by default, the app draws through DRM as the display is, and there is no setting for the orientation yet.
+- The image of the app is built from `pi_touch_display_light/` only, and its workflow runs only for changes there. Pictures outside that folder do not get into the image.
 
 ## Scope
 
-Only what the goal says.
+1. `tools/check.py`: a new command `python3 tools/check.py pictures` that renders as `render` does (into a temporary directory) and writes five files into `docs/images/`: `weather.png`, `controls.png`, `energy.png`, `places.png` (the four English tabs, whole) and `power-bank.png` (the first 344 rows of `power_en-tab0.png`). Each is written as a valid PNG with the same pixels, compressed with `zlib` level 9, standard library only. If 344 rows cut into the card or leave more than a few rows of the second card, choose the row that ends just below the first card and say so. The full check (`python3 tools/check.py` without a command) does not run this and does not compare the files.
+2. Run it and commit the five files.
+3. `README.md`: a section `## What it looks like` after "Features", with the four tab pictures side by side (HTML `<img>` with `width="180"` and an `alt` text each, linked to the file) and the power bank picture below them (`width="360"`), and two or three sentences: the pictures are drawn by the app itself with demo data (`--snapshot --demo`); they are upright, 720x1280, because that is how the Raspberry Pi Touch Display 2 is built and the app draws to the display as it is; a setting for the orientation does not exist yet.
+4. `docs/development/building.md`: where the commands of `tools/check.py` are described, one or two lines on `pictures`: what it writes and when to run it (after a change that alters one of these views, in the same commit).
+
+No changelog line and no version bump: the app does not change. Nothing in `pi_touch_display_light/` changes.
 
 ## Acceptance criteria
 
-- [ ] Show the widgets in the README with rendered pictures
+- [ ] `python3 tools/check.py pictures` writes the five files, each a valid PNG of the right size (720x1280, the power bank one 720 wide and cut below its card), together below 400 KiB
+- [ ] Running it twice gives byte-identical files
+- [ ] `README.md` shows the pictures in the new section with the sentences on demo data and orientation
+- [ ] `python3 tools/check.py` passes; nothing in `pi_touch_display_light/` is changed
 
 ## Verification
 
-_How it is checked; after the work: what was run and what could not be verified._
+_To be filled in after the work; say which pictures you looked at._
+
+## Device check
+
+- [ ] The maintainer looks at the README on GitHub: the pictures appear, side by side, and are readable
 
 ## Log
+
+- 2026-12-29 planner-fable: device check none -> pending. How GitHub shows the README can only be seen there
+- 2026-12-29 wolkstein: draft -> ready. Written out by the planner
 
 ## Result
 
