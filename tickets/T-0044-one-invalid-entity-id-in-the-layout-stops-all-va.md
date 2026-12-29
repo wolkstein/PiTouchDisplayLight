@@ -2,7 +2,7 @@
 id: T-0044
 title: One invalid entity id in the layout stops all values from arriving
 type: bug
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-29
 updated: 2026-12-29
@@ -68,5 +68,6 @@ _To be written by the builder. Expected: an entity id entered with a space after
 ## Log
 
 - 2026-12-29 wolkstein: draft -> ready. Fault shown by the device log; specified by the planner
+- 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0044
 
 ## Result
