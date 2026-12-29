@@ -13,7 +13,7 @@ commits: []
 
 ## Goal
 
-Idea of the maintainer of 29 December 2026, after T-0039: the ESPHome component behind the AFERIY P280 widget (`ylianst/esp-fbot`) also serves other power stations (FOSSiBOT, SYDPOWER, AFERIY P210 and P310). The widget could become a power bank widget with a list of models in the editor, each with its full scales, the P280 among them. To be decided when written: whether the type `aferiy_p280` stays and gets a model field (layouts saved with it must keep working), where the scales of devices come from that nobody here has tried, and how the documentation marks them as untried. Depends on T-0039.
+Idea of the maintainer of 29 December 2026, after T-0039: the ESPHome component behind the AFERIY P280 widget (`ylianst/esp-fbot`) also serves other power stations (FOSSiBOT, SYDPOWER, AFERIY P210 and P310). The widget could become a power bank widget with a list of models in the editor, each with its full scales, the P280 among them. To be decided when written: whether the type `aferiy_p280` stays and gets a model field (layouts saved with it must keep working), where the scales of devices come from that nobody here has tried, and how the documentation marks them as untried. The maintainer on 29 December 2026: the list shows the other models greyed out and only the P280 can be chosen, until a model has been tried on a real device; so the scales of an untried device are not needed and nothing untried is promised. Depends on T-0039.
 
 ## Context
 
