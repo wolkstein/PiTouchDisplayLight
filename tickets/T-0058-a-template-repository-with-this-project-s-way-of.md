@@ -45,6 +45,13 @@ _What the maintainer has to try on the device, one "- [ ] ..." each; then: tools
 
 - 2026-12-30 planner-fable: Ideas of the planner for the template, from a talk with the maintainer about what to do differently; each to be decided when the template is written. (1) Rules as checks instead of text where possible: the version equal in all its places, a changelog line present, the context files of a ticket exist, a warning when a file grows past a line limit. (2) Keep test tooling instead of throwing it away: the scripted finger of T-0057 was deleted because its ticket said so, which was the planner's mistake. (3) An independent reviewer agent as the rule for tickets that concern safety, because the planner reviews tickets it wrote itself. (4) Keep the backlog of open functional tests visible and small: one test list per release, a warning in status past a threshold. (5) A version and a changelog for the way of working, and each project notes which one it follows. (6) Collect what the session reviews teach, with simple counts: blocked tickets, review findings, faults found only in the functional test.
 - 2026-12-30 planner-fable: Decided by the maintainer on 30 December 2026: the template is named claude-code-projekt-template, and it takes over the list of functional tests on GitHub (T-0065: tools/tickets_github.py, the workflow tests.yaml, testplan --github and --from-issue). The template is private, so reading the issue back needs a token there (GITHUB_TOKEN); say so in its documents. It also takes over T-0062 (independent review, test rounds, tooling kept) and T-0063 (the rules step; its checks for version and map are this app's and become examples or hooks for a project's own rules). Two rules proposed by the planner for the template, from a talk about keeping the process stable over many sessions: when a prompt departs from the process, the agent says so once and then follows the user's decision; the way of working itself changes only through a ticket, never in passing.
+- 2026-12-30 planner-fable: decided by the maintainer: the local folder is
+  `~/claude-code-projekt-template` in WSL, and the template is English. The repository was
+  made there by copying the way of working from this repository at commit 653c457, unchanged,
+  as its first commit. The work continues there, by that repository's own tickets: T-0001 (the
+  check command as a skeleton), T-0002 (the project's documents as skeletons), T-0003 (the
+  rules no longer name this project; the two new rules), T-0004 (a README and a version of the
+  way of working). Left as an idea there: collecting counts from the session reviews.
 
 ## Result
 
