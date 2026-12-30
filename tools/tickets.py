@@ -29,6 +29,7 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py list --tests           the functional tests that are still open
     tools/tickets.py session start | end | show
     tools/tickets.py claude-setup           install agents, skills and the status hook into .claude/
+    tools/tickets.py claude-setup --check   change nothing: compare .claude/ with tools/claude/
 """
 import argparse
 import datetime
@@ -1174,7 +1175,23 @@ def cmd_claude_setup(args):
     """Copies tools/claude/ into .claude/ without replacing anything that is already there."""
     src, dst = ROOT / "tools" / "claude", ROOT / ".claude"
     copied = kept = 0
-    for f in sorted(p for p in src.rglob("*") if p.is_file()):
+    files = sorted(p for p in src.rglob("*") if p.is_file())
+    if args.check:
+        missing = differs = 0
+        for f in files:
+            target = dst / f.relative_to(src)
+            name = target.relative_to(ROOT)
+            if not target.is_file():
+                missing += 1
+                print(f"missing {name}: claude-setup installs it")
+            elif target.read_bytes() != f.read_bytes():
+                differs += 1
+                print(f"differs {name}: may be your own change; for the template's version delete it and run claude-setup")
+            else:
+                print(f"present {name}")
+        print(f"{len(files) - missing - differs} present, {missing} missing, {differs} different. Nothing was changed.")
+        return 1 if missing or differs else 0
+    for f in files:
         target = dst / f.relative_to(src)
         if target.exists():
             kept += 1
@@ -1251,7 +1268,9 @@ def main():
     p.add_argument("--yes", action="store_true", help="really remove, including uncommitted work")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_abandon)
-    sub.add_parser("claude-setup", help="install agents, skills and the status hook into .claude/").set_defaults(fn=cmd_claude_setup)
+    p = sub.add_parser("claude-setup", help="install agents, skills and the status hook into .claude/")
+    p.add_argument("--check", action="store_true", help="change nothing: say what is present, missing or different")
+    p.set_defaults(fn=cmd_claude_setup)
     p = sub.add_parser("session", help="start or end a work session")
     p.add_argument("action", choices=("start", "end", "show"))
     p.set_defaults(fn=cmd_session)

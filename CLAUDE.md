@@ -26,7 +26,9 @@ The rules are in `docs/`. What to read, and when, is step 1 of "Every session" b
 The `.claude/` folder is not part of the repository. `python3 tools/tickets.py claude-setup`
 installs the project's builder and reviewer agents, the skills `/session-start`,
 `/session-end` and `ptdl-dev`, and a hook that shows the status automatically. Offer it once
-if they are missing; everything also works without them.
+if they are missing; everything also works without them. `claude-setup --check` changes nothing
+and says which of these files are present, missing or different. A guide to the first session:
+`docs/development/first-session.md`.
 
 ## Planning and building
 

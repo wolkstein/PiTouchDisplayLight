@@ -66,6 +66,7 @@ test by the maintainer; the open ones are listed in the issue
 [Functional tests](https://github.com/wolkstein/PiTouchDisplayLight/issues?q=label%3Afunctional-tests),
 and confirmed ones stay there, struck through. Roles and tiers: [docs/development/workflow.md](docs/development/workflow.md).
 Start with [docs/PROJECT.md](docs/PROJECT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Your first session with Claude Code: [docs/development/first-session.md](docs/development/first-session.md).
 
 To try the app without hardware:
 

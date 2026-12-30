@@ -24,7 +24,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app, the tools, `PROJECT.md` or this file |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
-| `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
+| `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [first-session.md](first-session.md) (the first Claude Code session), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
 | `tools/claude/` | Templates for a local `.claude/` (agents, skills, session-start hook); installed with `tools/tickets.py claude-setup` |
 
 ## The program

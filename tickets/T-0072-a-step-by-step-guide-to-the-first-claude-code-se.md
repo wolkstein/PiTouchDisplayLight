@@ -2,7 +2,7 @@
 id: T-0072
 title: A guide to the first Claude Code session, with a first prompt that checks the setup
 type: docs
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2026-12-30
@@ -92,12 +92,12 @@ AI tools; the template repository (T-0058 takes the guide over).
 
 ## Acceptance criteria
 
-- [ ] `claude-setup --check` reports present, missing and differing files, changes nothing, and its exit code is 0 only when everything is present and equal
-- [ ] `claude-setup` without the option behaves as before
-- [ ] `docs/development/first-session.md` holds the steps in the order of Scope 2 and the prompt of Scope 3
-- [ ] Every command named in the guide exists and was run once; every link points to a file that exists
-- [ ] README, CONTRIBUTING, CLAUDE.md and the architecture table point to the guide as in Scope 4
-- [ ] `python3 tools/check.py --quick` passes (the step `rules` warns for no new file over its limit)
+- [x] `claude-setup --check` reports present, missing and differing files, changes nothing, and its exit code is 0 only when everything is present and equal
+- [x] `claude-setup` without the option behaves as before
+- [x] `docs/development/first-session.md` holds the steps in the order of Scope 2 and the prompt of Scope 3
+- [x] Every command named in the guide exists and was run once; every link points to a file that exists
+- [x] README, CONTRIBUTING, CLAUDE.md and the architecture table point to the guide as in Scope 4
+- [x] `python3 tools/check.py --quick` passes (the step `rules` warns for no new file over its limit)
 
 ## Verification
 
@@ -106,6 +106,27 @@ complete one, one with a changed and a missing file; show the output and the exi
 `python3 tools/tickets.py check`, `python3 tools/check.py --quick`. After the work: what was
 actually run, and what was not verified. Not verifiable by a builder: whether a fresh Claude
 Code session answers the prompt as the guide says; that is the functional test.
+
+Run by the builder, 30 December 2026:
+
+- A local clone of the branch with the change copied over it, in the session scratchpad:
+  `claude-setup --check` without `.claude/`: 8 lines `missing`, "0 present, 8 missing, 0 different",
+  exit 1, no `.claude/` made. After `claude-setup` (8 installed): "8 present", exit 0. With one
+  line added to the session-start skill and `ticket-reviewer.md` removed: `differs` and `missing`
+  lines, "6 present, 1 missing, 1 different", exit 1, checksums of `.claude/` unchanged.
+  `claude-setup` then installed the missing file and printed `kept your own ...` as before.
+- `tools/tickets.py` has 1282 lines (limit 1300); the guide has 92 ("about 90").
+- Commands of the guide run: `python3 --version` (3.12.3), `git --version`, `docker --version`,
+  `docker info`, `claude --version` (2.1.358), `git clone` of the public URL and `git pull` in it,
+  `status` and `check` there (0 problems, no session open, no file changed).
+- Relative links of the guide, README, CONTRIBUTING and architecture.md: all files exist.
+- The tools import only the standard library and two modules of `tools/` itself.
+- `python3 tools/check.py --quick`: all steps PASS (touch skipped). The full `python3 tools/check.py`, in state
+  `review`: all steps PASS (touch 66 of 66).
+
+Not verified: `claude` started interactively, `/model`, `/session-start`, `/session-end`, forking
+on GitHub, Windows without an existing setup, Python 3.8 itself, and whether a fresh session
+answers the prompt as the guide says (functional test).
 
 ## Functional test
 
@@ -120,5 +141,7 @@ Code session answers the prompt as the guide says; that is the functional test.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0072
+- 2026-12-30 ticket-builder: in_progress -> review. claude-setup --check, docs/development/first-session.md and the links to it
+- 2026-12-30 wolkstein: finished ticket/T-0072 at 484f60f725838f91dcd5e3a4a5d30bdeb0b18dd6
 
 ## Result

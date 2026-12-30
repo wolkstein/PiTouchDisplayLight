@@ -43,9 +43,9 @@ same licence.
 
 ## Using Claude Code
 
-`CLAUDE.md` is read by Claude Code on its own and holds the rules. The `.claude/` folder is not
-in the repository. `python3 tools/tickets.py claude-setup` installs the project's agents,
-skills and a session-start hook into your own `.claude/`; the hook only runs
+Setting it up and starting the first session, step by step:
+[docs/development/first-session.md](docs/development/first-session.md). `CLAUDE.md` is read by
+Claude Code on its own and holds the rules. The installed session-start hook only runs
 `tools/tickets.py status`.
 
 Whatever AI tool you use: have it read the three documents named above before it does anything,
