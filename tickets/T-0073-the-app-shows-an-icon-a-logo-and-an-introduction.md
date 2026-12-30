@@ -2,14 +2,14 @@
 id: T-0073
 title: The app shows an icon, a logo and an introduction in the Home Assistant app store
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [README.md, docs/PROJECT.md, docs/development/architecture.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/config.yaml, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/src/ptdl.h, tools/check/budgets.json]
-commits: []
+commits: [d538baa]
 functional_test: pending
 ---
 
@@ -155,5 +155,15 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
 - 2026-12-30 ticket-builder: functional test pending -> pending
 - 2026-12-30 ticket-builder: in_progress -> review. icon, logo, store introduction, installation text and fault part; 0.7.2
 - 2026-12-30 wolkstein: finished ticket/T-0073 at 48f7078e32e3251a8d041e0e2b133d9d8dd204ac
+- 2026-12-30 planner-fable: review, accept. Read every changed text against the source: the two
+  log lines exist in `main.c`, the default layout is the one weather widget step 4 names, the
+  kernel line is the one of T-0069. Looked at both pictures. `python3 tools/check.py` on the
+  squashed change: all steps pass, touch 66 of 66, image 19188 of 22000 KiB; drawing the
+  pictures again changes no file. The exceptions in `.gitignore` were needed and are right.
+  Honest limits of the text, kept from the builder's report: the advice for a dark display is
+  reasoning, not an observed case; the sidebar entry is worded with "if the app is shown there".
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
+
+The app folder has `icon.png` (256x256, a portrait panel in the app's colours), `logo.png` (500x200, the motif and the name on a dark plate) and a `README.md` of 14 lines as the introduction in the store; `tools/draw_icon.py` writes both pictures with the standard library, the name comes from `tools/draw_icon_name.png`. The root README's installation part names `aarch64`, what was seen of the display on one device, a one-click link and the menu for adding the repository, and a fourth step. `DOCS.md` has the part "When something does not work" (no display found; a picture but no touch), which also closes T-0069. Version 0.7.2. Sizes, file names and the link were checked against the documentation of Home Assistant; how the store shows them is the functional test.

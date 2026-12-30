@@ -2,14 +2,14 @@
 id: T-0069
 title: After a system restart the touch controller is missing and the panel takes no touch
 type: bug
-state: draft
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
-context: []
-commits: []
+context: [pi_touch_display_light/DOCS.md]
+commits: [d538baa]
 ---
 
 ## Goal
@@ -62,15 +62,18 @@ Not part of it: changing the operating system.
 
 ## Acceptance criteria
 
-- [ ] _To be written when the cause is known_
+- [x] The cause of the missing touch is shown by evidence
+- [x] The documentation says how to recognise the case and what helps
 
 ## Verification
 
-_To be written with the plan._
+The kernel lines were read from the host's journal for the start without touch and for two
+starts with touch (see the log). The paragraph in `DOCS.md` was written with T-0073 and
+compared with these lines by the planner. Not tried: binding the driver again by hand.
 
 ## Functional test
 
-_To be written with the plan._
+_None: the fault cannot be provoked._
 
 ## Log
 
@@ -108,5 +111,11 @@ _To be written with the plan._
   A paragraph in `DOCS.md` would: the log line `no touch device found`, the kernel lines to
   look for, and that a restart of the system brings the touch back. The repair by hand
   (binding the driver again) is still untried.
+- 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 planner-fable: ready -> in_progress
+- 2026-12-30 planner-fable: in_progress -> review
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
+
+The touch was missing because the touch controller did not answer the kernel's driver in that start of the system (`Goodix-TS 11-005d: probe with driver Goodix-TS failed with error -121`); the app only reported that no touch device existed. Nothing in the app was changed. `DOCS.md` has a part "When something does not work" since 0.7.2 (T-0073) that names the log lines and the remedy, a restart of the whole system.
