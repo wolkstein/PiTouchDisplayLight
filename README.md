@@ -12,6 +12,7 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 - Widgets made for one device, kept apart from the general ones: so far the AFERIY P280 power bank through ESPHome
 - Coloured zones for gauges and bars, e.g. red/yellow/green for a battery or a tank
 - A footer grid of buttons that stays visible on every tab
+- A hold time for switches and footer buttons: a button can wait for a hold of up to 5 seconds before it acts, with a bar that shows the progress, see [DOCS.md](pi_touch_display_light/DOCS.md#hold-time)
 - A layout editor inside Home Assistant with entity suggestions; changes show up without a restart
 - Live values through the Home Assistant WebSocket API, no polling
 - About 10 MB of RAM
@@ -37,6 +38,12 @@ The app draws these pictures itself, with invented demo data (`--snapshot --demo
 720x1280, because that is how the Raspberry Pi Touch Display 2 is built and the app draws to the
 display as it is. A setting for the orientation does not exist yet.
 
+## Status
+
+In daily use on the maintainer's panel; what each version changed is in
+[CHANGELOG.md](pi_touch_display_light/CHANGELOG.md). Tested on one Raspberry Pi 5 with the Raspberry Pi
+Touch Display 2 under Home Assistant OS; nothing else has been tried yet.
+
 ## Installation
 
 1. In Home Assistant, go to Settings > Apps > Install app and add this repository:
@@ -47,10 +54,20 @@ display as it is. A setting for the orientation does not exist yet.
 
 Other apps that use the same display (an X11 kiosk, for example) must be stopped.
 
-## Development
+## How this project is built
 
-The project is developed with tickets, planned sessions and reviews, by people and AI agents
-alike. Start with [docs/PROJECT.md](docs/PROJECT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+Every change is a ticket in [tickets/](tickets/). The maintainer and an AI planner write the tickets;
+AI builders of three tiers (small, standard, complex) build them, one ticket each. Nothing is done
+without a review by someone other than its builder, and a change that could switch a load gets an
+independent review. `tools/check.py` runs on each push or pull request that touches the app or the
+tools: it builds the app, renders the pictures, checks the size limits, runs a mock Home Assistant and
+scripted touches, and checks the YAML files and the rules. What needs the real display is a functional
+test by the maintainer; the open ones are listed in the issue
+[Functional tests](https://github.com/wolkstein/PiTouchDisplayLight/issues?q=label%3Afunctional-tests),
+and confirmed ones stay there, struck through. Roles and tiers: [docs/development/workflow.md](docs/development/workflow.md).
+Start with [docs/PROJECT.md](docs/PROJECT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+To try the app without hardware:
 
 ```sh
 cd pi_touch_display_light
