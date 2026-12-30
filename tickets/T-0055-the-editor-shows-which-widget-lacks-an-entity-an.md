@@ -5,11 +5,11 @@ type: feature
 state: done
 tier: standard
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/config.yaml, pi_touch_display_light/src/ptdl.h, docs/development/building.md]
 commits: [9327301]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -80,7 +80,7 @@ would cover the border.
 - [x] In the editor a new widget shows the orange mark and line until an entity is chosen; typing in the field is not disturbed
 - [x] Saving with an unfinished widget shows the warning in the status line, scrolls to the field, and the other widgets are on the panel
 - [x] A new footer button behaves the same
-- [ ] In the editor a new widget of type energy shows the grey line `Needs no entity: reads the energy dashboard of Home Assistant.` in place of entity fields, and no orange mark. A layout in which every widget and footer button has its entity saves with the usual message, without a warning
+- [x] In the editor a new widget of type energy shows the grey line `Needs no entity: reads the energy dashboard of Home Assistant.` in place of entity fields, and no orange mark. A layout in which every widget and footer button has its entity saves with the usual message, without a warning
 
 ## Log
 
@@ -91,6 +91,8 @@ would cover the border.
 - 2026-12-30 wolkstein: finished ticket/T-0055 at 3e7d8b2d6ff162a60509260374715b67d5ff4467
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner, see Result
 - 2026-12-30 maintainer: functional test, ticked item(s) 1, 2, 3. ticked on GitHub
+- 2026-12-31 maintainer: functional test, ticked item(s) 4. A new energy widget shows the grey line in German and no mark; saving works without a warning.
+- 2026-12-31 maintainer: functional test pending -> confirmed
 
 ## Result
 
