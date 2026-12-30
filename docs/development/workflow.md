@@ -134,6 +134,8 @@ tickets wait.
 thing under test. The workflow `tests.yaml` writes the issue after a push to `main` that changes
 a ticket or the tool, and on request (`workflow_dispatch`, on `main` only); it keeps the ticks that are not read
 back yet. The issue is as public as the repository: it shows what has been tried and what has not.
+What is ticked in its ticket stays in the list, struck through, and confirmed tickets stay in a
+folded part at the end (the oldest are left out when the body would get too long for GitHub).
 
 1. Tick in the issue what was tried and worked. Leave the rest, also what failed.
 2. `python3 tools/tickets.py testplan --from-issue` ticks the same items in the tickets, with the

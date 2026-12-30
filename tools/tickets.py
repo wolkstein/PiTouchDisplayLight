@@ -664,18 +664,17 @@ def cmd_list(args):
 
 def open_tests():
     """What waits for its test: [(id, title, [(number, text)])] with the open items, newest ticket first,
-    the ids of the tickets whose items are all ticked, and {(id, number): text} of all their items."""
-    plan, all_ticked, current = [], [], {}
+    and the ids of the tickets whose items are all ticked."""
+    plan, all_ticked = [], []
     for t in sorted(waiting_for_test(load_view()), key=lambda d: d.meta.get("id", ""), reverse=True):
         tid = t.meta.get("id", "?")
         items = test_items(t.sections().get("Functional test", ""))
-        current.update({(tid, n): text for n, (_, text) in enumerate(items, 1)})
         todo = [(n, text) for n, (ticked, text) in enumerate(items, 1) if not ticked]
         if todo:
             plan.append((tid, t.meta.get("title", ""), todo))
         else:
             all_ticked.append(tid)
-    return plan, all_ticked, current
+    return plan, all_ticked
 
 
 def cmd_testplan(args):
@@ -691,10 +690,10 @@ def cmd_testplan(args):
             former = Path(args.keep).read_text(encoding="utf-8", errors="replace") if args.keep else ""
         except OSError as e:
             raise SystemExit(f"--keep: {args.keep} cannot be read: {e.strerror}")
-        print(tickets_github.body(*open_tests(), former))
+        print(tickets_github.body(sys.modules[__name__], former))
         return 0
     print(f"# {args.title or 'Functional test round, ' + today()}")
-    plan, all_ticked, _ = open_tests()
+    plan, all_ticked = open_tests()
     for tid, title, todo in plan:
         print(f"\n## {tid}: {title}\n")
         for n, text in todo:

@@ -1,4 +1,4 @@
-"""The open functional tests as the body of a GitHub issue, and the ticks read back from it.
+"""The functional tests as the body of a GitHub issue, and the ticks read back from it.
 
 Part of tools/tickets.py ("testplan --github" and "testplan --from-issue"), which imports it; what
 needs the tickets is called on the module that is passed in as 'tool'.  The issue is written by
@@ -7,7 +7,8 @@ needs the tickets is called on the module that is passed in as 'tool'.  The issu
 Whatever is read from the issue is data from outside: of its body only lines of the exact form of a
 ticked mark are used.  Of such a line the ticket number and the item number say which item is meant,
 and the text after them is only compared: a number is a position, so the tick counts only when that
-text is still the text of the item.
+text is still the text of the item.  What is ticked in its ticket is written struck through, which is
+not that form: such a line is never read back.
 """
 import argparse
 import http.client
@@ -24,14 +25,16 @@ LABEL = "functional-tests"
 AUTHOR = "github-actions[bot]"
 # A ticked item as body() writes it, for example "- [x] **T-0057.3** text".
 TICKED = re.compile(r"- \[[xX]\] \*\*(T-[0-9]{4})\.([1-9][0-9]{0,2})\*\*(?= |$)(.*)")
+# The most characters the body gets; GitHub refuses one of more than 65536.
+LIMIT = 60000
 CHANGED = "not taken, the item has changed since the list was written"
 # The remote URL of a repository on github.com, in its https, ssh and short forms.
 REMOTE = re.compile(r"(?:(?:https|ssh)://(?:[^/@]*@)?github\.com(?::[0-9]+)?/|(?:[^/@]*@)?github\.com:)"
                     r"([\w.-]+/[\w.-]+?)(?:\.git)?/?")
-INTRO = """These are the functional tests of this project that are still to be done: each is tried for real, on \
+INTRO = """These are the functional tests of this project: each is tried for real, on \
 the thing that was made. The list is generated from the tickets of the repository, so a change to its text is lost. \
 Tick what was tried and worked; there is nothing else to do. The ticks are read back into the tickets, and the list \
-is written anew after a push to `main`."""
+is written anew after a push to `main`. A line that is struck through has been tried and is recorded in the tickets."""
 
 
 def ticked_marks(text):
@@ -48,30 +51,72 @@ def ticked_marks(text):
     return found
 
 
-def body(plan, all_ticked, current, former):
+def listed(tool):
+    """The tickets of the list, newest first: those that wait for their test and those that are confirmed,
+    each as [(id, title, [(number, done, text)])].  Every item of a confirmed ticket is done."""
+    pending, confirmed = [], []
+    for t in sorted(tool.load_view(), key=lambda d: d.meta.get("id", ""), reverse=True):
+        value = t.meta.get("functional_test")
+        if value not in ("pending", "confirmed"):
+            continue
+        items = tool.test_items(t.sections().get("Functional test", ""))
+        items = [(n, done or value == "confirmed", text) for n, (done, text) in enumerate(items, 1)]
+        (pending if value == "pending" else confirmed).append((t.meta.get("id", "?"), t.meta.get("title", ""), items))
+    return pending, confirmed
+
+
+def item_line(tid, n, done, text, kept):
+    """An item of the body.  A done one is struck through, which TICKED does not match."""
+    mark = f"**{tid}.{n}**"
+    if done:
+        return f"- [x] ~~{f'{mark} {text}'.rstrip()}~~"
+    return f"- [{'x' if (tid, n) in kept else ' '}] {mark} {text}"
+
+
+def body(tool, former):
     """The body of the issue.
 
-    plan holds (ticket id, title, [(number, text)]) with the open items, all_ticked the ids of the
-    tickets that only wait to be confirmed, current {(id, number): text} every item of the tickets
-    that wait, former the body that is replaced: what is ticked there, still open and still has the
-    same text stays ticked.  A tick on an item with another text is named on stderr.
+    former is the body that is replaced: what is ticked there, still open and still has the same
+    text stays ticked.  A tick on an item with another text is named on stderr.  A body longer than
+    LIMIT leaves out the oldest confirmed tickets.
     """
+    pending, confirmed = listed(tool)
+    current = {(tid, n): text for tid, _, items in pending for n, _, text in items}
     ticked = ticked_marks(former)
     kept = {mark for mark, texts in ticked.items() if mark in current and current[mark] in texts}
     for tid, n in ticked:
         if (tid, n) in current and (tid, n) not in kept:
             print(f"{CHANGED}: {tid}.{n}", file=sys.stderr)
-    out = [INTRO]
-    for tid, title, items in plan:
-        out.append(f"\n## {tid}: {title}\n")
-        out += [f"- [{'x' if (tid, n) in kept else ' '}] **{tid}.{n}** {text}" for n, text in items]
-    if plan:
-        out.append(f"\n{len(plan)} ticket(s) with {sum(len(items) for _, _, items in plan)} open item(s).")
+
+    top = [INTRO]
+    for tid, title, items in pending:
+        top.append(f"\n## {tid}: {title}\n")
+        top += [item_line(tid, n, done, text, kept) for n, done, text in items]
+    todo = [sum(not done for _, done, _ in items) for _, _, items in pending]
+    done = sum(done for _, _, items in pending + confirmed for _, done, _ in items)
+    if any(todo):
+        last = f"{sum(n > 0 for n in todo)} ticket(s) with {sum(todo)} open item(s), {done} item(s) done."
     else:
-        out.append("\n**No functional test is open.**")
+        last = f"**No functional test is open.** {done} item(s) done."
+    all_ticked = [tid for (tid, _, _), n in zip(pending, todo) if not n]
     if all_ticked:
-        out.append(f"\nAll items ticked, still to be confirmed: {', '.join(all_ticked)}.")
-    return "\n".join(out)
+        last += f" All items ticked, still to be confirmed: {', '.join(all_ticked)}."
+
+    for left_out in range(len(confirmed) + 1):
+        folded = []
+        if confirmed:
+            noun = "ticket" if len(confirmed) == 1 else "tickets"
+            folded.append(f"\n<details><summary>Confirmed: {len(confirmed)} {noun}</summary>")
+            for tid, title, items in confirmed[:len(confirmed) - left_out]:
+                folded.append(f"\n### {tid}: {title}\n")
+                folded += [item_line(tid, n, True, text, kept) for n, _, text in items]
+            if left_out:
+                folded.append(f"\n{left_out} older confirmed ticket(s) are left out here, the list would be too long.")
+            folded.append("\n</details>")
+        text = "\n".join(top + folded + ["\n" + last])
+        if len(text) < LIMIT:  # print() adds the last line end
+            break
+    return text
 
 
 def repository(tool):
