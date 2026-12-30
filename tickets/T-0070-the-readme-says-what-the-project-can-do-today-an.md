@@ -2,7 +2,7 @@
 id: T-0070
 title: The README tells a first reader what the app can do and how the project is built
 type: docs
-state: ready
+state: in_progress
 tier: small
 review: planner
 created: 2026-12-30
@@ -96,5 +96,6 @@ _None: nothing on the device changes._
   up to date with the day's changes (it was not) and how a search from outside can learn how
   the project is built.
 - 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0070
 
 ## Result
