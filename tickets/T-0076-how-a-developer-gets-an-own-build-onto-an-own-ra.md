@@ -49,5 +49,17 @@ _To be written with the plan._
 ## Log
 
 - 2026-12-30 planner-fable: drafted.
+- 2026-12-30 maintainer: the way to describe is the fork with its own image, installed as an app
+  repository of its own. Building on the device is not followed: the only device has 1 GB of
+  RAM. An emulation (QEMU), which would also allow other architectures, is not worth the effort
+  now.
+- 2026-12-30 planner-fable: what the fork way needs, from reading the files, none of it tried:
+  the workflow `image.yaml` already pushes to the registry of the repository's owner, so a fork
+  builds its own image once its Actions are switched on; the fork must change `image:` in
+  `config.yaml` and the address in `repository.yaml` to its own, and must keep that change out
+  of a pull request; the package on GitHub must be public for Home Assistant to pull it. Before
+  this is written into `building.md` someone has to do it once with a real fork (a second
+  account, or a contributor), and the two apps (the original and the fork's) must be told apart
+  on one device (same slug: only one of them can be installed).
 
 ## Result
