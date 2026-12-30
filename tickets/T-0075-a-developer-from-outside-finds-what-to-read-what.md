@@ -2,7 +2,7 @@
 id: T-0075
 title: A developer from outside finds what to read, what to install and how to contribute
 type: docs
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-30
@@ -96,5 +96,6 @@ how GitHub shows the templates.
   a contributor and are their own choice; what counts is that the checks pass afterwards.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0075
 
 ## Result
