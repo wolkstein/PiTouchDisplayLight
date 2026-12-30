@@ -41,6 +41,10 @@ Only what the goal says.
 _How it is checked; after the work: what was run and what could not be verified._
 
 ## Log
+- 2026-12-30 planner-fable: the maintainer saw on the device (0.7.1) that a second finger on
+  another button cancels a running hold, and that two fingers on two buttons start nothing. The
+  maintainer wants it to stay so: a button for a load acts only on one clear finger. No case of
+  the touch check holds this yet; a case with two fingers belongs to this ticket.
 
 ## Result
 

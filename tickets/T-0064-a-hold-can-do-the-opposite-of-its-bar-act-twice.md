@@ -89,7 +89,7 @@ Not in scope: what a tap on a button without a hold time does (T-0060, T-0061); 
 
 - [ ] In the editor, in the browser the maintainer uses: `1,5` and `1.5` as hold time are both kept after saving and reloading the page; `abc` is marked and reported at saving
 - [ ] A button for a cover with a hold time: when the cover's state changes during the hold, the bar disappears and nothing is sent
-- [ ] Holding a button again while it shows `...` does nothing
+- [x] Holding a button again while it shows `...` does nothing
 
 ## Review
 
@@ -135,6 +135,7 @@ The planner read the whole change to the C code and ran `python3 tools/check.py`
 - 2026-12-30 ticket-builder-complex: in_progress -> review. point 6: the wait belongs to the entity, hold times outside 0 to 5 become the nearest limit and are reported and logged
 - 2026-12-30 wolkstein: finished ticket/T-0064 at 2aaea2bed8ca59112186d48ae81553d0eb024620
 - 2026-12-30 planner-fable: review -> done. Independent review in two rounds, accept; the planner decided each finding, see Review
+- 2026-12-30 maintainer: functional test, ticked item(s) 3. Tried on the device with 0.7.1, with two footer buttons for the same switch: while one shows '...' a hold of the other does nothing. Also seen: a second finger on another button sets the running bar back to nothing, and two fingers on two buttons start nothing; only one finger on one button acts.
 
 ## Result
 
