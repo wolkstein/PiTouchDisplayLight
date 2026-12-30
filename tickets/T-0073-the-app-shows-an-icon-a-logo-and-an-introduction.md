@@ -3,7 +3,7 @@ id: T-0073
 title: The app shows an icon, a logo and an introduction in the Home Assistant app store
 type: feature
 state: draft
-tier: small
+tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
@@ -46,7 +46,26 @@ introduction: the folder `pi_touch_display_light/` has no `icon.png`, no `logo.p
   if it is small, and named in `docs/development/architecture.md`.
 - Changelog and version.
 
-Not part of it: pictures of the panel in the store text (the root README has them).
+Added on 30 December 2026, from the remarks of someone who read the repository from outside
+(given to the planner by the maintainer; each checked against the repository and found true):
+
+- Root `README.md`, "Installation": it does not say that the app is built for `aarch64` only
+  (`config.yaml`, `arch`), nor whether the display has to be set up in Home Assistant OS first
+  (open question to the maintainer, see the log). Step 1 does not say where the repository is
+  entered (the menu "Repositories" of the app store); a button through my.home-assistant.io
+  that adds the repository with one click is missing (the builder checks the exact form of that
+  link in the documentation of my.home-assistant.io). The steps end at the log: a fourth step
+  is missing, what the display shows first and that the layout is changed under "Touch Panel"
+  in the sidebar.
+- No part on faults. Two are known: no display found, and a picture without touch. For the
+  second, T-0069 holds the evidence: the kernel log line `Goodix-TS ...: probe with driver
+  Goodix-TS failed`, the app's line `WARNING: no touch device found, display runs without
+  input`, and that a restart of the whole system (not of the app) brings the touch back. A
+  short part "When something does not work" in `DOCS.md` with these two, each with the log line
+  to look for and the remedy; the root README links to it. This closes T-0069.
+
+Not part of it: a way back from the editor's layout to the configuration (T-0074, it needs a
+change to the app). Not part of it: pictures of the panel in the store text (the root README has them).
 
 ## Acceptance criteria
 
@@ -63,5 +82,9 @@ _To be written with the plan._
 ## Log
 
 - 2026-12-30 planner-fable: drafted on the maintainer's observation.
+- 2026-12-30 planner-fable: scope widened by the remarks on the installation text; tier raised
+  to standard. Open questions to the maintainer before this is ready: the motif of the icon;
+  whether the logo carries the name; whether the Touch Display 2 runs under Home Assistant OS
+  without any setup, or what had to be set.
 
 ## Result
