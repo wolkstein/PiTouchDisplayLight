@@ -29,6 +29,14 @@ add_executable(pi-touch-display-light src/main.c src/config.c src/ha.c src/ws.c 
   src/integrations/aferiy_p280/ui_aferiy_p280.c)
 target_compile_options(pi-touch-display-light PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_include_directories(pi-touch-display-light PRIVATE src)
+# Test build only, never in a release: the scripted finger of tools/test_touch.py
+set(PTDL_FINGER "" CACHE FILEPATH "Path of tools/check/touch/finger.c, empty = no test code")
+if(PTDL_FINGER)
+  target_sources(pi-touch-display-light PRIVATE ${PTDL_FINGER})
+  set_source_files_properties(${PTDL_FINGER} PROPERTIES COMPILE_OPTIONS "-Werror;-Wno-error=cpp")     # cpp: notes in LVGL headers
+  target_compile_definitions(pi-touch-display-light PRIVATE PTDL_FINGER=1)
+  target_compile_options(pi-touch-display-light PRIVATE -g)
+endif()
 find_package(Threads REQUIRED)
 find_package(CURL REQUIRED)
 target_link_libraries(pi-touch-display-light PRIVATE lvgl cjson m Threads::Threads CURL::libcurl)

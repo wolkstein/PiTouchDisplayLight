@@ -4,14 +4,16 @@
     python3 tools/check.py [--quick]
     python3 tools/check.py [--quick] render DIR
     python3 tools/check.py [--quick] pictures
+    python3 tools/check.py [--quick] touch [--valgrind] [CASE ...]
 
 One PASS, WARN or FAIL line per step, exit code 0 only when none fails. `render` only writes the pictures
 of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
 clock fixed, so that two runs of the same code give byte-identical files. `pictures` writes the
-pictures of the README to docs/images. The limits for program size and memory use are in
+pictures of the README to docs/images. `touch` only runs the scripted finger (tools/test_touch.py).
+The limits for program size and memory use are in
 tools/check/budgets.json, as are those for the length of files; raising one is a decision of the
 planner (docs/development/workflow.md).
---quick uses the app image as it is, if there is one.
+--quick uses the app image as it is, if there is one, and leaves the step touch out of a full run.
 
 Needs Docker on Linux. Standard library only.
 """
@@ -357,6 +359,13 @@ def step_mock():
     run([sys.executable, os.path.join(ROOT, "tools", "test_app.py"), "--no-build", "--image", APP_IMAGE], 180)
 
 
+TEST_TOUCH = [sys.executable, os.path.join(ROOT, "tools", "test_touch.py"), "--no-build"]
+
+
+def step_touch():
+    return run(TEST_TOUCH).splitlines()[-1]         # "N of N cases passed in S s"
+
+
 def step_yaml():
     files = [os.path.relpath(f, ROOT) for pattern in ("*.yaml", "pi_touch_display_light/*.yaml", ".github/workflows/*.yaml")
              for f in sorted(glob.glob(os.path.join(ROOT, pattern)))]
@@ -473,6 +482,9 @@ def main():
     sub = parser.add_subparsers(dest="mode")
     sub.add_parser("render", help="only write the pictures of all layouts and cases").add_argument("dir")
     sub.add_parser("pictures", help="only write the pictures of the README to docs/images")
+    touch = sub.add_parser("touch", help="only run the cases of the scripted finger")
+    touch.add_argument("--valgrind", action="store_true", help="under valgrind; without CASE those marked for it")
+    touch.add_argument("case", nargs="*", help="part of the name of a case")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
 
@@ -483,9 +495,16 @@ def main():
     if args.mode == "pictures":
         return 0 if built and report("pictures", pictures) else 1
 
+    if args.mode == "touch":
+        cases = (["--valgrind"] if args.valgrind else []) + ["--"] + args.case
+        return subprocess.run(TEST_TOUCH + cases).returncode if built else 1
+
     passed = [built]
+    if args.quick:
+        print("SKIP  touch (--quick)")
     for name, step, needs_image in (("render", step_render, True), ("budgets", step_budgets, True),
                                     ("mock test", step_mock, True),
+                                    *([] if args.quick else [("touch", step_touch, True)]),
                                     ("YAML files", step_yaml, False), ("editor script", step_editor, False),
                                     ("rules", step_rules, False),
                                     ("tickets", step_tickets, False)):

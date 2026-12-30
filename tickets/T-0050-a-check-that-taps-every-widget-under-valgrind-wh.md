@@ -2,7 +2,7 @@
 id: T-0050
 title: A scripted finger tests what a touch does, as a repeatable check
 type: chore
-state: in_progress
+state: review
 tier: complex
 created: 2026-12-29
 updated: 2026-12-30
@@ -37,20 +37,39 @@ Not in scope: changing how a touch behaves (T-0060 and T-0061 are about that; a 
 
 ## Acceptance criteria
 
-- [ ] The release executable has the same size and the same symbols as before; the finger exists only in the test build
-- [ ] The cases run from `tools/check.py` and alone, and all pass on the app as it is
-- [ ] A fault is found: with the cancel on slide off removed in a throwaway copy, the matching case fails
-- [ ] `--valgrind` runs the cases marked for it without errors and without definite leaks
-- [ ] `python3 tools/check.py` passes with no limit raised; the Verification names how long the new step takes
+- [x] The release executable has the same size and the same symbols as before; the finger exists only in the test build
+- [x] The cases run from `tools/check.py` and alone, and all pass on the app as it is
+- [x] A fault is found: with the cancel on slide off removed in a throwaway copy, the matching case fails
+- [x] `--valgrind` runs the cases marked for it without errors and without definite leaks
+- [x] `python3 tools/check.py` passes with no limit raised; the Verification names how long the new step takes
 
 ## Verification
 
-_To be filled in after the work._
+Run on the build machine (12 cores, WSL2, amd64), before and after the change:
+
+- **Release unchanged.** The stripped executable of the image has 916304 bytes and the SHA-256 `9d556c32...c2b379` before and after; compiled once more from nothing out of the changed sources: the same. `nm` of the unstripped one: the same 3535 lines, none with "finger". The 17 pictures of `check.py render` are byte-identical. Budgets as before: 895 of 1010 KiB, no limit raised.
+- **The cases.** 54, all pass, from `tools/check.py`, through `check.py touch` and with `tools/test_touch.py`. All of them always run; five are marked for valgrind as well.
+- **Time.** The step takes about 53 s for all cases, eight side by side, plus some seconds to compile the test build when a source changed (the first time also a download of valgrind). A full `check.py` took 96 s with it.
+- **Stable.** Two further runs, and two with 12 busy loops on the 12 cores (61 and 86 s, pauses of the main loop up to 0.8 s): all passed.
+- **Faults are found**, each in a copy outside the repository. Without the removal of `PRESS_LOCK` in `ui_switch.c`: "slide off: a footer button, up", "..., to its neighbour" and "..., and back" fail (`service calls were ['homeassistant.toggle switch.mock_foot'], expected none`), and so does "long: acts, slides off, lets go early". Without the check for the dark display in `can_act`: two of the display cases fail. Without deleting the waiting timer in `switch_destroy`: "long: rebuilt while a button waits" fails at `timers`; valgrind alone does not see that one, because the late timer reaches the state of the new widget, not freed memory. Without `free(w->ui)` in `ptdl_ui_destroy`: "long: rebuilt again and again during a hold" passes normally and fails under valgrind, which names `ui.c:172` as the place of the lost blocks.
+- **Valgrind.** `check.py touch --valgrind`: the five marked cases without an error and without a definite leak, 22 s. All 54 under valgrind once: the same, 68 s.
+
+Not verified: the workflow on GitHub, where the step will take longer on fewer cores (estimated, not measured). The finger does not go through the touch device, evdev or the DRM call that switches the display; `off` and `on` are a copy of the rest of `screen_power`. Nothing here needs a try on the device: the released program is the same.
 
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Written out by the planner; waits for T-0063, which changes tools/check.py too
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0050
+- 2026-12-30 ticket-builder-complex: Decision: the finger is tools/check/touch/finger.c, outside src/, and is switched on by giving CMake its path in PTDL_FINGER (empty by default). Reason: the folder that is released holds no test code at all, and check.py goes on requiring that every file in src/ is compiled into the release
+- 2026-12-30 ticket-builder-complex: Decision: the test build is an image of its own (tools/check/touch/Dockerfile) made from the build stage of the app's Dockerfile, with the same flags as the release plus -g for the app's files. Reason: LVGL is not compiled again, and what is tested is the code as it is released
+- 2026-12-30 ticket-builder-complex: Decision: no log line for service calls in ha.c; the driver compares what the mock received. Reason: it sees what really goes out, and the app needs no second patch. The order counts; when a call came is expressed by steps of the script
+- 2026-12-30 ticket-builder-complex: Decision: operations are words (down, move, up, tap, off, on, stall, reload, rebuild for destroy, mock, timers, shot, end). New: see and gone look for the text of a label, because a trip meter and a places widget send no calls and a finger that misses would otherwise pass; mock changes the mock at a moment of the script, in place of timers in the driver; timers now fails on a difference. The gap between two steps never gets shorter than written, so a busy machine does not turn into a wrong result
+- 2026-12-30 ticket-builder-complex: Decision: all cases always run, eight at a time, about 53 s; no split needed. The five marked valgrind run in both ways. Reason: each case waits most of its time, so running side by side costs little; checked with all 12 cores kept busy by other processes
+- 2026-12-30 ticket-builder-complex: Decision: places cases run with --demo and without any network; the driver refuses a panel with a places widget in any other mode. Reason: nothing may reach the real servers from a test
+- 2026-12-30 ticket-builder-complex: Decision: tools/mock_ha.py got change, drop_clients and ignore_calls for tests, beside refuse_subscription, instead of a driver that replaces its functions
+- 2026-12-30 ticket-builder-complex: Found: on a tab a slide off a button is also a scroll, which cancels the hold by itself; the flag PRESS_LOCK only decides in the footer. The cases on the tab are named so, the ones in the footer find the fault
+- 2026-12-30 ticket-builder-complex: in_progress -> review. Scripted finger, 54 cases, step touch in check.py (about 53 s); release executable byte-identical
+- 2026-12-30 wolkstein: finished ticket/T-0050 at 177d1ec0a0a8c138d293aed6ff79bdfe7e88081b
 
 ## Result
 

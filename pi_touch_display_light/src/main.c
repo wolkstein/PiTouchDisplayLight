@@ -423,6 +423,9 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
             ptdl_log("Pressed: %s", press);
             if(!demo) poll_ha(1000);    /* for the state Home Assistant reports back */
         }
+#ifdef PTDL_FINGER
+        if(!ptdl_finger_run(demo, reload_panel)) return 1;
+#endif
         if(run_s) ptdl_web_init();
         for(uint32_t end = ptdl_uptime_ms() + (uint32_t)run_s * 1000; ptdl_uptime_ms() < end && !stop_flag;) {   /* development: serve the editor */
             if(!demo) ptdl_ha_poll();

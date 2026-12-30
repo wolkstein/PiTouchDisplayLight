@@ -1,0 +1,12 @@
+{
+  "points": {
+    "sights": [111, 108], "food": [277, 108], "camping": [443, 108], "culture": [609, 108],
+    "supplies": [111, 172], "repair": [277, 172], "help": [443, 172], "radius": [609, 172],
+    "first_row": [360, 287], "second_row": [360, 369], "back": [360, 110]
+  },
+  "layout": {
+    "language": "en",
+    "tabs": ["Places"],
+    "widgets": [{"tab": "Places", "type": "places"}]
+  }
+}

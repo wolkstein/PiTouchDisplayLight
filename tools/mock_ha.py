@@ -13,6 +13,7 @@ import datetime
 import hashlib
 import json
 import re
+import socket
 import socketserver
 import struct
 import threading
@@ -30,7 +31,13 @@ ENTITIES = {
     "sensor.mock_level": ("40", {"friendly_name": "Mock level", "unit_of_measurement": "%"}),
     "sensor.mock_power": ("120", {"friendly_name": "Mock power", "unit_of_measurement": "W"}),
     "sensor.mock_gone": ("1", {"friendly_name": "Mock entity that is removed"}),
+    "sensor.mock_total": ("62.4", {"friendly_name": "Mock energy total", "unit_of_measurement": "kWh",
+                                   "state_class": "total_increasing"}),
     "switch.mock_pump": ("off", {"friendly_name": "Mock pump"}),
+    "switch.mock_plain": ("off", {"friendly_name": "Mock switch"}),
+    "switch.mock_lamp": ("on", {"friendly_name": "Mock lamp"}),
+    "switch.mock_foot": ("on", {"friendly_name": "Mock switch in the footer"}),
+    "switch.mock_dead": ("unavailable", {"friendly_name": "Mock switch that is unavailable"}),
     "button.mock_horn": ("unknown", {"friendly_name": "Mock horn"}),
     "sensor.mock_place": ("Mockville", {"friendly_name": "Mock place name"}),
 }
@@ -75,7 +82,23 @@ class Mock(socketserver.ThreadingTCPServer):
         self.removed = set()
         self.authenticated = False
         self.received = []          # every command after the login, in order
+        self.clients = []           # the connections that are open
         self.refuse_subscription = False    # for tests: refuse it whatever it holds
+        self.ignore_calls = False   # for tests: accept a service call, but let nothing happen
+
+    def change(self, eid, state=None, attributes=None):
+        """For tests: an entity changes by itself, not through a service call."""
+        if state is not None:
+            self.states[eid] = state
+        new = {**({"s": state} if state is not None else {}), **({"a": attributes} if attributes else {})}
+        for client in list(self.clients):
+            if eid in client.watched:
+                client.event(client.entity_sub, {"c": {eid: {"+": new}}})
+
+    def drop_clients(self):
+        """For tests: the connection breaks without a goodbye."""
+        for client in list(self.clients):
+            client.connection.shutdown(socket.SHUT_RDWR)
 
 
 class Client(socketserver.StreamRequestHandler):
@@ -144,6 +167,8 @@ class Client(socketserver.StreamRequestHandler):
         self.send({"id": sub, "type": "event", "event": event})
 
     def handle(self):
+        self.entity_sub, self.watched = None, []
+        self.server.clients.append(self)
         try:
             if not self.handshake():
                 return
@@ -156,13 +181,14 @@ class Client(socketserver.StreamRequestHandler):
                 return
             self.server.authenticated = True
             self.send({"type": "auth_ok", "ha_version": "mock"})
-            self.entity_sub, self.watched = None, []
             while (msg := self.receive()) is not None:
                 self.log("received " + json.dumps(msg))
                 self.server.received.append(msg)
                 self.command(msg)
         except (ConnectionError, OSError):
             pass
+        finally:
+            self.server.clients.remove(self)
         self.log("client gone")
 
     def command(self, msg):
@@ -219,7 +245,7 @@ class Client(socketserver.StreamRequestHandler):
     def call_service(self, msg):
         """Switches follow the call and report the new state; buttons have nothing to report."""
         eid = msg.get("target", {}).get("entity_id")
-        if not eid or not eid.startswith("switch.") or eid not in self.server.states:
+        if not eid or not eid.startswith("switch.") or eid not in self.server.states or self.server.ignore_calls:
             return
         new = {"toggle": "off" if self.server.states[eid] == "on" else "on",
                "turn_on": "on", "turn_off": "off"}.get(msg.get("service"))

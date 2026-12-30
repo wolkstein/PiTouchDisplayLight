@@ -20,13 +20,14 @@ reason below a failed or warning one, exit code 0 only when none fails:
 | render | Every widget type that `config.c` accepts is in a layout. Every tab of every layout in `tools/check/layouts/` and every case in `tools/check/cases.json` is drawn: the app exits cleanly and accepts the whole layout; the picture has the right size (720x1280 unless the case names another) and is not blank |
 | budgets | The stripped executable, the files of the image and the peak memory of the renders (the largest of all pictures) stay within the limits in `tools/check/budgets.json`. Measured on the host's architecture, so it guards against growth and says nothing about the device. Who may raise a limit: [workflow.md](workflow.md) |
 | mock test | `tools/test_app.py`, see below |
+| touch | `tools/test_touch.py`: a scripted finger moves over the panel, and the service calls that arrive are the expected ones, see "Test what a touch does" below. All cases, about a minute. Not with `--quick` |
 | YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
 | editor script | The script in `web/editor.html` is valid JavaScript |
 | rules | The version is the same in `config.yaml`, `ptdl.h`, the first heading of `CHANGELOG.md` and the "State" heading of [PROJECT.md](../PROJECT.md); every `src/**/*.c` is named in [architecture.md](architecture.md), with or without `.c`. `WARN`, not a failure: a `.c`, `.h`, `.html` or `.py` file under `src/`, `web/` or `tools/` has more lines than its limit in `tools/check/budgets.json` (`lines`); split it, or raise the limit with a reason in the commit |
 | tickets | `tools/tickets.py check` |
 
 `--quick` does not build the app images if there are any: it then checks them as they are, not
-your latest sources. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
+your latest sources. It also leaves out the step `touch`. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
 each time, so it needs the network. `.github/workflows/check.yaml` runs the command on pushes and
 pull requests that touch the app, the tools, `docs/PROJECT.md` or `architecture.md`.
 
@@ -142,6 +143,69 @@ SUPERVISOR_TOKEN=mock-token`. It prints every command it receives. Its entities 
 of the file; when the app starts to use another part of the API, teach the mock in the same
 commit.
 
+## Test what a touch does
+
+```
+python3 tools/check.py touch                    all cases
+python3 tools/check.py touch "slide off"        the cases with this in their name
+python3 tools/check.py touch --valgrind         the cases marked for valgrind, under it
+```
+
+A scripted finger drives LVGL's own touch handling, so that presses, holds, slides and scrolls take the same
+way through the app as those of a real finger; only the touch device and the DRM call that switches the
+display are missing. Each case is a snapshot run against the mock Home Assistant. It fails when the service
+calls the mock receives are not exactly the expected ones in their order, when the script does not get to its
+end, or when the app does not exit with 0. Under valgrind any error and any definite leak fails too.
+
+The finger exists only in a test build, the image `pi-touch-display-light:touch`:
+`tools/check/touch/Dockerfile` compiles the app again with `-DPTDL_FINGER=<path of finger.c>`. Without that
+option nothing of it is in the executable. `tools/test_touch.py` runs the cases, eight at a time at most
+(`--jobs N`); run directly it also builds the app's part (`--no-build` leaves that out), and has
+`--list`, `--verbose` (the app log) and `--out DIR` (for `shot`).
+
+### The script
+
+Steps separated by `;`, each `<ms> <operation> [arguments]`, in the order of their times. The time counts
+from the moment the panel is connected and drawn. On a slow machine a gap between two steps gets
+longer, never shorter, and a step waits until LVGL has read what the finger did before it.
+
+| Operation | Meaning |
+|---|---|
+| `down POINT` | The finger is put down. A point is a name from the panel's file, a name with an offset (`pump 0 -30`), or a pixel (`120 1100`) |
+| `move POINT` | The finger, which is down, is now there |
+| `up` | The finger is lifted |
+| `tap POINT` | `down`, and `up` 80 ms later |
+| `see TEXT`, `gone TEXT` | A label with this text in it is, or is not, on the panel. Waits up to 5 s for it, then fails. It does not notice when something covers the label |
+| `off`, `on` | The display goes off, and on again, as after the idle time and by a waking touch |
+| `stall MS` | The main loop is blocked for so long |
+| `reload` | As after a save in the editor: the layout is read again, the connection made again |
+| `rebuild` | Only the widgets are destroyed and built again; the connection stays, so a button could act at once |
+| `mock state ENTITY STATE` | The entity changes by itself in Home Assistant |
+| `mock attribute ENTITY` | Only an attribute of it changes |
+| `mock drop` | The connection breaks |
+| `timers` | Fails when the number of LVGL timers and animations is not that of the first `timers` |
+| `shot NAME` | Writes `NAME.png` into the folder given with `--out`: to find points, or to see why a case fails |
+| `end` | Does nothing; as the last step it says how long to wait for what must not come |
+
+### Add a case
+
+The cases are in `tools/check/touch/cases.json`:
+
+| Key | Meaning |
+|---|---|
+| `name`, `panel`, `script` | Required. The panel is a file beside it, `switches`, `trip` or `places`, with the layout and the names of its points |
+| `calls` | Required. The service calls expected, in order, as `"homeassistant.toggle switch.mock_pump"`; `[]` for none |
+| `ignore_calls` | `true`: the mock accepts a call, but nothing changes, so the button keeps waiting |
+| `demo` | `true`: demo data, without the mock and without any network. Required for a panel with a places widget, which would otherwise ask real servers |
+| `valgrind` | `true`: also part of `touch --valgrind`. Give its steps time, everything takes longer there |
+| `note` | Shown when the case fails. Names the ticket when the case describes behaviour that is in question; whoever changes the behaviour changes the case with it |
+
+- "Nothing was sent" is also what a finger that misses the button gives. Every point used in such a case must be
+  used in one that expects a call or a text as well.
+- Keep 200 ms or more between a moment and the limit it is about (800 ms for a hold of 1 s that must not
+  complete): the cases run side by side, on a machine that may be busy.
+- Changing a layout moves its points. Add widgets at the end, and look at a `shot` after it.
+
 ## Environment variables for development
 
 | Variable | Effect |
@@ -154,6 +218,7 @@ commit.
 | `PTDL_TEST_POSITION=lat,lon` | Position for the places widget instead of the entity |
 | `PTDL_TEST_CATEGORY=N` | Places category shown at start (0 to 6) |
 | `PTDL_DEMO_DETAIL=1` | Places: open the details of the first place |
+| `PTDL_FINGER_SCRIPT` | Test build with the scripted finger only: its steps, with points as pixels and without `tap` |
 | `PTDL_TEST_HOLD=N` | Snapshot only: draws the bar of every button with a hold time at N percent (0 to 100) |
 
 Tests of the places widget against the real services use a neutral position, never a real
@@ -177,6 +242,6 @@ one: `PTDL_TEST_POSITION=49.41,8.69`. Keep such tests few; the servers are run b
 
 ## What cannot be checked here
 
-Real DRM output, touch, display power, the Supervisor, ingress inside Home Assistant, memory
+Real DRM output, the touch device (what the app does with a touch is checked, see above), display power, the Supervisor, ingress inside Home Assistant, memory
 use on the device. Name these in the ticket's Verification section as checks for the
 maintainer.

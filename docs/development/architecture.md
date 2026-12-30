@@ -20,6 +20,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/tests.yaml` | Writes the open functional tests into a GitHub issue with `tools/tickets.py testplan --github` (GitHub part: `tools/tickets_github.py`) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, see [building.md](building.md) |
+| `tools/test_touch.py`, `tools/check/touch/` | The scripted finger: the test that runs the cases (`cases.json`) on small panels (`switches.json`, `trip.json`, `places.json`), and the test build with `finger.c`, see below |
 | `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app, the tools, `PROJECT.md` or this file |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
@@ -49,6 +50,15 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |
+
+### Test code
+
+The release holds no code that only a test needs, except the small aids of the snapshot mode. The scripted finger
+(`tools/check/touch/finger.c`) lies outside `src/` and is compiled in only when CMake gets its path in
+`PTDL_FINGER`, which the Dockerfile beside it does. In the app that leaves one call in `run_snapshot` of `main.c` and a
+prototype in `ptdl.h`, both under `#ifdef PTDL_FINGER`. The finger is an LVGL pointer device of its own; its
+`off` and `on` repeat what `screen_power` in `main.c` does apart from the DRM call, so a change there has to be
+made in both.
 
 ### The widgets
 
@@ -137,7 +147,8 @@ To add one, follow the steps above with these differences:
   touch, not by a timer or an animation: those could fire after the finger has gone while the main loop
   was busy, and would have to be released. LVGL tells a button nothing when a scroll starts on it; it
   shows in `lv_indev_get_scroll_obj`. With the flag `PRESS_LOCK`, the default, a finger that slides off
-  a button still counts as on it, and lifting it there is a click.
+  a button still counts as on it, and lifting it there is a click. `tools/test_touch.py` checks all of this;
+  a change to what a touch does changes its cases with it.
 - Unsigned time differences: read the clock after the poll, not before.
 - A version bump touches four places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, `CHANGELOG.md`
   and the "State" heading of [PROJECT.md](../PROJECT.md); the `rules` step of `tools/check.py`

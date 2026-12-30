@@ -185,6 +185,10 @@ void ptdl_ui_places_changed(int cat);
 void ptdl_ui_places_wiki_changed(void);
 void ptdl_test_create(void);
 
+#ifdef PTDL_FINGER                         /* test build only: tools/check/touch/finger.c */
+bool ptdl_finger_run(bool demo, void (*reload)(void));     /* false: the script failed */
+#endif
+
 /* web.c: the layout editor, served through Home Assistant ingress */
 extern bool ptdl_reload_requested;
 void ptdl_web_init(void);

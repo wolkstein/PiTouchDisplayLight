@@ -1,0 +1,10 @@
+{
+  "points": {"cheaper": [60, 282], "dearer": [306, 282], "go": [225, 354], "zero": [558, 354]},
+  "layout": {
+    "language": "en",
+    "tabs": ["Trip"],
+    "widgets": [
+      {"tab": "Trip", "type": "trip", "size": "full", "entity": "sensor.mock_total", "name": "Trip", "unit": "kWh", "price": 0.02}
+    ]
+  }
+}
