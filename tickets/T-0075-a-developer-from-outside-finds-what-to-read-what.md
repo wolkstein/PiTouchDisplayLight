@@ -95,7 +95,7 @@ After the work (30 December 2026):
 
 ## Functional test
 
-- [ ] "New issue" on GitHub offers the two templates, and each shows the privacy rule
+- [x] "New issue" on GitHub offers the two templates, and each shows the privacy rule
 - [ ] A new pull request shows the template text
 
 ## Log
@@ -124,6 +124,7 @@ After the work (30 December 2026):
   who adds the changelog line and the version when a typo in a text users see is taken over;
   by the rule for quick tickets that is the maintainer.
 - 2026-12-30 planner-fable: review -> done
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. Seen on GitHub: 'New issue' offers Fault, Idea and a blank issue; the opened template carries the bold line on what is public.
 
 ## Result
 
