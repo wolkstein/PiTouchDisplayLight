@@ -89,5 +89,24 @@ _To be written with the plan._
   A repair by hand, if it happens again, through a root shell on the host:
   `echo 11-005d > /sys/bus/i2c/drivers/Goodix-TS/bind`, then restart the app; not tried yet.
   Whether it works, or what the kernel says when it fails, is the missing evidence.
+- 2026-12-30 planner-fable: the cause is shown. The host's journal keeps the kernel messages of
+  earlier starts (`ha host logs --identifier kernel --boot -N`), also when the kernel's own
+  buffer is overwritten. In the start without touch (a restart from Home Assistant), half a
+  second after the kernel started:
+  `Goodix-TS 11-005d: Error reading 1 bytes from 0x8140: -121` (twice),
+  `Goodix-TS 11-005d: I2C communication failure: -121`,
+  `Goodix-TS 11-005d: probe with driver Goodix-TS failed with error -121`.
+  In the two starts after it (one after cutting the power, one more restart from Home
+  Assistant) the same place reads `Goodix-TS 11-005d: ID 911, version: 1060` and the input
+  device is created. So the touch controller did not answer on the I2C bus when the driver
+  asked, and the kernel does not ask again. Why it did not answer is not shown; one of two
+  restarts from Home Assistant failed, one did not.
+  The shortage of memory is not the cause: it came a minute later, and it came in all three
+  starts, with and without touch. It is a finding of its own about the system (1 GB RAM), not
+  about the app.
+  What is left for the app: nothing in the code helps, since no input device ever appears.
+  A paragraph in `DOCS.md` would: the log line `no touch device found`, the kernel lines to
+  look for, and that a restart of the system brings the touch back. The repair by hand
+  (binding the driver again) is still untried.
 
 ## Result
