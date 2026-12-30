@@ -2,14 +2,14 @@
 id: T-0067
 title: Confirmed functional tests stay in the list on GitHub, struck through
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, tools/tickets.py, tools/tickets_github.py, .github/workflows/tests.yaml, tickets/T-0065-the-open-functional-tests-as-a-list-that-can-be.md]
-commits: []
+commits: [d36b5bf]
 functional_test: pending
 ---
 
@@ -77,6 +77,8 @@ Choices: "newest" is by ticket number, as in the open part, not by the date of c
 - 2026-12-30 ticket-builder: functional test pending -> pending
 - 2026-12-30 ticket-builder: in_progress -> review. done items struck through, confirmed tickets folded at the end; tried against a stand-in, rendering on GitHub not seen
 - 2026-12-30 wolkstein: finished ticket/T-0067 at 1e8b057a90373b121d1a306be2899c7880f34887
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, body looked at
 
 ## Result
 
+Built by ticket-builder, reviewed by the planner on 30 December 2026: the diff of both tool files read in full; `python3 tools/tickets.py check` run in the working tree; the body for this repository produced and looked at (struck items of T-0065 at their place, six confirmed tickets folded, the count line). The trials against the stand-in (struck lines never read back, limit of 60000 characters, keep) were run by the builder and not repeated; `python3 tools/check.py --quick` was run by the builder only, because a reviewer was using the shared images. Accepted choices: confirmed tickets ordered by number, newest first; the count line last. Known: an item whose text holds `~~` or `</details>` would break how the list looks, not how it is read; if the open part alone grew beyond the limit, the update on GitHub would fail. Not verified: how GitHub renders it; see the functional test.
