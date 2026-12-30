@@ -33,5 +33,7 @@ _How it is checked; after the work: what was run and what could not be verified.
 
 ## Log
 
+- 2026-12-30 planner-fable: From the review of T-0064: the warning after a save that left something out, or changed a hold time, is short-lived as well: the marked field is gone after a reload, and the status line is replaced when the list of entities arrives or Refresh is pressed
+
 ## Result
 

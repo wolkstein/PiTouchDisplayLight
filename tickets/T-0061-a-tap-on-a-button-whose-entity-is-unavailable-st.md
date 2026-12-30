@@ -33,5 +33,7 @@ _How it is checked; after the work: what was run and what could not be verified.
 
 ## Log
 
+- 2026-12-30 planner-fable: From the reviews of T-0057 and T-0064: an entity that becomes unavailable during a hold cancels it since 0.7.1, but not when the entity is one that is triggered (button, scene, script): there the hold goes on and the call is sent. Decide it together with what a tap on an unavailable entity does
+
 ## Result
 

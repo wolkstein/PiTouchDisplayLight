@@ -33,5 +33,7 @@ _How it is checked; after the work: what was run and what could not be verified.
 
 ## Log
 
+- 2026-12-30 planner-fable: From the builder of T-0050: on a tab a slide off a button is also a scroll and cancels by that alone, so this mostly concerns footer buttons; the touch case "slide off: a button without a hold time still acts" documents today's behaviour and has to change with it
+
 ## Result
 

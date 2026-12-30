@@ -9,7 +9,7 @@ created: 2026-12-30
 updated: 2026-12-30
 depends: [T-0050]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_touch.py, tools/test_app.py, tickets/T-0057-switches-and-buttons-can-ask-for-a-hold-before-t.md]
-commits: []
+commits: [5540707]
 functional_test: pending
 ---
 
@@ -90,6 +90,34 @@ Not in scope: what a tap on a button without a hold time does (T-0060, T-0061); 
 - [ ] In the editor, in the browser the maintainer uses: `1,5` and `1.5` as hold time are both kept after saving and reloading the page; `abc` is marked and reported at saving
 - [ ] A button for a cover with a hold time: when the cover's state changes during the hold, the bar disappears and nothing is sent
 - [ ] Holding a button again while it shows `...` does nothing
+
+## Review
+
+Independent review by the `ticket-reviewer` agent on 30 December 2026, in two rounds: commit 542f99a, and the addition 542f99a..2aaea2b that the planner asked for after the first round. Both times the reviewer read the diff, ran `python3 tools/check.py` (62 and then 66 touch cases) and the valgrind cases, ran the new cases against the code before the fix (they fail there), compared the pictures (17, byte-identical) and added ten touch cases of its own each time.
+
+Verdict, both rounds: accept with follow-ups. The three faults are closed; no way was found for a button with a hold time to act without a completed hold, to act twice on one hold, or to refuse for good; nothing changed for buttons without a hold time.
+
+Findings of the first round, and what the planner decided:
+
+1. The wait belonged to the button, not to the entity (reproduced: the same pump on a tab and in the footer, two toggles). Decided: into this ticket, point 6. Built, and confirmed in the second round.
+2. `DOCS.md` promised more than `config.c` did for a number outside the range. Decided: into this ticket, point 6. Built.
+3. A triggered entity that becomes `unavailable` during a hold does not cancel it. Decided: T-0061.
+4. A button can refuse for up to 10 s where 0.7.0 would have acted (a cover that never reports `opening` cannot be stopped through this button during the wait). Decided: accepted as the price of scope 2; the maintainer was told.
+5. A text such as `"hold": "1.5"` in a stored layout is shown unmarked by the editor while the panel acts on a tap. Decided: T-0068.
+6. The warning after a save is short-lived. Decided: T-0056, which is about the same weakness.
+7. The editor check did not look at the line below a marked field. Decided: into this ticket, point 6. Built.
+
+Also decided by the planner in the first round, from the builder's own doubt: a hold time outside 0 to 5 is saved as the nearest limit, not dropped (point 6).
+
+Findings of the second round:
+
+1. Low, reproduced: a rebuild of the panel (a layout save) forgets the wait, so a new full hold within the same 10 s sends a second toggle. It was so in 0.7.0. Decided: accepted for this ticket, T-0068.
+2. Low, reproduced: the wait of a button without a hold time still ends with a change of attributes only, so a hold on a second button of the same entity can follow. Decided: T-0068, since it changes what a tap button does.
+3. Low, by reading: a refused hold shows nothing on the button that is held when the wait belongs to another button. Decided: T-0068 (show `...` on every button of the entity).
+4. Low, wording: a negative hold time is reported as "saved as 0" without saying that the button now acts on a tap. Decided: T-0068.
+5. Very small: a value from 0 to below 0.0005 becomes a tap without a word. Decided: T-0068.
+
+The planner read the whole change to the C code and ran `python3 tools/check.py` on `main` after the merge: all steps pass, touch 66 of 66, executable 895 of 1010 KiB, image 19188 of 22000 KiB. Not checked by anyone: the editor in a real browser, a real finger, a real cover or slow relay; see the functional test. The statement about `SYN_DROPPED` in this ticket is from reading only.
 
 ## Log
 
