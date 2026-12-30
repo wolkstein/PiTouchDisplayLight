@@ -2,6 +2,9 @@ build/
 *.png
 !docs/*.png
 !docs/images/*.png
+!pi_touch_display_light/icon.png
+!pi_touch_display_light/logo.png
+!tools/draw_icon_name.png
 .claude/
 __pycache__/
 .worktrees/

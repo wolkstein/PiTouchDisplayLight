@@ -98,6 +98,36 @@ record in its data folder and prints it under `Earlier runs:`, oldest first, abo
   force its own exit.
 - `log output lost`: the app could not write its log any more, but kept running.
 
+## When something does not work
+
+Both cases show in the app log (the "Log" tab of the app page).
+
+### No display found
+
+The log says `ERROR: no DRM card with a connected display found`, and the app ends. The lines under
+`Devices in the container:` before it list the cards in `/dev/dri` that the app can see.
+
+Without the app running, the display should show the boot messages and the console of Home Assistant.
+If it stays dark even then, the cause is below the app: switch the power off, check the display's
+cable and connector (see "Installation" in the
+[README](https://github.com/wolkstein/PiTouchDisplayLight#installation)), and start again. Then start
+the app. If the option `drm_device` is set, clear it.
+
+### A picture but no touch
+
+The log says `WARNING: no touch device found, display runs without input`. In the one case seen, the
+touch controller of the Raspberry Pi Touch Display 2 did not answer when the system started. The
+kernel log of the host then holds a line like this:
+
+```
+Goodix-TS 11-005d: probe with driver Goodix-TS failed with error -121
+```
+
+`ha host logs --identifier kernel`, in a terminal with access to the Home Assistant command line,
+shows the kernel log. Restart the whole system (reboot the host, or switch the power off and on).
+Restarting the app, or only Home Assistant, does not help: the kernel does not try again. The app
+looks for the touch device only when it starts.
+
 ## Widgets
 
 Every widget needs `tab` and `type`, and all but `energy` need `entity`. `size` sets the width:

@@ -46,13 +46,30 @@ Touch Display 2 under Home Assistant OS; nothing else has been tried yet.
 
 ## Installation
 
-1. In Home Assistant, go to Settings > Apps > Install app and add this repository:
-   `https://github.com/wolkstein/PiTouchDisplayLight`
+The app is built for 64-bit ARM (`aarch64`) only.
+
+The display needed no setting up on the one device tried: a Raspberry Pi Touch Display 2 under Home
+Assistant OS, connected to the display connector of the Raspberry Pi 5 that is nearer to the
+micro-HDMI sockets (the other connector is untried). It showed the boot messages and then the console
+of Home Assistant before the app was started.
+
+1. Add this repository to Home Assistant with one click:
+
+   [![Add the app repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fwolkstein%2FPiTouchDisplayLight)
+
+   Or by hand: go to Settings > Apps > Install app, open the menu, choose "Repositories", select
+   "Add" and enter `https://github.com/wolkstein/PiTouchDisplayLight`.
 2. Install and start "Pi Touch Display Light". Home Assistant pulls the prebuilt image
    `ghcr.io/wolkstein/pi-touch-display-light`.
 3. The app log shows which display and which touch device were found.
+4. The display now shows the time, the date and one weather widget for the entity
+   `weather.forecast_home`. Change the layout in the editor: "Open web UI" on the app page, or
+   "Touch Panel" in the sidebar if the app is shown there. See [DOCS.md](pi_touch_display_light/DOCS.md#editor).
 
 Other apps that use the same display (an X11 kiosk, for example) must be stopped.
+
+No picture, or a picture but no touch? See
+[When something does not work](pi_touch_display_light/DOCS.md#when-something-does-not-work).
 
 ## How this project is built
 

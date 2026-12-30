@@ -2,7 +2,7 @@
 id: T-0073
 title: The app shows an icon, a logo and an introduction in the Home Assistant app store
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2026-12-30
@@ -92,13 +92,13 @@ change to the app). Not part of it: pictures of the panel in the store text (the
 
 ## Acceptance criteria
 
-- [ ] `pi_touch_display_light/icon.png` (square) and `logo.png` exist, are written by `python3 tools/draw_icon.py`, and running the script again gives the same bytes
-- [ ] `pi_touch_display_light/README.md` introduces the app in about 15 lines and claims nothing the root README does not
-- [ ] The root README names `aarch64`, what is known about the display under Home Assistant OS, where the repository is entered, a link that adds it with one click, and a fourth step (what the display shows first, the editor under "Touch Panel")
-- [ ] `DOCS.md` has a part "When something does not work" with "no display found" and "a picture but no touch", each with the log line to look for and the remedy; the root README links to it
-- [ ] The Dockerfile's image does not grow: `python3 tools/check.py` passes with the limits unchanged
-- [ ] Version 0.7.2 in its four places and a line in `CHANGELOG.md`; `docs/development/architecture.md` names `tools/draw_icon.py`
-- [ ] Sizes and file names of the pictures and the form of the one-click link are checked against the documentation of Home Assistant, or the ticket says plainly that they could not be checked
+- [x] `pi_touch_display_light/icon.png` (square) and `logo.png` exist, are written by `python3 tools/draw_icon.py`, and running the script again gives the same bytes
+- [x] `pi_touch_display_light/README.md` introduces the app in about 15 lines and claims nothing the root README does not
+- [x] The root README names `aarch64`, what is known about the display under Home Assistant OS, where the repository is entered, a link that adds it with one click, and a fourth step (what the display shows first, the editor under "Touch Panel")
+- [x] `DOCS.md` has a part "When something does not work" with "no display found" and "a picture but no touch", each with the log line to look for and the remedy; the root README links to it
+- [x] The Dockerfile's image does not grow: `python3 tools/check.py` passes with the limits unchanged
+- [x] Version 0.7.2 in its four places and a line in `CHANGELOG.md`; `docs/development/architecture.md` names `tools/draw_icon.py`
+- [x] Sizes and file names of the pictures and the form of the one-click link are checked against the documentation of Home Assistant, or the ticket says plainly that they could not be checked
 
 ## Verification
 
@@ -108,11 +108,37 @@ For "no display found": take the app's real log line from `src/` (do not invent 
 work: what was run, and what was not verified. Not verifiable here: how the store of Home
 Assistant shows the three files.
 
+Done on 30 December 2026 (builder):
+
+- `python3 tools/check.py`: all steps PASS, limits unchanged (executable 895 of 1010 KiB, image
+  19188 of 22000 KiB, peak memory 13696 of 16000 KiB, touch 66 of 66).
+- `python3 tools/draw_icon.py` run twice: `cmp` finds both pictures identical. `icon.png` (256x256,
+  4012 bytes) is byte-identical to the proposal the maintainer chose, also with the simplified arc.
+  `logo.png` is 500x200, 9852 bytes; `tools/draw_icon_name.png` is 3293 bytes, made with the command
+  in the script.
+- Both pictures composed on white and on a near-black ground and looked at, at full and reduced size:
+  the icon stands out on both; the logo's plate is distinct on white and nearly merges with the dark
+  ground, motif and name stay readable on both. At 48 px the icon shows only its shape and colours.
+- The default layout rendered with `--snapshot --demo`, to describe the first screen in step 4.
+- Log lines in `DOCS.md`: compared with `src/main.c`; the kernel line and `ha host logs` are from T-0069.
+  This part holds what T-0069 asked of `DOCS.md`.
+- Home Assistant's documentation: `icon.png` PNG, square, 128x128 recommended (256x256 is kept, the
+  picture the maintainer chose); `logo.png` PNG, about 250x100 recommended, other sizes fine (500x200
+  is twice that); `README.md` is shown before installation
+  (contributors.home-assistant.io/apps/guides/presentation). Menu "Repositories" and "Add":
+  home-assistant.io/common-tasks/os/apps. The link: `redirect.json` of my.home-assistant.io
+  (`supervisor_add_addon_repository`, parameter `repository_url`); the badge address answers 200.
+- `.gitignore` ignores `*.png`: three exceptions were added, or the pictures would not be committed.
+
+Not verified: how the store of Home Assistant shows the three files; that the link opens the dialog;
+that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` was not run here.
+
 ## Functional test
 
 - [ ] After the update to 0.7.2 the app's page in Home Assistant shows the icon, the logo and the introduction
 - [ ] The one-click link in the README opens the dialog of Home Assistant that adds the repository
 - [ ] The logo is readable in the light and in the dark theme of Home Assistant
+- [ ] Installation steps 1 and 4 in the README match what Home Assistant shows (menu "Repositories", "Open web UI", sidebar)
 
 ## Log
 
@@ -126,5 +152,8 @@ Assistant shows the three files.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0073
+- 2026-12-30 ticket-builder: functional test pending -> pending
+- 2026-12-30 ticket-builder: in_progress -> review. icon, logo, store introduction, installation text and fault part; 0.7.2
+- 2026-12-30 wolkstein: finished ticket/T-0073 at 48f7078e32e3251a8d041e0e2b133d9d8dd204ac
 
 ## Result

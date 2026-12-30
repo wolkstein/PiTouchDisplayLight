@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2
+
+- The app store of Home Assistant now shows an icon, a logo and an introduction for the app, and the
+  documentation says what to do when no display is found or the panel takes no touch.
+
 ## 0.7.1
 
 - Hold time: any change of the entity's state during a hold now cancels it. Before, only a change to or from
