@@ -10,7 +10,7 @@ updated: 2026-12-30
 depends: [T-0050]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_touch.py, tools/test_app.py, tickets/T-0057-switches-and-buttons-can-ask-for-a-hold-before-t.md]
 commits: [5540707]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -88,7 +88,7 @@ Not in scope: what a tap on a button without a hold time does (T-0060, T-0061); 
 ## Functional test
 
 - [x] In the editor, in the browser the maintainer uses: `1,5` and `1.5` as hold time are both kept after saving and reloading the page; `abc` is marked and reported at saving
-- [ ] A button for a cover with a hold time: when the cover's state changes during the hold, the bar disappears and nothing is sent
+- [x] A button for a cover with a hold time: when the cover's state changes during the hold, the bar disappears and nothing is sent
 - [x] Holding a button again while it shows `...` does nothing
 
 ## Review
@@ -137,6 +137,8 @@ The planner read the whole change to the C code and ran `python3 tools/check.py`
 - 2026-12-30 planner-fable: review -> done. Independent review in two rounds, accept; the planner decided each finding, see Review
 - 2026-12-30 maintainer: functional test, ticked item(s) 3. Tried on the device with 0.7.1, with two footer buttons for the same switch: while one shows '...' a hold of the other does nothing. Also seen: a second finger on another button sets the running bar back to nothing, and two fingers on two buttons start nothing; only one finger on one button acts.
 - 2026-12-30 maintainer: functional test, ticked item(s) 1. Tried with 0.7.1 in the maintainer's browser on a tablet: 1,5 and 1.5 are both kept and shown as 1.5 after reloading the page; abc is marked orange and reported at saving.
+- 2026-12-30 maintainer: functional test, ticked item(s) 2. Tried on the device with a light instead of a cover, hold time 5 s: the light was switched off at the device itself while the finger lay on the button; the bar ended, the button took the new state, and nothing was sent until the finger was lifted and put down again. This shows the cancelling on a real device. What 0.7.1 adds for entities with other states than on and off (a cover that opens, a climate mode) was not tried on a device; only the scripted touches cover it.
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 
