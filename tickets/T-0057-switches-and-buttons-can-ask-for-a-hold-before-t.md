@@ -2,13 +2,13 @@
 id: T-0057
 title: Switches and buttons can ask for a hold before they act
 type: feature
-state: review
+state: done
 tier: complex
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/main.c, pi_touch_display_light/config.yaml, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check/cases.json, tools/check/layouts/english.json]
-commits: []
+commits: [622f6ca]
 device_check: pending
 ---
 
@@ -108,6 +108,8 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 - 2026-12-30 ticket-builder-complex: Decision: ptdl_ui_press still sends CLICKED; a button with a hold time acts on it only when it names no input device, which a finger's click always does
 - 2026-12-30 ticket-builder-complex: in_progress -> review. hold time for switch widgets and footer buttons, 0.7.0; cancel paths run with a scripted finger outside the repository
 - 2026-12-30 wolkstein: finished ticket/T-0057 at 0cedea37605feef9d8bce4919d0d81353d045bc0
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, check run, pictures compared
 
 ## Result
 
+Built by ticket-builder-complex, reviewed by the planner on 30 December 2026: the diff read in full; `python3 tools/check.py` run again in the working tree, all steps pass (executable 895 of 1010 KiB, image 19186 of 22000 KiB); the 15 pictures of `main` rendered again and compared, all byte-identical, two new ones (`hold_en-tab0.png`, `hold-half.png`); the new picture looked at: half bars, weakened colour on buttons that are off, darkened on those that are on, labels readable, no bar on the button without a hold time. The cancel paths were run by the builder with scripted touches in a throwaway build (35 runs, 3 under valgrind); the planner did not repeat them. Accepted decisions of the builder: time is counted from the touch readings, not by a timer, with at most 100 ms per reading; a change of the state during a hold cancels it; no dimmed pressed look on a button with a hold time; opacity 30 % turning on and 40 % turning off. Not verified by anyone: a real finger on the real display, the Supervisor accepting `float(0,5)?`, the editor in a real browser; see the Device check. Two things found on the way became drafts of their own.
