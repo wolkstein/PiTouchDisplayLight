@@ -10,6 +10,7 @@ depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/main.c, pi_touch_display_light/config.yaml, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check/cases.json, tools/check/layouts/english.json]
 commits: [622f6ca]
 functional_test: pending
+review: independent
 ---
 
 ## Goal
@@ -94,6 +95,23 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 - [ ] A footer button with a hold time behaves the same; a button without one acts on a tap as before
 - [ ] With the display off, the first touch only wakes it, also when it is held
 - [ ] Saving a layout in the editor while a button is held does no harm
+- [ ] Set a hold time of 1.5 in the editor, save, reload the page: the value is still there, and a tap on the button does nothing
+
+## Review
+
+Second review, independent, by the `ticket-reviewer` agent on 30 December 2026, after the ticket was done: the planner had written and reviewed it alone, and it concerns safety. The reviewer read commit 622f6ca and the LVGL 9.6.1 source, ran `tools/check.py` and the mock test in a copy, reran the builder's 35 scripted touches and 3 valgrind runs, and added 8 touches of its own.
+
+Verdict: accept. A call went out only after the finger had rested on the button for the hold time, no completed hold sent twice, no use of freed objects found (release and click, slide off and back, scroll, display off, waking touch, rebuild while held and while waiting, second finger: nothing found). Findings, and what the planner decided:
+
+1. Medium, reproduced: for an entity whose states are not `on` and `off` (cover, climate, media player), a change of the state during a hold does not cancel it, because only a change to or from `on` is compared; the hold then does the opposite of what its bar showed, and `DOCS.md` promises otherwise. Decided: T-0064.
+2. Medium, by reading: the editor drops a hold time it cannot parse (for example `1,5` where the browser expects a point) and says "Saved"; `config.c` turns a `hold` that is not a number into 0 without a log line. The button then acts on a tap. Decided: T-0064, and one more item in the functional test here.
+3. Low to medium, reproduced: a second hold before Home Assistant has answered sends a second toggle while the bar shows "turning on" again. A tap does the same today. Decided: T-0064 for buttons with a hold time.
+4. Low, reproduced: a lift and a new touch between two readings of the touch (33 ms, or a stalled main loop) count as one hold. Decided: accepted; the 100 ms that count per reading at most limit it.
+5. Low, reproduced: an entity that becomes `unavailable` during a hold does not cancel it. Decided: T-0064 with finding 1 (any change of the state cancels); what a button does with an unavailable entity stays with T-0061.
+6. Two statements of the Verification are inaccurate: after the touch device disappears the partial bar stays until the state changes to or from `on` or the panel is rebuilt, not until the next update; and up to 100 ms more can be counted. Nothing is sent. Decided: recorded here, the Verification stays as the builder wrote it.
+7. Theoretical, by reading: `lv_evdev.c` does not handle `SYN_DROPPED`; if the kernel queue overflowed during a long stall and the release were lost, LVGL would see a finger that never lifts and a hold would complete. Not tested. Decided: recorded in T-0064 as a question, not as work.
+
+Not checked by anyone: a real finger, the real touch device, the Supervisor accepting `float(0,5)?`, the editor in a real browser.
 
 ## Log
 
@@ -109,6 +127,7 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 - 2026-12-30 ticket-builder-complex: in_progress -> review. hold time for switch widgets and footer buttons, 0.7.0; cancel paths run with a scripted finger outside the repository
 - 2026-12-30 wolkstein: finished ticket/T-0057 at 0cedea37605feef9d8bce4919d0d81353d045bc0
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, check run, pictures compared
+- 2026-12-30 planner-fable: Independent review added after done; one item added to the functional test (hold time survives saving in the editor). Findings 1, 2, 3 and 5 go to T-0064
 
 ## Result
 
