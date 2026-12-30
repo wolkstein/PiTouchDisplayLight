@@ -2,7 +2,7 @@
 id: T-0064
 title: A hold can do the opposite of its bar, act twice, or lose its time in the editor
 type: bug
-state: review
+state: done
 tier: complex
 review: independent
 created: 2026-12-30
@@ -134,6 +134,8 @@ The planner read the whole change to the C code and ran `python3 tools/check.py`
 - 2026-12-30 ticket-builder-complex: Decision (point 6, replaces the one on values outside 0 to 5): the editor saves the nearest limit, marks and reports it. attention() takes a function that gives the line, because one field now has two reasons
 - 2026-12-30 ticket-builder-complex: in_progress -> review. point 6: the wait belongs to the entity, hold times outside 0 to 5 become the nearest limit and are reported and logged
 - 2026-12-30 wolkstein: finished ticket/T-0064 at 2aaea2bed8ca59112186d48ae81553d0eb024620
+- 2026-12-30 planner-fable: review -> done. Independent review in two rounds, accept; the planner decided each finding, see Review
 
 ## Result
 
+Built by ticket-builder-complex in two rounds and reviewed independently in two rounds; the section Review holds the findings and the planner's decision on each. Version 0.7.1: a change of the entity's state during a hold cancels it for every kind of entity; while a button of an entity waits for the answer, no hold begins for that entity; the editor takes a comma, saves a hold time outside 0 to 5 as the nearest limit, and marks and reports what it cannot read; the app logs such a value. Twelve new cases of the scripted finger, 66 in all. What is left is in T-0068, T-0056 and T-0061. To be tried by the maintainer: the three items of the functional test.
