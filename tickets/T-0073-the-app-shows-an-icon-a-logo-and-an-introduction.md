@@ -2,7 +2,7 @@
 id: T-0073
 title: The app shows an icon, a logo and an introduction in the Home Assistant app store
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-30
@@ -125,5 +125,6 @@ Assistant shows the three files.
   maintainer". Ready.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0073
 
 ## Result
