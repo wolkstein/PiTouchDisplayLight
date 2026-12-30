@@ -2,13 +2,13 @@
 id: T-0059
 title: The device check becomes the functional test, everywhere and in one commit
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, docs/development/reviewer.md, tools/tickets.py, CLAUDE.md]
-commits: []
+commits: [73df125]
 ---
 
 ## Goal
@@ -83,6 +83,8 @@ In a throwaway clone, on T-0010: the old key alone, the old heading alone and bo
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0059
 - 2026-12-30 ticket-builder: in_progress -> review. Renamed to functional test in the tool, four documents and 35 ticket and session files; grep criterion read as described under Verification
 - 2026-12-30 wolkstein: finished ticket/T-0059 at 441f190c83f0b0be2dc5cf26ab90caf96b67199c
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, checks run, replacements verified
 
 ## Result
 
+Built by ticket-builder, reviewed by the planner on 30 December 2026: the diff of `tools/tickets.py` and the documents read in full; `python3 tools/tickets.py check` and `python3 tools/check.py --quick` run in the working tree, all pass; a normalisation of the planner's own (old and new terms mapped to the same token) shows that 34 of the changed ticket and session files differ in nothing but the renamed terms; the other two are this ticket and T-0058, whose two sentences about the renaming were reworded by exact patterns and read by the planner. Accepted reading of the first criterion: the old names remain only in this ticket's description and in the four lines of `check_ticket` that report them. The installed copies in the maintainer's `.claude/` were not looked at; the templates did not change. Not run: the workflows on GitHub.
