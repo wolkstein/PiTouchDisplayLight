@@ -2,7 +2,7 @@
 id: T-0062
 title: The ticket tool knows independent reviews and helps with a round of functional tests
 type: chore
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -58,6 +58,7 @@ _To be filled in after the work. Try the commands in a throwaway clone outside t
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Asked for by the maintainer; written out by the planner
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0062
 
 ## Result
 
