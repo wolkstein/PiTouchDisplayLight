@@ -2,13 +2,13 @@
 id: T-0055
 title: The editor shows which widget lacks an entity and is not saved
 type: feature
-state: review
+state: done
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/config.yaml, pi_touch_display_light/src/ptdl.h, docs/development/building.md]
-commits: []
+commits: [9327301]
 device_check: pending
 ---
 
@@ -89,6 +89,12 @@ would cover the border.
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0055
 - 2026-12-30 ticket-builder: in_progress -> review. Editor marks missing entities and reports what was left out; 0.6.2
 - 2026-12-30 wolkstein: finished ticket/T-0055 at 3e7d8b2d6ff162a60509260374715b67d5ff4467
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+The editor marks an empty required entity field with an orange border and a line below it, for widgets and footer buttons; the energy widget says that it needs no entity; after a save that left something out, the status line says how many widgets and buttons, and the first marked field is scrolled into view. One rule, `lacksEntity`, serves the form and the save. The mark is general (`attention`), for T-0033 to use. Version 0.6.2.
+
+Review by the planner: the diff was read and does what the Scope says; the orange focus outline the builder added is within its sense. `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). Not verified: anything in a real browser; the builder ran the page in jsdom against the app and the mock. See Device check.
+
+Follow-up: T-0056, after a save that left something out the editor no longer counts as changed, so leaving the page gives no warning.
