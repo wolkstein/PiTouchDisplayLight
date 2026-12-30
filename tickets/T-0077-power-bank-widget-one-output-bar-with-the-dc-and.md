@@ -2,7 +2,7 @@
 id: T-0077
 title: Power bank widget: one output bar with the DC and the AC part in two colours
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-31
@@ -98,5 +98,6 @@ shows. Name the colour chosen for the DC part.
 - 2026-12-31 wolkstein: functional test none -> pending
 - 2026-12-31 planner-fable: changed before building, on the maintainer's second thought: the Out
   bar takes the whole width, the two parts stand in a line below, the card keeps its height.
+- 2026-12-31 wolkstein: ready -> in_progress. Branch ticket/T-0077
 
 ## Result
