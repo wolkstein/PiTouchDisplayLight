@@ -2,7 +2,7 @@
 id: T-0065
 title: The open functional tests as a list that can be ticked on GitHub, and read back
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-30
@@ -59,6 +59,7 @@ _To be filled in after the work. The workflow itself runs only on GitHub after t
 
 - 2026-12-30 planner-fable: functional test none -> pending. The workflow and the issue exist only on GitHub
 - 2026-12-30 wolkstein: draft -> ready. Confirmed by the maintainer: public is wanted; written out by the planner
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0065
 
 ## Result
 
