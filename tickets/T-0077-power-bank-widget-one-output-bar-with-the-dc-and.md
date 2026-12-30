@@ -2,14 +2,14 @@
 id: T-0077
 title: Power bank widget: one output bar with the DC and the AC part in two colours
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-31
 updated: 2026-12-31
 depends: []
 context: [pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c, pi_touch_display_light/src/integrations/aferiy_p280/REQUIREMENTS.md, pi_touch_display_light/src/integrations/README.md, pi_touch_display_light/DOCS.md, docs/development/building.md]
-commits: []
+commits: [f7c9fed]
 functional_test: pending
 ---
 
@@ -122,5 +122,15 @@ Done by the builder on 31 December 2026, without the display:
 - 2026-12-31 wolkstein: ready -> in_progress. Branch ticket/T-0077
 - 2026-12-31 sonnet-builder: in_progress -> review. one output bar with DC (blue) and AC (orange), parts in the line below; version 0.7.3
 - 2026-12-31 wolkstein: finished ticket/T-0077 at 034f6328fe05d8cfd178fce413c65785ce2090cc
+- 2026-12-31 planner-fable: review, accept. Read the change to the widget line by line and looked
+  at the rendered pictures (demo; full output of both, German). The bar, the sum, the two
+  colours and the line below are as the ticket asks; everything fits at 3800 W. The full check
+  passes on the squashed change. The README picture was drawn again, which the ticket had not
+  listed and `building.md` asks for: right. Known and accepted: when the AC value is for a
+  moment larger than the whole output, the parts do not add up to the number of the row, as the
+  widget shows what arrives. A part of a few watts beside a large one is only a few pixels wide.
+- 2026-12-31 planner-fable: review -> done
 
 ## Result
+
+The power bank widget has three bars: DC in, AC in and Out. The Out bar reaches to its number at the right edge of the card, ends at 3800 W, and shows the DC part in blue (`0x4a9eff`) and the AC part in orange; the number is the sum. A line below names both parts with a square in their colour. The card is as high as before. Version 0.7.3.
