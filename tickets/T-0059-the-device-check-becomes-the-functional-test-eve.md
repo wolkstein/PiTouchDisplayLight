@@ -2,7 +2,7 @@
 id: T-0059
 title: The device check becomes the functional test, everywhere and in one commit
 type: chore
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -46,6 +46,7 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Order confirmed by the maintainer: after T-0057, before the template
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0059
 
 ## Result
 
