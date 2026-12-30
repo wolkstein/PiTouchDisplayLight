@@ -2,13 +2,13 @@
 id: T-0063
 title: The check enforces rules that so far were only written down
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/building.md, docs/development/architecture.md, docs/development/workflow.md, tools/check.py, tools/check/budgets.json, .github/workflows/check.yaml, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/config.yaml]
-commits: []
+commits: [b940072]
 ---
 
 ## Goal
@@ -66,6 +66,8 @@ Not in scope: `tools/tickets.py`; a check for a changelog line by comparing comm
 - 2026-12-30 planner-fable: blocked -> in_progress. Answer of the planner: named means the file name with or without .c as a whole word; add ui_aferiy_p280 to its row of the map. The sentence about three places and the paths of the check workflow are now in scope (points 4 and 5)
 - 2026-12-30 ticket-builder: in_progress -> review. Step rules in tools/check.py (version in four places, every .c file on the map, WARN for long files), with its line limits, documents and workflow paths
 - 2026-12-30 wolkstein: finished ticket/T-0063 at 0c3b610cb1b82e210afecbdf1af374a59182ab8c
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, check run after the merge
 
 ## Result
 
+Built by ticket-builder, who first stopped because the ticket contradicted the map (the planner's fault: it had not looked how the map names files); reviewed by the planner on 30 December 2026: the whole diff read; `python3 tools/check.py --quick` run on `main` with this change and T-0062 together, all steps pass, `tools/tickets.py` is at 1240 of 1300 lines. The provoked failures and warnings were run by the builder in throwaway copies and not repeated. Known and accepted: a file whose name is a common word would count as named wherever the word stands. Not verified: that GitHub runs the workflow for a commit that changes only `PROJECT.md` or `architecture.md`.
