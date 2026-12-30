@@ -11,6 +11,10 @@ edit the layout. The editor offers the entities that exist in Home Assistant whi
 filtered by what the widget can show, and takes the label from the entity's name. "Save and show"
 stores the layout and rebuilds the panel at once, without restarting the app.
 
+Only the `energy` and `places` widgets can do without an entity; every other widget and every footer
+button needs one. The editor marks an entity field that is still empty, and when saving it says how
+many widgets and buttons it left out for that reason.
+
 The layout can also be written as YAML in the app configuration, as described below. That
 configuration is the starting point: as soon as a layout has been saved in the editor, the
 editor's layout is used and the `language`, `tabs`, `widgets`, `footer`, `footer_columns` and

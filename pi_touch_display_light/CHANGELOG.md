@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- The editor marks a widget or footer button that still lacks an entity, and says at saving what it left out for that reason.
+
 ## 0.6.1
 
 - The editor and the documentation say that the entity chosen for the AFERIY P280 widget stands for the whole power bank and that expansion batteries are shown by themselves.

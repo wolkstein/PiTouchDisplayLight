@@ -2,7 +2,7 @@
 id: T-0055
 title: The editor shows which widget lacks an entity and is not saved
 type: feature
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -46,16 +46,34 @@ Not in scope: refusing to save; checking whether an entity exists or fits the wi
 
 ## Acceptance criteria
 
-- [ ] A widget of each type that needs an entity, and a footer button, show mark and line while the entity is empty, and lose them when it is filled
-- [ ] `energy` shows its line; `places` shows no mark
-- [ ] Saving with one unfinished widget and one unfinished button saves the rest and reports both in the warning colour; saving a complete layout reports "Saved ..." as before
-- [ ] The rule for "needs an entity" exists once in the script
-- [ ] `python3 tools/check.py` passes
-- [ ] `DOCS.md`, `CHANGELOG.md` and version 0.6.2 are in the same change
+- [x] A widget of each type that needs an entity, and a footer button, show mark and line while the entity is empty, and lose them when it is filled
+- [x] `energy` shows its line; `places` shows no mark
+- [x] Saving with one unfinished widget and one unfinished button saves the rest and reports both in the warning colour; saving a complete layout reports "Saved ..." as before
+- [x] The rule for "needs an entity" exists once in the script
+- [x] `python3 tools/check.py` passes
+- [x] `DOCS.md`, `CHANGELOG.md` and version 0.6.2 are in the same change
 
 ## Verification
 
-_To be filled in after the work. Say how the page was tried: the check only parses the script. If you run the page (for example in jsdom against the app, outside the repository), say what you did and saw; nothing of that setup goes into the repository. Say plainly that no real browser was used if that is so._
+- `python3 tools/check.py`: all steps PASS (build, render with 15 pictures, budgets, mock test, YAML
+  files, editor script, tickets).
+- The page was tried in jsdom (Node 22 in a container, set up outside the repository), loaded from the
+  app's own editor server and connected to `tools/mock_ha.py`; saving went to the app, which wrote its
+  panel file and rebuilt the layout. In both languages:
+  - One new widget of each of the ten types and one footer button: mark and line at all types with an
+    entity and at the button; none at `energy` (shows its line) and `places`.
+  - Typing into each marked field removed mark and line, emptying it (or leaving only white space)
+    brought them back; the input element stayed the same one and kept the focus.
+  - Saving with one value widget and one button unfinished sent the other 9 widgets and reported
+    "1 widget, 1 button" in the warning colour (class `bad`); "2 widgets, 2 buttons" and
+    "2 buttons" alone were reported likewise. `scrollIntoView` was called on the first marked field.
+  - Saving the complete layout reported "Saved. ..." as before, with no mark left and no scrolling.
+- Not tried in a real browser: how the border, the line and the focus outline look, whether the page
+  stays still while typing, and the actual scrolling (jsdom has no layout; `scrollIntoView` was
+  replaced by a recorder). Not tried inside Home Assistant or on the device.
+
+While an empty marked field has the focus, its focus outline is orange too, as the usual blue outline
+would cover the border.
 
 ## Device check
 
@@ -69,6 +87,8 @@ _To be filled in after the work. Say how the page was tried: the check only pars
 - 2026-12-30 planner-fable: device check none -> pending. The editor in a real browser is only seen on the device
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; texts written out
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0055
+- 2026-12-30 ticket-builder: in_progress -> review. Editor marks missing entities and reports what was left out; 0.6.2
+- 2026-12-30 wolkstein: finished ticket/T-0055 at 3e7d8b2d6ff162a60509260374715b67d5ff4467
 
 ## Result
 

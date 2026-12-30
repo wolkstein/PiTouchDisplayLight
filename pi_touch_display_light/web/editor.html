@@ -7,7 +7,7 @@
 <style>
   /* Colours: the Home Assistant theme when the page runs inside Home Assistant (set by script below),
      otherwise the light or dark preference of the browser */
-  :root { color-scheme: light; --bg:#fafafa; --card:#ffffff; --line:#d5d9de; --text:#1c1c1e; --dim:#6b7280; --accent:#03a9f4; --on-accent:#ffffff; --bad:#db4437; }
+  :root { color-scheme: light; --bg:#fafafa; --card:#ffffff; --line:#d5d9de; --text:#1c1c1e; --dim:#6b7280; --accent:#03a9f4; --on-accent:#ffffff; --bad:#db4437; --warn:#f08c2e; }
   @media (prefers-color-scheme: dark) {
     :root { color-scheme: dark; --bg:#0f1318; --card:#1a2029; --line:#2a323d; --text:#e6e9ee; --dim:#8b949e; --accent:#4a9eff; --on-accent:#0f1318; --bad:#e5484d; }
   }
@@ -30,6 +30,10 @@
   .item { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; }
   .item-head { display:flex; gap:6px; align-items:center; }
   .item-head select { flex:1; min-width:0; }
+  .attention, .attention:focus { border-color:var(--warn); }
+  .attention:focus { outline-color:var(--warn); }
+  .attention-note { display:block; margin-top:4px; font-size:13px; color:var(--warn); }
+  .attention-note[hidden] { display:none; }
   .swatch { width:14px; height:14px; border-radius:50%; display:inline-block; }
   .grow { flex:1; min-width:0; }
   .hint { color:var(--dim); font-size:13px; margin:6px 0 0; }
@@ -53,7 +57,10 @@ const T = {
         failed:"Saving failed", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
         auto:"automatic", noWidgets:"No widgets on this tab yet.", refresh:"Reload entity list", del:"Delete", up:"Up", down:"Down",
         types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", trip:"Trip meter (resettable)", places:"Places nearby (needs internet)", switch:"Button / switch"},
-        sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"} },
+        sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"},
+        needWidget:"Choose an entity, otherwise this widget is not saved.", needButton:"Choose an entity, otherwise this button is not saved.",
+        noEntity:"Needs no entity: reads the energy dashboard of Home Assistant.",
+        leftOut:"Saved, but left out because the entity is missing: ", nWidgets:["widget","widgets"], nButtons:["button","buttons"] },
   de: { general:"Allgemein", language:"Sprache", screenOff:"Display aus nach (Minuten, 0 = nie)", tabs:"Tabs", addTab:"Tab hinzufügen", tabName:"Name des Tabs",
         addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
         location:"Ortsname aus Entität (leer: kein Ortsname)", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
@@ -61,7 +68,10 @@ const T = {
         failed:"Speichern fehlgeschlagen", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
         auto:"automatisch", noWidgets:"Auf diesem Tab sind noch keine Widgets.", refresh:"Entitätenliste neu laden", del:"Löschen", up:"Nach oben", down:"Nach unten",
         types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", trip:"Zähler (rücksetzbar)", places:"Orte in der Nähe (braucht Internet)", switch:"Taste / Schalter"},
-        sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"} }
+        sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"},
+        needWidget:"Entität wählen, sonst wird dieses Widget nicht gespeichert.", needButton:"Entität wählen, sonst wird diese Taste nicht gespeichert.",
+        noEntity:"Braucht keine Entität: liest das Energie-Dashboard von Home Assistant.",
+        leftOut:"Gespeichert, aber ohne Entität weggelassen: ", nWidgets:["Widget","Widgets"], nButtons:["Taste","Tasten"] }
 };
 const COLORS = { red:"#e5484d", orange:"#f08c2e", yellow:"#f2c94c", green:"#3fb950", cyan:"#39c5cf", blue:"#4a9eff", purple:"#a371f7", pink:"#f778ba", white:"#f0f3f6", grey:"#8b949e" };
 const FIELDS = { weather:["entity","location"], weather_compact:["entity","location"], energy:[],
@@ -77,6 +87,8 @@ const INTEGRATIONS = {
           note:"Braucht die ESPHome-Integration der AFERIY P280. Die Entität wählen, die auf _battery endet: Sie steht für die ganze Powerbank. Alle anderen Werte findet das Widget über ihre Namen, und Zusatzakkus zeigt es von selbst, sobald sie angeschlossen sind. Ein zweites Widget ist nur für eine zweite Powerbank nötig. Mehr dazu in DOCS.md." } }
 };
 const fieldsOf = type => FIELDS[type] || (INTEGRATIONS[type] || {}).fields || [];
+/* Whether a widget or footer button lacks an entity it cannot do without: it is marked in the form and not saved */
+const lacksEntity = (w, footer) => !w.entity && (footer || (w.type !== "energy" && w.type !== "places"));
 const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],
                   geo:["zone","device_tracker","person"], toggle:["switch","light","input_boolean","fan","cover","climate","automation","media_player","button","input_button","scene","script","siren","valve","humidifier"], any:null };
 const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", trip:"number", value:"any", switch:"toggle" };
@@ -135,6 +147,15 @@ function entityInput(obj, key, filter, onPick) {
   });
   return i;
 }
+/* Marks a field and puts a line below it for as long as needed() says so, without drawing the form anew */
+function attention(label, input, note, needed) {
+  const line = el("span", { class:"attention-note" }, note);
+  const update = () => { const on = needed(); input.classList.toggle("attention", on); line.hidden = !on; };
+  input.addEventListener("input", update);
+  input.addEventListener("change", update);
+  label.append(line);
+  update();
+}
 function move(list, item, dir, same) {
   const i = list.indexOf(item);
   let j = i + dir;
@@ -161,9 +182,14 @@ function widgetFields(w, footer) {
   const filter = footer ? "toggle" : device ? device.filter : FILTER[w.type] || "any";
   let nameInput;
   for (const f of names) {
-    if (f === "entity") g.append(field(device ? D.entity : L.entity, entityInput(w, "entity", filter, e => {
-      if (!device && nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
-    }), true));
+    if (f === "entity") {
+      const i = entityInput(w, "entity", filter, e => {
+        if (!device && nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
+      });
+      const l = field(device ? D.entity : L.entity, i, true);
+      attention(l, i, footer ? L.needButton : L.needWidget, () => lacksEntity(w, footer));
+      g.append(l);
+    }
     else if (f === "geo") g.append(field(L.geo, entityInput(w, "entity", "geo"), true));
     else if (f === "location") g.append(field(L.location, entityInput(w, "location", "any"), true));
     else if (f === "name") g.append(field(L.name, nameInput = text(w, "name", { placeholder: device ? D.name : "" })));
@@ -177,6 +203,7 @@ function widgetFields(w, footer) {
     else if (f === "color") g.append(field(L.color, colorSelect(w)));
     else if (f === "size") g.append(field(L.size, select(w, "size", Object.entries(L.sizes), { fallback:"half" })));
   }
+  if (!footer && w.type === "energy") g.append(el("p", { class:"hint", style:"grid-column:1 / -1" }, L.noEntity));
   if (device) g.append(el("p", { class:"hint", style:"grid-column:1 / -1" }, D.note));
   return g;
 }
@@ -271,15 +298,22 @@ function clean(o) {
 }
 async function save() {
   const body = { language: cfg.language === "de" ? "de" : "en", tabs: cfg.tabs,
-    widgets: cfg.widgets.filter(w => w.type === "energy" || w.type === "places" || w.entity).map(w => { const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
-    footer: cfg.footer.filter(b => b.entity).map(clean) };
+    widgets: cfg.widgets.filter(w => !lacksEntity(w)).map(w => { const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
+    footer: cfg.footer.filter(b => !lacksEntity(b, true)).map(clean) };
+  const leftOut = [[cfg.widgets.length - body.widgets.length, t().nWidgets], [cfg.footer.length - body.footer.length, t().nButtons]]
+    .filter(([n]) => n).map(([n, [one, many]]) => n + " " + (n === 1 ? one : many)).join(", ");
   if (cfg.footer_columns) body.footer_columns = Math.min(6, Math.max(1, Math.round(cfg.footer_columns)));
   if (cfg.screen_off_minutes) body.screen_off_minutes = Math.max(0, Math.round(cfg.screen_off_minutes));
   $("save").disabled = true;
   try {
     const r = await fetch("api/config", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
-    dirty = false; status(t().saved);
+    dirty = false;
+    if (leftOut) {
+      status(t().leftOut + leftOut + ".", true);
+      const first = document.querySelector(".attention");
+      if (first) first.scrollIntoView({ block:"center" });
+    } else status(t().saved);
   } catch (e) { status(t().failed + " (" + e.message + ")", true); }
   $("save").disabled = false;
 }
