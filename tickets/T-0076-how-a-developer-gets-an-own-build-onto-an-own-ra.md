@@ -61,5 +61,18 @@ _To be written with the plan._
   this is written into `building.md` someone has to do it once with a real fork (a second
   account, or a contributor), and the two apps (the original and the fork's) must be told apart
   on one device (same slug: only one of them can be installed).
+- 2026-12-30 planner-fable: asked by the maintainer whether GitHub can adapt the files of a fork,
+  or whether the files can hold variables. Neither: GitHub copies a fork unchanged, and
+  `config.yaml` is read by Home Assistant as plain text (it knows a placeholder for the
+  architecture in `image:`, none for the owner). Proposal instead, untried: the workflow that
+  builds the image also writes, in a repository that is not the maintainer's, a generated
+  branch (for example `device`) whose `config.yaml` and `repository.yaml` name the fork's owner
+  and whose app name says that it is a development build. Home Assistant takes a repository
+  address with `#branch`, so the contributor adds `https://github.com/<owner>/<fork>#device`.
+  `main` of the fork stays as it is, and nothing of this can get into a pull request.
+  Correction of the entry above: the slug is not in the way. Home Assistant puts a prefix made
+  from the repository's address before the slug (the installed app here is named
+  `<prefix>_pi_touch_display_light`), so the original and a fork's build can both be installed;
+  only one of them can use the display at a time.
 
 ## Result
