@@ -43,5 +43,7 @@ _What the maintainer has to try on the device, one "- [ ] ..." each; then: tools
 
 ## Log
 
+- 2026-12-30 planner-fable: Ideas of the planner for the template, from a talk with the maintainer about what to do differently; each to be decided when the template is written. (1) Rules as checks instead of text where possible: the version equal in all its places, a changelog line present, the context files of a ticket exist, a warning when a file grows past a line limit. (2) Keep test tooling instead of throwing it away: the scripted finger of T-0057 was deleted because its ticket said so, which was the planner's mistake. (3) An independent reviewer agent as the rule for tickets that concern safety, because the planner reviews tickets it wrote itself. (4) Keep the backlog of open functional tests visible and small: one test list per release, a warning in status past a threshold. (5) A version and a changelog for the way of working, and each project notes which one it follows. (6) Collect what the session reviews teach, with simple counts: blocked tickets, review findings, faults found only in the functional test.
+
 ## Result
 
