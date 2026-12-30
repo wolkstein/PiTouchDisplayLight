@@ -2,7 +2,7 @@
 id: T-0072
 title: A guide to the first Claude Code session, with a first prompt that checks the setup
 type: docs
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-30
@@ -119,5 +119,6 @@ Code session answers the prompt as the guide says; that is the functional test.
   session can check itself; what it cannot know (whether the reader may push) is in the guide.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0072
 
 ## Result
