@@ -135,7 +135,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
 
 ## Functional test
 
-- [ ] After the update to 0.7.2 the app's page in Home Assistant shows the icon, the logo and the introduction
+- [x] After the update to 0.7.2 the app's page in Home Assistant shows the icon, the logo and the introduction
 - [ ] The one-click link in the README opens the dialog of Home Assistant that adds the repository
 - [ ] The logo is readable in the light and in the dark theme of Home Assistant
 - [ ] Installation steps 1 and 4 in the README match what Home Assistant shows (menu "Repositories", "Open web UI", sidebar)
@@ -163,6 +163,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
   Honest limits of the text, kept from the builder's report: the advice for a dark display is
   reasoning, not an observed case; the sidebar entry is worded with "if the app is shown there".
 - 2026-12-30 planner-fable: review -> done
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. Seen by the maintainer in the store and on the app's page right after the push, before the update was installed: icon, logo with the name, and the new introduction.
 
 ## Result
 
