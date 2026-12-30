@@ -2,13 +2,13 @@
 id: T-0062
 title: The ticket tool knows independent reviews and helps with a round of functional tests
 type: chore
-state: review
+state: done
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, docs/development/reviewer.md, CLAUDE.md, tools/tickets.py, tools/claude/agents/ticket-reviewer.md]
-commits: []
+commits: [2f62b73]
 ---
 
 ## Goal
@@ -70,6 +70,8 @@ Not verified: how the Markdown of `testplan` looks in a particular viewer. Nothi
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0062
 - 2026-12-30 ticket-builder: in_progress -> review. review key with its check and mark, testplan, test tick, status line; workflow, reviewer, builder and CLAUDE.md updated
 - 2026-12-30 wolkstein: finished ticket/T-0062 at 50b0267c1bb2ca1090c22397e2cb4520f7fd069f
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, checks run
 
 ## Result
 
+Built by ticket-builder, reviewed by the planner on 30 December 2026: the whole diff read; `python3 tools/tickets.py check` and `python3 tools/check.py --quick` run in the working tree, both pass. The commands were tried by the builder in throwaway clones; the planner used `testplan` on the repository right after the merge. Accepted choices of the builder: a ticket whose items are all ticked gets no section in the test plan and is named in its last line; `tick` refuses a ticket that is not `pending` and a number given twice; `CLAUDE.md` carries the independent review only, the rest is in `docs/`; the mark in `list` and `status` shows in state `review`. Left for the template (T-0058): the reviewer agent's template and the session-end skill do not name the new key or the test plan.
