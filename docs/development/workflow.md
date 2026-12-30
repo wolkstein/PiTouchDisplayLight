@@ -25,7 +25,7 @@ someone who has only read what the task names.
 | Reviewer | The planner, or the `ticket-reviewer` agent with the planner deciding; for a ticket with `review: independent`, not the planner (see "Review") | Checks the result against the acceptance criteria and the project rules, see [reviewer.md](reviewer.md) |
 
 A person working alone holds all three roles, one after the other. The separation still helps:
-write the ticket before the code.
+write the ticket before the code. For a contributor from outside, see "Contributions from outside".
 
 ## Tickets
 
@@ -276,9 +276,11 @@ one is for the planner and the maintainer to decide, not for a builder.
 
 ## Sessions
 
-A session is one sitting of work, by a person, with or without an AI. It starts with a plan and
-ends with a review and a clean commit state. If the previous session was left without a
-review, the tool says so and refuses to start a new one; the review is then caught up first.
+Sessions are the maintainer's sittings: one session is one sitting of work, with or without an AI.
+A contributor from outside may use them, with or without an AI, and is not asked to; that is the
+contributor's own choice. A session starts with a plan and ends with a review and a clean commit
+state. If the previous session was left without a review, the tool says so and refuses to start a
+new one; the review is then caught up first.
 
 ### Starting a session
 
@@ -346,9 +348,23 @@ though: nothing is built without a ticket.
 - Never commit secrets, tokens, or personal data such as entity names, locations or logs from a
   private installation. Logs in tickets are reduced to the lines that matter.
 
-## For contributors without Claude Code
+## Contributions from outside
 
-Everything works with a text editor and `python3 tools/tickets.py`.
+For everyone but the maintainer, with or without an AI:
+
+- A pull request for a typo or a single sentence needs no ticket from its author. The maintainer
+  writes a quick ticket when taking it over, so that in `main` nothing is without a ticket.
+- Anything larger starts with an issue or a ticket, so that the idea is checked against the project
+  rules before work is done.
+- Sessions (see "Sessions") are the maintainer's sittings. A contributor may use them, with or
+  without an AI, and is not asked to; that is the contributor's own choice.
+- Tier and kind of review are set by the maintainer or the planner, not by the contributor.
+- Whatever the way: before it is merged, the change passes the checks
+  (`python3 tools/tickets.py check`, and `python3 tools/check.py` for a change to the app or the
+  tools), and it is reviewed by someone other than its author.
+
+No AI is needed: the tickets are text files, and `python3 tools/tickets.py` manages them. What must
+be installed to build and check is in [building.md](building.md).
 
 ## With Claude Code
 

@@ -2,7 +2,7 @@
 id: T-0075
 title: A developer from outside finds what to read, what to install and how to contribute
 type: docs
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2026-12-30
@@ -65,12 +65,12 @@ Not part of it: how to test a build on one's own hardware (T-0076).
 
 ## Acceptance criteria
 
-- [ ] `CONTRIBUTING.md` lists `building.md` among the documents to read
-- [ ] `building.md` begins with a short part "What you need": Docker on Linux, Python 3.8 or newer with the standard library only, the network; Windows through WSL; macOS untried. The sentence further down that named these is shortened to a reference, not repeated
-- [ ] `CONTRIBUTING.md` and `workflow.md` state the five rules of Scope 3, in the same sense in both, without contradicting any other sentence of the two documents or of `CLAUDE.md`
-- [ ] `.github/ISSUE_TEMPLATE/` holds one template for a fault and one for an idea, and `.github/pull_request_template.md` exists; each is short and carries the privacy rule; the fault template asks for the app's version and only the log lines that concern the display
-- [ ] `docs/development/architecture.md` names the templates
-- [ ] `python3 tools/check.py --quick` passes (the YAML step reads only the files it lists; say in Verification whether it covers the templates)
+- [x] `CONTRIBUTING.md` lists `building.md` among the documents to read
+- [x] `building.md` begins with a short part "What you need": Docker on Linux, Python 3.8 or newer with the standard library only, the network; Windows through WSL; macOS untried. The sentence further down that named these is shortened to a reference, not repeated
+- [x] `CONTRIBUTING.md` and `workflow.md` state the five rules of Scope 3, in the same sense in both, without contradicting any other sentence of the two documents or of `CLAUDE.md`
+- [x] `.github/ISSUE_TEMPLATE/` holds one template for a fault and one for an idea, and `.github/pull_request_template.md` exists; each is short and carries the privacy rule; the fault template asks for the app's version and only the log lines that concern the display
+- [x] `docs/development/architecture.md` names the templates
+- [x] `python3 tools/check.py --quick` passes (the YAML step reads only the files it lists; say in Verification whether it covers the templates)
 
 ## Verification
 
@@ -78,6 +78,20 @@ Not part of it: how to test a build on one's own hardware (T-0076).
 template parses as YAML (show how you checked); every link in the changed documents points to a
 file that exists. After the work: what was run and what was not verified. Not verifiable here:
 how GitHub shows the templates.
+
+After the work (30 December 2026):
+
+- `python3 tools/tickets.py check`: 0 problems. `python3 tools/check.py --quick`: every step PASS,
+  `touch` skipped by `--quick`. No file of the app changed; the images were not rebuilt.
+- The YAML step of `check.py` does not cover the templates: it reads `*.yaml` in the root, the app
+  folder and `.github/workflows`. The front matter of `fault.md` and `idea.md` was parsed with
+  `yq --front-matter=extract` in an `alpine:3.22` container, without error. The pull request
+  template has no front matter.
+- Links: a script checked that each Markdown link in the four changed documents and the three
+  templates points to a file in the working tree (the full `github.com/.../blob/main/` links of the
+  templates by their path). Not checked: the link to the maintainer's GitHub profile.
+- Not verified: how GitHub shows the templates and whether it offers them (they apply after a push
+  to `main`). macOS and a fresh Windows installation were not tried.
 
 ## Functional test
 
@@ -97,5 +111,14 @@ how GitHub shows the templates.
 - 2026-12-30 planner-fable: functional test none -> pending
 - 2026-12-30 planner-fable: draft -> ready
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0075
+- 2026-12-30 ticket-builder: in_progress -> review. reading list, What you need, rules for outside contributions, issue and PR templates
+- 2026-12-30 ticket-builder: functional test pending -> pending
+- 2026-12-30 wolkstein: finished ticket/T-0075 at fc1b266b44ec69049f6b0c7ac61b3d502ea2c3a4
 
 ## Result
+
+`building.md` is in the reading list of `CONTRIBUTING.md` and begins with "What you need". The five
+rules for contributions from outside are in `CONTRIBUTING.md` and `workflow.md`; sentences of the two
+that spoke of everyone (the "In short" list, the intro of "Sessions", "A person working alone") were
+fitted to them. Two issue templates and a pull request template were added and named in
+`architecture.md`.

@@ -1,9 +1,20 @@
 
 # Building and checking locally
 
-Everything runs in Docker; nothing needs to be installed on the host. Commands are run from the
-repository root. The local image is for the host's architecture and is only for testing; the
-released arm64 image is built by GitHub Actions.
+## What you need
+
+- Docker on Linux: the app is built and run in containers, and the tests against the mock Home
+  Assistant use the host network.
+- Python 3.8 or newer, with the standard library only: no `pip install`.
+- The network: building the image and checking the YAML files download what they need.
+- On Windows, work inside WSL (a Linux inside Windows). macOS is untried.
+
+For tickets and documents, Python alone is enough.
+
+## Commands and images
+
+Commands are run from the repository root. The local image is for the host's architecture and is
+only for testing; the released arm64 image is built by GitHub Actions.
 
 ## Check everything
 
@@ -27,9 +38,9 @@ reason below a failed or warning one, exit code 0 only when none fails:
 | tickets | `tools/tickets.py check` |
 
 `--quick` does not build the app images if there are any: it then checks them as they are, not
-your latest sources. It also leaves out the step `touch`. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
-each time, so it needs the network. `.github/workflows/check.yaml` runs the command on pushes and
-pull requests that touch the app, the tools, `docs/PROJECT.md` or `architecture.md`.
+your latest sources. It also leaves out the step `touch`. For what must be installed, see "What you
+need"; the YAML step downloads `yq` each time. `.github/workflows/check.yaml` runs the command on
+pushes and pull requests that touch the app, the tools, `docs/PROJECT.md` or `architecture.md`.
 
 A new widget type goes into one of the layouts in the same commit; the render step fails until it
 does. It reads the list of types from the `types[]` table in `config.c`.
@@ -128,8 +139,7 @@ Builds the image, starts the mock server, runs the app against it and prints `PA
 for connection, entity updates, a service call (from a tap and from a button with a hold time), hold times that are not a number from 0 to 5, the forecast and energy requests, invalid and
 padded entity ids, and (in runs of their own) the entities a widget for one device subscribes and a refused subscription; the exit code is 0 only when all
 pass. `--no-build` uses the image as it is, `--verbose` shows the app
-log. It needs Python 3.8 or newer and Docker on Linux (the container uses the host network);
-no other packages.
+log. It needs nothing beyond "What you need".
 
 The mock (`tools/mock_ha.py`) also runs on its own, for example to work on the editor or to
 look at the panel with live data:

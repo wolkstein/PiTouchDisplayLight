@@ -13,16 +13,30 @@ Before you start, please read:
 2. [docs/development/workflow.md](docs/development/workflow.md): tickets, sessions, review,
    debugging.
 3. [docs/development/architecture.md](docs/development/architecture.md): where things are.
+4. [docs/development/building.md](docs/development/building.md): what you need to install, and how
+   to build and check.
+
+## How a contribution gets in
+
+- A pull request for a typo or a single sentence needs no ticket from you. The maintainer writes a
+  quick ticket when taking it over, so that in `main` nothing is without a ticket.
+- Anything larger starts with an issue or a ticket (`python3 tools/tickets.py new "Title"`), so that
+  the idea is checked against the project rules before work is done.
+- Sessions are the maintainer's sittings. You may use them, with or without an AI, and you are not
+  asked to: that is your own choice.
+- The tier of a ticket and the kind of review are set by the maintainer or the planner, not by the
+  contributor.
+- Whatever the way: before it is merged, the change passes the checks
+  (`python3 tools/tickets.py check`, and `python3 tools/check.py` for a change to the app or the
+  tools), and it is reviewed by someone other than its author.
 
 ## In short
 
-- Open an issue or write a ticket (`python3 tools/tickets.py new "Title"`) before larger work,
-  so that the idea can be checked against the project rules first.
-- One ticket per pull request where possible. The pull request contains the ticket, moved to
-  `review`, with its verification written down honestly: what you ran, and what you could not
+- For anything larger than a typo or a sentence: one ticket per pull request where possible. The
+  pull request contains the ticket, moved to `review`, with its verification written down honestly: what you ran, and what you could not
   check (for example anything that needs the display hardware).
 - For a bug fix, the ticket shows the evidence for the cause, not only the change.
-- `python3 tools/tickets.py check` must pass; CI runs it.
+- CI runs `python3 tools/tickets.py check`.
 - The public issue "Functional tests" lists what still has to be tried for real, so it shows what has
   been tried and what has not; it is generated from the tickets.
 - Everything in the repository is in English.
@@ -48,10 +62,12 @@ Setting it up and starting the first session, step by step:
 Claude Code on its own and holds the rules. The installed session-start hook only runs
 `tools/tickets.py status`.
 
-Whatever AI tool you use: have it read the three documents named above before it does anything,
+Whatever AI tool you use: have it read the documents named above before it does anything,
 and have it tell you which ones it has read. An agent that starts on the first request without
 them works from guesses, and it will not tell you unless you ask.
 
 ## Without Claude Code
 
-Everything works with a text editor and Python 3. The ticket tool needs no packages.
+Tickets and documents need only a text editor and Python 3; the ticket tool needs no packages.
+Building and checking the code also needs what [building.md](docs/development/building.md) names under
+"What you need".

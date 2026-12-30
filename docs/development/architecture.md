@@ -16,6 +16,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `pi_touch_display_light/web/editor.html` | The layout editor, one file, plain JavaScript |
 | `pi_touch_display_light/README.md`, `DOCS.md`, `CHANGELOG.md`, `icon.png`, `logo.png` | Shown by Home Assistant to users; not in the image |
 | `tools/draw_icon.py`, `tools/draw_icon_name.png` | Writes `icon.png` and `logo.png`; the second file is the name in the logo, set once, see the script |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | What GitHub puts into a new issue (`fault.md`, `idea.md`) or pull request; each repeats the rule on private data |
 | `.github/workflows/image.yaml` | Builds and publishes the image on pushes that touch the app |
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `.github/workflows/tests.yaml` | Writes the open functional tests into a GitHub issue with `tools/tickets.py testplan --github` (GitHub part: `tools/tickets_github.py`) |
