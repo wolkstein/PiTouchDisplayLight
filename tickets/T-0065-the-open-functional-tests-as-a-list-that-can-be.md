@@ -80,7 +80,7 @@ Limits, not changed here:
 
 ## Functional test
 
-- [ ] After the push, the issue "Functional tests" appears on GitHub with all open items, each with its mark
+- [x] After the push, the issue "Functional tests" appears on GitHub with all open items, each with its mark
 - [ ] Ticking an item on a tablet works with one touch and stays after reloading the page
 - [ ] `python3 tools/tickets.py testplan --from-issue` ticks the same items in the tickets; after the commit and push the issue shows them no more
 - [ ] A push between ticking and reading back does not untick what was ticked
@@ -95,6 +95,7 @@ Limits, not changed here:
 - 2026-12-30 ticket-builder: in_progress -> review. a tick counts only when the item's text is unchanged; the workflow job runs for main only
 - 2026-12-30 wolkstein: finished ticket/T-0065 at fdd7da0b60c02bbcbf08ea16e6fe561ab2407d70
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: code read, checks run, one addition asked for and built
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
 
 ## Result
 
