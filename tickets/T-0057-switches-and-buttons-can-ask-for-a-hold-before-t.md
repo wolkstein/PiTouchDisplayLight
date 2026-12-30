@@ -2,7 +2,7 @@
 id: T-0057
 title: Switches and buttons can ask for a hold before they act
 type: feature
-state: ready
+state: in_progress
 tier: complex
 created: 2026-12-30
 updated: 2026-12-30
@@ -72,6 +72,7 @@ _To be filled in after the work. No check moves a finger: say plainly which of t
 
 - 2026-12-30 planner-fable: device check none -> pending. A hold needs a finger on the real display
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; written out by the planner
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0057
 
 ## Result
 
