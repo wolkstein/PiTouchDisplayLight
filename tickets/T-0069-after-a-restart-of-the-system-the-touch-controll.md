@@ -77,5 +77,17 @@ _To be written with the plan._
 - 2026-12-30 planner-fable: drafted from GitHub issue #2 and a read-only look at the device.
   Open questions for the maintainer: does touch come back after one more restart; was this the
   first time; was the restart a cold start (power) or a restart from Home Assistant.
+- 2026-12-30 planner-fable: a restart of the app alone (the update to 0.7.1, same start of the
+  system) did not bring the touch back; the option `touch_device` was empty, so the layout and
+  the options have no part in it. After the maintainer cut the power and started the system
+  again, the app's log shows the sixth device again and
+  `Touch: /dev/input/event5 11-005d Goodix Capacitive TouchScreen`. So: seen in one start of
+  the system, gone with the next cold start, cause still not shown. The kernel messages of the
+  failed start could not be read. The maintainer also saw Home Assistant start twice in the
+  failed start, which fits the shortage of memory.
+- 2026-12-30 maintainer: nothing of this goes into the app (no rights to load or bind drivers).
+  A repair by hand, if it happens again, through a root shell on the host:
+  `echo 11-005d > /sys/bus/i2c/drivers/Goodix-TS/bind`, then restart the app; not tried yet.
+  Whether it works, or what the kernel says when it fails, is the missing evidence.
 
 ## Result
