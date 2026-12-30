@@ -6,7 +6,7 @@ state: done
 tier: standard
 review: planner
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 depends: []
 context: [README.md, docs/PROJECT.md, docs/development/architecture.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/config.yaml, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/src/ptdl.h, tools/check/budgets.json]
 commits: [d538baa]
@@ -137,7 +137,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
 
 - [x] After the update to 0.7.2 the app's page in Home Assistant shows the icon, the logo and the introduction
 - [x] The one-click link in the README opens the dialog of Home Assistant that adds the repository
-- [ ] The logo is readable in the light and in the dark theme of Home Assistant
+- [x] The logo is readable in the light and in the dark theme of Home Assistant
 - [ ] Installation steps 1 and 4 in the README match what Home Assistant shows (menu "Repositories", "Open web UI", sidebar)
 
 ## Log
@@ -165,6 +165,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
 - 2026-12-30 planner-fable: review -> done
 - 2026-12-30 maintainer: functional test, ticked item(s) 1. Seen by the maintainer in the store and on the app's page right after the push, before the update was installed: icon, logo with the name, and the new introduction.
 - 2026-12-30 maintainer: functional test, ticked item(s) 2. The link opens the dialog. It went to another of the maintainer's Home Assistant instances: the address is the one stored in the browser for my.home-assistant.io, not a matter of this repository.
+- 2026-12-31 maintainer: functional test, ticked item(s) 3. The maintainer saw the logo in Home Assistant in the light theme and now also in the dark one; readable in both.
 
 ## Result
 
