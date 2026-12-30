@@ -5,7 +5,7 @@ type: feature
 state: done
 tier: complex
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 depends: [T-0032, T-0048]
 context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/CMakeLists.txt, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, tools/check.py, tools/check/layouts/english.json, tools/check/layouts/german.json, tools/mock_ha.py, tools/test_app.py]
 commits: [2746dc4]
@@ -108,7 +108,7 @@ Not verified: the look of the editor in a browser, and everything under Device c
 
 ## Device check
 
-- [ ] The widget on the device shows the same watts as the power bank's own display, for a DC load alone, an AC load on battery, and AC input with loads
+- [x] The widget on the device shows the same watts as the power bank's own display, for a DC load alone, an AC load on battery, and AC input with loads
 - [ ] With AC input and an AC load: the two parts of the AC in bar and "... W charging" make sense, and the net power has the right sign
 - [ ] With solar on the DC input: DC in shows it, and AC in with its charging part still fits (not observed before this ticket)
 - [ ] "lasts ..." while discharging and "full in ..." while charging appear and change over
@@ -133,6 +133,7 @@ Not verified: the look of the editor in a browser, and everything under Device c
 - 2026-12-29 planner-fable: The builder was stopped by accident after it had written the Verification and before its commit; the planner committed its work unchanged on the branch after reading it
 - 2026-12-29 wolkstein: finished ticket/T-0039 at 0553574a174de4f954ff1c869f8c6302cbec195b
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: Maintainer, 30 December 2026, version 0.6.0 on the device: all values are kept apart correctly, also the DC input and the split of the outputs. Item 1 ticked. The DC input was seen with a correct value; whether the charging part of the AC bar still fits with solar connected was not said, so that item stays open. The report that the widget showed nothing was a missing entity in the editor, see T-0054
 
 ## Result
 

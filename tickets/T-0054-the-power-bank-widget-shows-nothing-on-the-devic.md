@@ -1,7 +1,7 @@
 ---
 id: T-0054
-title: The power bank widget shows nothing on the device
-type: bug
+title: The editor says when a widget is not saved, and the power bank widget names what to choose
+type: feature
 state: draft
 tier: small
 created: 2026-12-29
@@ -13,9 +13,12 @@ commits: []
 
 ## Goal
 
-Reported by the maintainer on 29 December 2026 with version 0.6.0 on the device: an `aferiy_p280` widget was added in the editor on a new tab; on the display nothing was shown for it (black), and the app log holds no error. Find the cause by evidence and fix it.
+On 29 December 2026 the maintainer added an `aferiy_p280` widget in the editor and saw nothing on the display. The cause, found by the maintainer on 30 December: no entity was chosen, in the belief that none is needed by default, and the editor saved the layout without that widget and without saying so. The app was not at fault; with the entity chosen the widget works. Two things remain:
 
-Known: the check renders the widget with demo data and with the mock Home Assistant (T-0039). Not known, to be collected first, nothing of it is a finding yet: whether the new tab itself appeared and only the card is missing, or the tab is missing too; what the stored layout holds for the widget (type, entity, tab), without the names of the installation going into this ticket; whether the chosen entity ends in `_battery` (any other should give the orange hint, not an empty page); the log lines of the start after saving; whether other widgets on that tab would show. The editor was run only in jsdom before the release, never in a real browser, so the path from the editor to the stored layout is the least tried part.
+1. The editor drops every widget without an entity when it saves (the filter in its save function keeps only `energy`, `places` and widgets with an entity) and says nothing. It should say which widget was left out and why, or mark the empty field before saving. See also T-0033 (marking wrong colours and zones before saving).
+2. The field is labelled "Battery level of the power bank". The maintainer read it as "choose the first battery", which suggests that a second battery would be a second widget. That is wrong: an expansion battery belongs to the same power bank and is found by the widget on its own when the integration reports it as connected; a second widget is for a second main unit. The label, the note below the fields and `DOCS.md` should say that the chosen entity stands for the whole power bank and that expansion batteries are shown automatically.
+
+To be written out by the planner: the exact texts, and how the editor reports a widget it does not save.
 
 ## Context
 

@@ -5,7 +5,7 @@ type: investigation
 state: blocked
 tier: standard
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 depends: [T-0011, T-0007]
 context: [pi_touch_display_light/src/main.c, pi_touch_display_light/src/ha.c, docs/development/architecture.md]
 commits: []
@@ -250,6 +250,7 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 - 2026-12-28 wolkstein: Supervisor log of the third boot evaluated, see Context: the Supervisor logged 'Detected Supervisor restart' and skipped the phase that starts the apps; the app had ended with code 0, so the watchdog did not act. BLOCKED: needs the host log of that boot (was the Supervisor started twice?) and the maintainer's answer on when the app log's start happened. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Correction: the Supervisor log from 16:42 belongs to a fourth start (power cycle of about 16:30), not to the third reboot. The maintainer saw the app come up at that boot; its log ends 5 to 20 s after the start without a closing line. Context rewritten accordingly. BLOCKED: needs the host log of 16:25 to 16:45, or the next occurrence with the times of T-0041. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Maintainer: after the power cycle (possibly at 16:42) the display was used for more than 30 s, tabs and a light button. The app log lacks the 20 s line, so it is incomplete for this start; the app ignores SIGPIPE and runs on silently when its output is gone. Still BLOCKED: needs the host log of 16:25 to 16:50, or the next occurrence with T-0041 in place. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2026-12-30 planner-fable: Planner, 30 December 2026: read over SSH. The host has been up since about 16:41 on 28 December (uptime 1 day 21 h at 14:02), so the boot in question is the current one. The app's lines in the host journal and through the Supervisor reach back only about a hundred lines (to 23:24 on 29 December); the Supervisor log holds 379 lines, all of 30 December. What ended the app on 28 December is not in what can be read this way. Since the update to 0.6.0 the app has run about 34 hours without a restart. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 
 ## Result
 

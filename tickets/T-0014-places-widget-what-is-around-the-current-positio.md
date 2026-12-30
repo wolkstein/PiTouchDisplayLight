@@ -5,7 +5,7 @@ type: feature
 state: done
 tier: complex
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 depends: [T-0003]
 context: []
 commits: [1f4e286, 7da3dff, bc0a14e]
@@ -44,6 +44,7 @@ Tested against the real services with a neutral test position (categories sights
 
 - 2026-12-28 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
 - 2026-12-28 planner-fable: device check pending -> pending. Memory of the places widget seen in the night run of 28 December: about 5 to 7 MB while lists are held, released again; the detail view was not looked at separately
+- 2026-12-30 planner-fable: Planner, 30 December 2026, from the app log of the device (version 0.6.0): with the display off the heartbeat reported 9.4 to 9.8 MB RSS for ten hours. After the display came on and the places widget made its first request (60 results), the next heartbeats reported 14.6, 14.8 and 14.3 MB, the last one after the display was off again. So the first request of the places widget costs about 5 MB that are not given back, as D-021 expected for TLS. One observation; a list was shown, whether a detail view was open is not known. The device check item stays open for the maintainer to decide whether this is the measurement meant
 
 ## Result
 

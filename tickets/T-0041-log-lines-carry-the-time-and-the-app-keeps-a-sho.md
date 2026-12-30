@@ -5,7 +5,7 @@ type: feature
 state: done
 tier: standard
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, docs/development/architecture.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/config.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check.py]
 commits: [6b8103b]
@@ -82,7 +82,7 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 
 ## Device check
 
-- [ ] The times in the app log match those of the Supervisor log
+- [x] The times in the app log match those of the Supervisor log
 - [ ] After a restart of the app the log shows `Earlier runs:` with a `start` line and a `stop signal 15` line of the run before
 - [ ] After the panel has run for at least a minute, pull the power: the next start shows that run's `start` line with no `stop` line after it
 - [ ] The panel works as before
@@ -96,6 +96,7 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 - 2026-12-28 wolkstein: finished ticket/T-0041 at 9aaf0aa578a08b05bdc72a42013e80cebe52411c
 - 2026-12-28 planner-fable: review -> done. Reviewed by the planner, see Result; four items wait for the device
 - 2026-12-29 wolkstein: Device, 0.5.4, 29 December 2026: the maintainer installed the update; the app log now carries clean times. Whether they match the Supervisor log was not said, so no item is ticked yet
+- 2026-12-30 planner-fable: Planner, 30 December 2026, read over SSH from the device (version 0.6.0): the last app log line was stamped 13:54:02, a heartbeat that comes every ten minutes, and the host clock said 14:02:44 at the reading; the Supervisor's own lines carry the same local time. Item 1 ticked. The heartbeat counted 2020 minutes of uptime with no reset among the 88 lines that could be read (23:24 to 13:54), so the app has run without a restart since about 04:14 on 29 December; there was therefore no restart to show Earlier runs, and items 2 and 3 stay open. Only about the last hundred lines of the app log could be read this way
 
 ## Result
 
