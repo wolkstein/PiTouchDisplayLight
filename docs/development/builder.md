@@ -69,6 +69,9 @@ or the plan together with you. What you must never do:
 4. `python3 tools/tickets.py state T-nnnn review --who <you> -m "short summary"`
 5. `python3 tools/check.py` must pass, with the ticket in `review` (tickets or documentation only:
    `python3 tools/tickets.py check`).
+   Tooling you made to verify (a script, a test build, a harness) is not thrown away: leave it
+   in place outside the repository, and name it in your report with where it lies and what it
+   can do. The planner decides whether it becomes part of the repository, through a ticket.
 6. In a working tree: commit everything, the ticket included, so that `git status` there is
    clean. In the main checkout: do not commit. In both, do not move the ticket to `done`: the
    review comes first. Report which files you changed, what you verified, and anything you

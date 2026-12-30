@@ -22,7 +22,7 @@ someone who has only read what the task names.
 |---|---|---|
 | Planner | The maintainer together with the most capable model available (Claude Fable or Opus) | Understands the request, checks it against [PROJECT.md](../PROJECT.md), splits it into tickets, chooses tier and context, decides on escalations, reviews |
 | Builder | An agent matching the ticket's tier, or a person | Builds exactly one ticket |
-| Reviewer | The planner, or the `ticket-reviewer` agent with the planner deciding | Checks the result against the acceptance criteria and the project rules, see [reviewer.md](reviewer.md) |
+| Reviewer | The planner, or the `ticket-reviewer` agent with the planner deciding; for a ticket with `review: independent`, not the planner (see "Review") | Checks the result against the acceptance criteria and the project rules, see [reviewer.md](reviewer.md) |
 
 A person working alone holds all three roles, one after the other. The separation still helps:
 write the ticket before the code.
@@ -116,6 +116,19 @@ run `python3 tools/tickets.py test T-nnnn confirmed`, which refuses while one is
 try that fails does not reopen a done ticket: leave the item unticked and write a new ticket
 that names the old one.
 
+**A round of tests.** The longer the list of open tests, the harder a late finding is to place,
+so they are also worked through together; `status` says that a round is due when more than 10
+tickets wait.
+
+1. `python3 tools/tickets.py testplan` prints every open item as one Markdown document with
+   checkboxes, newest ticket first, the items numbered as in their ticket (`--title TEXT` sets
+   the heading). It is generated each time and never stored or committed: the tickets are the
+   only place where a result is recorded.
+2. The maintainer tries the items.
+3. For what worked, `python3 tools/tickets.py test T-nnnn tick N [N ...]` (`-m "note"` adds a
+   remark to the log), or the maintainer reports to the planner, who runs it.
+4. When all items of a ticket are ticked, `test T-nnnn confirmed`.
+
 ### Tiers
 
 The tier says how demanding a ticket is and limits how much it may ask its builder to read.
@@ -152,6 +165,12 @@ ticket; a quick ticket that turns out bigger is split or replaced, not stretched
 - **Verification**: how to check. After the work: what was actually run, and what could not be
   verified. Much of this project needs the real display; say so plainly rather than claiming
   more than was checked.
+- **Tooling of the builder**: do not tell a builder to delete what it made to verify its work
+  (a script, a test build, a harness). It leaves it outside the repository and names it in its
+  report; the planner decides whether it comes into the repository, through a ticket.
+- **`review:`**: `planner` (also when the key is absent) or `independent`. Set `independent`
+  for a ticket whose fault could switch a real load, lose data, send data out of the device,
+  or lower the security rating; in doubt, set it. See "Review".
 - **`context:`**: the files to read. Always include `docs/PROJECT.md` for anything that adds
   behaviour, and `docs/development/architecture.md` for anything that touches structure.
 
@@ -196,6 +215,14 @@ criteria and against [PROJECT.md](../PROJECT.md): does it do what was asked, no 
 more; is it correct; does it keep the panel small, robust and private; is the verification
 honest and repeatable. Findings go back to the builder through the ticket's log. The planner
 decides when a ticket is done.
+
+**Independent review.** A planner who reviews a ticket it wrote itself is tied to its own
+specification. A ticket with `review: independent` (when to set it: "What makes a ticket good")
+is therefore reviewed by the `ticket-reviewer` agent, or by a person who is neither its builder
+nor the planner. The reviewer gets the ticket and the change, not the planner's opinion of it.
+The planner decides, and writes a section `## Review` into the ticket: the reviewer's verdict
+and findings, and what was decided about each finding. `check` refuses such a ticket as `done`
+without that section; `list` and `status` mark it while it waits for its review.
 
 ## Debugging
 
@@ -271,7 +298,8 @@ though: nothing is built without a ticket.
    - built: it is reviewed by someone other than its builder (the planner, or the
      `ticket-reviewer` agent reports and the planner decides). When accepted, record result
      and commits in the ticket and move it to `done` (from a working tree: see
-     "Working trees");
+     "Working trees"). With `review: independent` the review is not the planner's own, and the
+     ticket needs its `## Review` section before `done`;
    - not finished: move it back to `ready`, or to `blocked`, with a log entry that lets
      someone continue without this conversation;
    - nothing may stay `in_progress`.
@@ -287,7 +315,8 @@ though: nothing is built without a ticket.
      into `docs/` or `CLAUDE.md`.
 6. `python3 tools/tickets.py session end`, and fix whatever it reports.
 7. Commit `tickets/`. Tell the user what is ready to push; pushing `main` publishes a release
-   when the app changed.
+   when the app changed. When a release is about to be pushed and functional tests are open,
+   offer the test plan (`python3 tools/tickets.py testplan`, see "Functional test").
 
 ## Commits and releases
 

@@ -55,7 +55,8 @@ if they are missing; everything also works without them.
 
 - Nothing is `done` without a review by someone other than its builder, following
   `docs/development/reviewer.md`: the planner, or a reviewer agent with the planner deciding. This holds for AI-written and for
-  human-written changes alike.
+  human-written changes alike. A ticket whose fault could switch a real load, lose data, send data out of the device or
+  lower the security rating gets `review: independent` (in doubt, set it): someone who did not write it reviews it, the planner decides.
 - A bug is fixed only after its cause is shown by evidence: a reproduction, a log line, a
   failing check. A change made on a guess is recorded as a guess, and its ticket stays open
   until the effect is confirmed. See "Debugging" in `docs/development/workflow.md`.

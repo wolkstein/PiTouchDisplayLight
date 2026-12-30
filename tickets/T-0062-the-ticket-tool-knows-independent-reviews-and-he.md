@@ -2,7 +2,7 @@
 id: T-0062
 title: The ticket tool knows independent reviews and helps with a round of functional tests
 type: chore
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -44,21 +44,32 @@ Not in scope: `tools/check.py`; changing the `review` key of any existing ticket
 
 ## Acceptance criteria
 
-- [ ] `review: independent` is checked as described: a done ticket without a `## Review` section is reported, with it it passes; all existing tickets pass unchanged
-- [ ] `testplan` lists the same tickets and open items as `list --tests`, as Markdown with checkboxes
-- [ ] `test T-nnnn tick N` ticks the named item, logs it, refuses a wrong number and an already ticked item
-- [ ] `status` shows the line about a round when more than 10 tickets wait
-- [ ] The documents and `CLAUDE.md` describe all three changes
-- [ ] `python3 tools/tickets.py check` and `python3 tools/check.py --quick` pass
+- [x] `review: independent` is checked as described: a done ticket without a `## Review` section is reported, with it it passes; all existing tickets pass unchanged
+- [x] `testplan` lists the same tickets and open items as `list --tests`, as Markdown with checkboxes
+- [x] `test T-nnnn tick N` ticks the named item, logs it, refuses a wrong number and an already ticked item
+- [x] `status` shows the line about a round when more than 10 tickets wait
+- [x] The documents and `CLAUDE.md` describe all three changes
+- [x] `python3 tools/tickets.py check` and `python3 tools/check.py --quick` pass
 
 ## Verification
 
-_To be filled in after the work. Try the commands in a throwaway clone outside the repository, so that no ticket here is ticked or changed by the trial._
+Tried on 30 December 2026 in throwaway clones of this branch with the changed `tools/tickets.py`, outside the repository:
+
+- `check` on the existing tickets: 63 tickets, 7 sessions, 0 problems.
+- `review: independent`: a done ticket without `## Review`, and one with only a placeholder there, was reported; with a verdict it passed. `review: nobody` was reported. `state T-0024 done` was refused without the section and accepted with it. `list` and `status` marked a ticket in `review` with the key and not one without it. `new` and `new --quick` write `review: planner`.
+- `testplan`: 15 tickets with 38 open items; ids and item texts compared equal to `list --tests` (no difference). Numbers are those of the ticket (T-0041 starts at 2). `--title` replaces the heading. A ticket with all items ticked but not confirmed is named in the last line.
+- `test T-0041 tick`: items ticked and logged, the hint for `confirmed` shown once all were ticked. Refused, with the file unchanged: an already ticked item, a number out of range (also beside a valid one), a number given twice, no number. Also refused: a number with `pending`, a ticket not waiting for a test, a ticket held by a working tree.
+- `status`: the line about a round appeared with 15 down to 11 waiting tickets and not with 10 or 9.
+- `python3 tools/tickets.py check` and `python3 tools/check.py --quick` with this ticket in `review`.
+
+Not verified: how the Markdown of `testplan` looks in a particular viewer. Nothing needs the device.
 
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Asked for by the maintainer; written out by the planner
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0062
+- 2026-12-30 ticket-builder: in_progress -> review. review key with its check and mark, testplan, test tick, status line; workflow, reviewer, builder and CLAUDE.md updated
+- 2026-12-30 wolkstein: finished ticket/T-0062 at 50b0267c1bb2ca1090c22397e2cb4520f7fd069f
 
 ## Result
 

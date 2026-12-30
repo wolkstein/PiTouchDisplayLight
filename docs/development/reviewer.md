@@ -3,6 +3,12 @@
 For whoever reviews a ticket in state `review`: the planner, another contributor, or the
 `ticket-reviewer` agent. The reviewer is never the one who built it.
 
+A ticket with `review: independent` in its front matter is reviewed by the `ticket-reviewer`
+agent, or by a person who is neither its builder nor the planner who wrote it. Whoever asks for
+that review hands over the ticket and the change, not their own opinion of it. The planner
+decides, and records in the ticket, in a section `## Review`, the reviewer's verdict and
+findings and what was decided about each finding.
+
 1. Read `docs/PROJECT.md`, the ticket, and the change itself (new files in full). Judge the
    change, not the builder's summary of it.
    - Built in a working tree (`.worktrees/T-nnnn`): `git diff main...ticket/T-nnnn`, and

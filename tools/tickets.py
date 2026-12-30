@@ -15,6 +15,9 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py state T-0007 in_progress [-m "note"] [--who NAME]
     tools/tickets.py log T-0007 "text" [--who NAME]
     tools/tickets.py test T-0007 pending | confirmed [-m "note"] [--who NAME]
+    tools/tickets.py test T-0007 tick 1 [3 ...] [-m "note"] [--who NAME]
+                                            tick items of the Functional test section by their number
+    tools/tickets.py testplan [--title TEXT]  every open functional test as one Markdown document
     tools/tickets.py start T-0007 [--who NAME]      own branch and working tree for a ticket
     tools/tickets.py finish T-0007 [--who NAME]     stage its squash merge after the review
     tools/tickets.py finish T-0007 --cleanup        remove working tree and branch of a done ticket
@@ -44,6 +47,12 @@ STATES = ("draft", "ready", "in_progress", "blocked", "review", "done", "dropped
 # The functional test: a real test, to a written instruction, on the thing that was made (here mostly
 # the real display).  It is tracked independently of the state.
 TEST_VALUES = ("none", "pending", "confirmed")
+# Who reviews a ticket: the planner (also when the key is absent), or someone who did not write it.
+REVIEW_VALUES = ("planner", "independent")
+# status says that a round of functional tests is due when more tickets than this wait for one.
+TEST_ROUND_DUE = 10
+# One item of a checklist: what stands before the box, what is in it, the text.
+ITEM = re.compile(r"(\s*[-*+] )\[([ xX]?)\](.*)$")
 # How much a ticket may ask its builder to read (bytes of the files named under "context"),
 # and which agent builds it.  The budgets keep a ticket inside the context window of that agent
 # with room left for the work itself.
@@ -73,6 +82,7 @@ title: {title}
 type: {type}
 state: draft
 tier: {tier}
+review: planner
 created: {today}
 updated: {today}
 depends: [{depends}]
@@ -141,6 +151,7 @@ title: {title}
 type: {type}
 state: draft
 tier: small
+review: planner
 created: {today}
 updated: {today}
 depends: [{depends}]
@@ -281,15 +292,29 @@ def test_items(text):
     """The checklist of a Functional test section as (ticked, text); indented lines continue an item."""
     items, open_item = [], False
     for line in text.splitlines():
-        m = re.match(r"\s*[-*+] \[([ xX]?)\](.*)$", line)
+        m = ITEM.match(line)
         if m:
-            items.append([m.group(1) in ("x", "X"), m.group(2).strip()])
+            items.append([m.group(2) in ("x", "X"), m.group(3).strip()])
             open_item = True
         elif open_item and line[:1].isspace() and line.strip():
             items[-1][1] += " " + line.strip()
         else:
             open_item = False
     return items
+
+
+def tick_items(body, numbers):
+    """The body with these items of the Functional test section ticked, counted from 1 as test_items does."""
+    lines, section, n = body.split("\n"), None, 0
+    for i, line in enumerate(lines):
+        header = re.match(r"## (.+?)\s*$", line)
+        if header:
+            section = header.group(1)
+        elif section == "Functional test" and (m := ITEM.match(line)):
+            n += 1
+            if n in numbers:
+                lines[i] = f"{m.group(1)}[x]{m.group(3)}"
+    return "\n".join(lines)
 
 
 def git(*args, root=ROOT, timeout=30):
@@ -463,6 +488,12 @@ def check_ticket(t, by_id, have_git):
             e.append("a done ticket needs a result")
         if not m.get("commits"):
             e.append("a done ticket names its commits")
+    review = m.get("review", "planner")
+    if review not in REVIEW_VALUES:
+        e.append(f"review must be one of {', '.join(REVIEW_VALUES)}")
+    elif review == "independent" and state == "done" and not filled(sec.get("Review", "")):
+        e.append("a done ticket with review: independent needs a '## Review' section: the reviewer's verdict and "
+                 "findings, and what the planner decided about each")
     if state == "dropped" and not filled(sec["Result"]):
         e.append("a dropped ticket says under Result why it was dropped")
     for c in m.get("commits", []):
@@ -577,11 +608,17 @@ def tree_mark(t):
     return f"  [working tree {WORKTREES}/{t.worktree.name}]" if t.worktree else ""
 
 
+def review_mark(t):
+    """Marks a ticket that waits for a review by someone who did not write it."""
+    waits = t.meta.get("state") == "review" and t.meta.get("review") == "independent"
+    return "  [independent review: ticket-reviewer]" if waits else ""
+
+
 def table(tickets):
     for t in tickets:
         m = t.meta
         print(f"{m.get('id', '?'):7} {m.get('state', '?'):12} {m.get('tier', '?'):9} {m.get('type', '?'):14} {m.get('title', '')}"
-              + tree_mark(t))
+              + review_mark(t) + tree_mark(t))
 
 
 def waiting_for_test(tickets):
@@ -616,6 +653,29 @@ def cmd_list(args):
     if not args.state and not args.all:
         tickets = [t for t in tickets if t.meta.get("state") not in ("done", "dropped")]
     table(tickets)
+    return 0
+
+
+def cmd_testplan(args):
+    """Prints the open functional tests; nothing is stored, results are recorded in the tickets."""
+    print(f"# {args.title or 'Functional test round, ' + today()}")
+    tickets_listed = open_items = 0
+    all_ticked = []
+    for t in sorted(waiting_for_test(load_view()), key=lambda d: d.meta.get("id", ""), reverse=True):
+        items = test_items(t.sections().get("Functional test", ""))
+        todo = [(n, text) for n, (ticked, text) in enumerate(items, 1) if not ticked]
+        if not todo:
+            all_ticked.append(t.meta.get("id", "?"))
+            continue
+        tickets_listed += 1
+        open_items += len(todo)
+        print(f"\n## {t.meta.get('id', '?')}: {t.meta.get('title', '')}\n")
+        for n, text in todo:
+            print(f"- [ ] {n}. {text}")
+    last = f"{tickets_listed} ticket(s) with {open_items} open item(s)."
+    if all_ticked:
+        last += f" All items ticked, still to be confirmed: {', '.join(all_ticked)}."
+    print("\n" + last)
     return 0
 
 
@@ -707,9 +767,44 @@ def carried_block_reason(t):
     return (". Still BLOCKED:" + reasons[-1].rsplit("BLOCKED:", 1)[1]) if reasons else ""
 
 
+def cmd_tick(args, t):
+    tid = t.meta.get("id")
+    items = test_items(t.sections().get("Functional test", ""))
+    if not args.numbers:
+        raise SystemExit(f"Say which items: tools/tickets.py test {tid} tick 1 [2 ...]")
+    for n in args.numbers:
+        if not 1 <= n <= len(items):
+            have = f"its items are 1 to {len(items)}" if items else "it has no items"
+            raise SystemExit(f"{tid} has no functional test item {n}: {have}. Nothing was changed.")
+        if items[n - 1][0]:
+            raise SystemExit(f"Item {n} of {tid} is already ticked. Nothing was changed.")
+    if len(set(args.numbers)) < len(args.numbers):
+        raise SystemExit("A number is given twice. Nothing was changed.")
+    if t.meta.get("functional_test") != "pending":
+        raise SystemExit(f"{tid} does not wait for a functional test. First: tools/tickets.py test {tid} pending")
+    before = t.path.read_text(encoding="utf-8")
+    note = " ".join((args.message or "").split())
+    numbers = ", ".join(str(n) for n in sorted(args.numbers))
+    entry = f"- {today()} {args.who or default_who()}: functional test, ticked item(s) {numbers}" + (f". {note}" if note else "")
+    entry += carried_block_reason(t)
+    t.body = tick_items(t.body, set(args.numbers))
+    t.set("updated", today())
+    t.append_to_section("Log", entry)
+    if not save_if_valid(t, before, "have these items ticked"):
+        return 1
+    print(f"{tid}: ticked item(s) {numbers}")
+    if all(ticked for ticked, _ in test_items(t.sections().get("Functional test", ""))):
+        print(f"All items are ticked. Now: tools/tickets.py test {tid} confirmed")
+    return 0
+
+
 def cmd_test(args):
     t = find(load_tickets(), args.id)
     refuse_if_held(t)
+    if args.value == "tick":
+        return cmd_tick(args, t)
+    if args.numbers:
+        raise SystemExit(f"Item numbers belong to tick: tools/tickets.py test {t.meta.get('id')} tick 1 [2 ...]")
     old = t.meta.get("functional_test", "none")
     before = t.path.read_text(encoding="utf-8")
     note = " ".join((args.message or "").split())
@@ -802,6 +897,8 @@ def cmd_status(args):
     if sel:
         print("Waiting for a functional test (what to try: tools/tickets.py list --tests):")
         table(sel)
+    if len(sel) > TEST_ROUND_DUE:
+        print(f"A round of functional tests is due ({len(sel)} tickets wait): tools/tickets.py testplan")
     can = startable(tickets)
     if can:
         print("Can be started:")
@@ -1098,9 +1195,13 @@ def main():
     p.add_argument("text")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_log)
-    p = sub.add_parser("test", help="set whether a ticket still waits for its functional test")
+    p = sub.add_parser("testplan", help="every open functional test as one Markdown document")
+    p.add_argument("--title", help="heading of the document")
+    p.set_defaults(fn=cmd_testplan)
+    p = sub.add_parser("test", help="set whether a ticket still waits for its functional test, or tick its items")
     p.add_argument("id")
-    p.add_argument("value", choices=TEST_VALUES[1:])
+    p.add_argument("value", choices=TEST_VALUES[1:] + ("tick",))
+    p.add_argument("numbers", nargs="*", type=int, help="with tick: the numbers of the items")
     p.add_argument("-m", "--message")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_test)
