@@ -2,14 +2,15 @@
 id: T-0075
 title: A developer from outside finds what to read, what to install and how to contribute
 type: docs
-state: draft
+state: ready
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
-context: [CONTRIBUTING.md, docs/development/workflow.md, docs/development/building.md, docs/development/first-session.md, docs/development/architecture.md]
+context: [CONTRIBUTING.md, CLAUDE.md, docs/development/workflow.md, docs/development/building.md, docs/development/first-session.md, docs/development/architecture.md]
 commits: []
+functional_test: pending
 ---
 
 ## Goal
@@ -42,8 +43,20 @@ true.
 1. `CONTRIBUTING.md`: `building.md` in the list of documents to read.
 2. `building.md`: a short part "What you need" at its top (Docker on Linux, Python 3.8 or
    newer with the standard library only, the network; Windows through WSL; macOS untried).
-3. `CONTRIBUTING.md` and `workflow.md`: the way for outside contributions, as the maintainer
-   decides (open, see the log).
+3. `CONTRIBUTING.md` (a part "How a contribution gets in") and `workflow.md` ("For contributors
+   without Claude Code", which may get a better heading), as decided by the maintainer on
+   30 December 2026:
+   - A pull request for a typo or a single sentence needs no ticket from its author. The
+     maintainer writes a quick ticket when taking it over, so that in `main` nothing is without
+     a ticket.
+   - Anything larger starts with an issue or a ticket, so that the idea is checked against the
+     project rules before work is done.
+   - Sessions are the maintainer's sittings. A contributor may use them, with or without an AI,
+     and is not asked to; that is the contributor's own choice.
+   - Tier and kind of review are set by the maintainer or the planner, not by the contributor.
+   - Whatever the way: before it is merged the change passes the checks
+     (`python3 tools/tickets.py check`, and `python3 tools/check.py` for a change to the app or
+     the tools), and it is reviewed by someone other than its author.
 4. `.github/ISSUE_TEMPLATE/` (a fault, an idea) and `.github/pull_request_template.md`, short,
    each with the privacy rule and, for a fault, the version and the log lines that concern the
    display. `architecture.md` names them.
@@ -52,15 +65,24 @@ Not part of it: how to test a build on one's own hardware (T-0076).
 
 ## Acceptance criteria
 
-- [ ] _To be written when the maintainer has decided point 3_
+- [ ] `CONTRIBUTING.md` lists `building.md` among the documents to read
+- [ ] `building.md` begins with a short part "What you need": Docker on Linux, Python 3.8 or newer with the standard library only, the network; Windows through WSL; macOS untried. The sentence further down that named these is shortened to a reference, not repeated
+- [ ] `CONTRIBUTING.md` and `workflow.md` state the five rules of Scope 3, in the same sense in both, without contradicting any other sentence of the two documents or of `CLAUDE.md`
+- [ ] `.github/ISSUE_TEMPLATE/` holds one template for a fault and one for an idea, and `.github/pull_request_template.md` exists; each is short and carries the privacy rule; the fault template asks for the app's version and only the log lines that concern the display
+- [ ] `docs/development/architecture.md` names the templates
+- [ ] `python3 tools/check.py --quick` passes (the YAML step reads only the files it lists; say in Verification whether it covers the templates)
 
 ## Verification
 
-_To be written with the plan._
+`python3 tools/tickets.py check`, `python3 tools/check.py --quick`; the front matter of each
+template parses as YAML (show how you checked); every link in the changed documents points to a
+file that exists. After the work: what was run and what was not verified. Not verifiable here:
+how GitHub shows the templates.
 
 ## Functional test
 
-_To be written with the plan (the templates show only on GitHub)._
+- [ ] "New issue" on GitHub offers the two templates, and each shows the privacy rule
+- [ ] A new pull request shows the template text
 
 ## Log
 
@@ -70,5 +92,9 @@ _To be written with the plan (the templates show only on GitHub)._
   "nothing without a ticket" holds in `main`. Anything larger starts with an issue or a ticket.
   Sessions are the maintainer's sittings and are not asked of a contributor. Tier and kind of
   review are set by the maintainer or the planner.
+- 2026-12-30 maintainer: the planner's proposal is taken as it is. Sessions are not expected of
+  a contributor and are their own choice; what counts is that the checks pass afterwards.
+- 2026-12-30 planner-fable: functional test none -> pending
+- 2026-12-30 planner-fable: draft -> ready
 
 ## Result
