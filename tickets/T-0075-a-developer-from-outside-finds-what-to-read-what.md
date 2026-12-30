@@ -2,14 +2,14 @@
 id: T-0075
 title: A developer from outside finds what to read, what to install and how to contribute
 type: docs
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [CONTRIBUTING.md, CLAUDE.md, docs/development/workflow.md, docs/development/building.md, docs/development/first-session.md, docs/development/architecture.md]
-commits: []
+commits: [27e81fc]
 functional_test: pending
 ---
 
@@ -114,6 +114,16 @@ After the work (30 December 2026):
 - 2026-12-30 ticket-builder: in_progress -> review. reading list, What you need, rules for outside contributions, issue and PR templates
 - 2026-12-30 ticket-builder: functional test pending -> pending
 - 2026-12-30 wolkstein: finished ticket/T-0075 at fc1b266b44ec69049f6b0c7ac61b3d502ea2c3a4
+- 2026-12-30 planner-fable: review, accept. Read every changed line: the five rules read the same
+  in `CONTRIBUTING.md` and `workflow.md`; `building.md` no longer claims that nothing has to be
+  installed. `python3 tools/tickets.py check` on the squashed change passes; the builder ran
+  `check.py --quick`. Judged, from the builder's report: `CLAUDE.md` ("nothing is built without
+  a ticket, however small") and `first-session.md` stay as they are. They speak to a session
+  with Claude Code, where a ticket costs the contributor nothing; the rule for outside
+  contributions says what is asked of a person, and "may use them" covers the rest. Left open:
+  who adds the changelog line and the version when a typo in a text users see is taken over;
+  by the rule for quick tickets that is the maintainer.
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
 
