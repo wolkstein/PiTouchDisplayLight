@@ -62,7 +62,7 @@ Run on 28 December 2026 on amd64 (WSL2, Docker 29.10.2, Python 3.12.3):
 
 Not verified: Python older than 3.12, Docker Desktop or a native Linux host, the arm64 image.
 
-No device check: the DRM path is not changed (it only never calls the new function, which is compiled into the binary).
+No functional test: the DRM path is not changed (it only never calls the new function, which is compiled into the binary).
 
 ## Log
 

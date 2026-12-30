@@ -45,7 +45,7 @@ What was run, in a throwaway clone at commit d745235 with `tools/tickets.py` and
 - `new "Fix a typo in the status line" --quick` created T-0029 (tier small, compact template, Scope and criterion pre-filled). `state ready` was refused while goal, context and files were still prompts; after filling them in it became `ready` and `check` passed.
 - `new --quick --tier standard` was refused.
 - `state T-0023 blocked` during the open session S-2026-12-28-2: `session show` listed T-0023 with its `BLOCKED:` text under "Tickets blocked since 2026-12-28". `session end` printed the same list, then refused for uncommitted changes outside `tickets/` (expected in the clone).
-- `log` on the blocked T-0023 added an entry that ends in `Still BLOCKED: ...`; `check` still passed. `device T-0023 pending` without a Device check section was refused and left the ticket unchanged.
+- `log` on the blocked T-0023 added an entry that ends in `Still BLOCKED: ...`; `check` still passed. `test T-0023 pending` without a Functional test section was refused and left the ticket unchanged.
 - The date filter: blocked since 2026-12-29 lists nothing; since 2026-12-28 lists T-0023.
 - In the real checkout after copying `tools/tickets.py` and `docs/development/workflow.md`: `check` passes (28 tickets, 0 problems).
 

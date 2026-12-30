@@ -40,4 +40,4 @@ On the device: let the display switch off, tap a button position, watch the enti
 
 ## Result
 
-Both guards hold on the device: in six rounds a tap on keys and widget buttons of the dark display only woke it and switched nothing. No fix was needed and no code changed. This also confirms the device check of T-0005.
+Both guards hold on the device: in six rounds a tap on keys and widget buttons of the dark display only woke it and switched nothing. No fix was needed and no code changed. This also confirms the functional test of T-0005.

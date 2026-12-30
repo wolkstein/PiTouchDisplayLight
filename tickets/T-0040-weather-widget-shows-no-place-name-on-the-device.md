@@ -9,12 +9,12 @@ updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md]
 commits: [f5a58bd]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
 
-Find out, with evidence, why a weather widget with `location` set shows no place name on the device, and fix it. The device check of T-0006 failed on 28 December 2026.
+Find out, with evidence, why a weather widget with `location` set shows no place name on the device, and fix it. The functional test of T-0006 failed on 28 December 2026.
 
 ## Context
 
@@ -78,9 +78,9 @@ Ran in the worktree:
 - `python3 tools/tickets.py check` before the ticket was set to review: `42 ticket(s), 5 session(s), 0 problem(s)`.
 - `git diff`: three files, 9 insertions, 4 deletions. `DOCS.md` list item replaced as the ticket states; `web/editor.html` lines 51 and 59 get the two label texts; `CHANGELOG.md` gets one line at the end of `## 0.5.4`. Version in `config.yaml` and `ptdl.h` not touched.
 
-Not verified: the rendered editor label in a browser, and the DOCS text on the device. The change is text only, so the device check is reading the label in the editor.
+Not verified: the rendered editor label in a browser, and the DOCS text on the device. The change is text only, so the functional test is reading the label in the editor.
 
-## Device check
+## Functional test
 
 - [ ] In the editor, the `location` field of a weather widget shows the label "Place name from entity (empty: no place name)" (English) or "Ortsname aus Entität (leer: kein Ortsname)" (German).
 
@@ -89,7 +89,7 @@ Not verified: the rendered editor label in a browser, and the DOCS text on the d
 - 2026-12-28 wolkstein: Cause named by the maintainer: the field location is empty, so no name is shown, as designed. Open: whether the docs say so, or the app gets an opt-in way to find the name
 - 2026-12-29 wolkstein: draft -> ready. Cause known, the maintainer chose to document it; scope rewritten as a text change
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0040
-- 2026-12-29 ticket-builder-small: device check none -> pending
+- 2026-12-29 ticket-builder-small: functional test none -> pending
 - 2026-12-29 ticket-builder-small: in_progress -> review. Text only: DOCS.md, editor label (EN/DE), changelog line under 0.5.4; check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0040 at b4e10e5607005a84c5c1a5280918984074712f45
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
@@ -98,4 +98,4 @@ Not verified: the rendered editor label in a browser, and the DOCS text on the d
 
 No fault in the app: the `location` field was empty. `DOCS.md` and the editor's label now say that an empty field shows no place name and that the name has to come from an entity of Home Assistant. Part of version 0.5.4. The app does not look up names itself (decision of the maintainer, 29 December 2026).
 
-Review by the planner: the diff was read, it is exactly the three texts of the Scope, and `python3 tools/check.py` passed in the working tree. The editor label was not looked at in a browser; that is the device check.
+Review by the planner: the diff was read, it is exactly the three texts of the Scope, and `python3 tools/check.py` passed in the working tree. The editor label was not looked at in a browser; that is the functional test.

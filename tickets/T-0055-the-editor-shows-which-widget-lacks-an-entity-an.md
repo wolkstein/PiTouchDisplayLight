@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/config.yaml, pi_touch_display_light/src/ptdl.h, docs/development/building.md]
 commits: [9327301]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -75,7 +75,7 @@ Not in scope: refusing to save; checking whether an entity exists or fits the wi
 While an empty marked field has the focus, its focus outline is orange too, as the usual blue outline
 would cover the border.
 
-## Device check
+## Functional test
 
 - [ ] In the editor a new widget shows the orange mark and line until an entity is chosen; typing in the field is not disturbed
 - [ ] Saving with an unfinished widget shows the warning in the status line, scrolls to the field, and the other widgets are on the panel
@@ -84,7 +84,7 @@ would cover the border.
 
 ## Log
 
-- 2026-12-30 planner-fable: device check none -> pending. The editor in a real browser is only seen on the device
+- 2026-12-30 planner-fable: functional test none -> pending. The editor in a real browser is only seen on the device
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; texts written out
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0055
 - 2026-12-30 ticket-builder: in_progress -> review. Editor marks missing entities and reports what was left out; 0.6.2
@@ -95,6 +95,6 @@ would cover the border.
 
 The editor marks an empty required entity field with an orange border and a line below it, for widgets and footer buttons; the energy widget says that it needs no entity; after a save that left something out, the status line says how many widgets and buttons, and the first marked field is scrolled into view. One rule, `lacksEntity`, serves the form and the save. The mark is general (`attention`), for T-0033 to use. Version 0.6.2.
 
-Review by the planner: the diff was read and does what the Scope says; the orange focus outline the builder added is within its sense. `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). Not verified: anything in a real browser; the builder ran the page in jsdom against the app and the mock. See Device check.
+Review by the planner: the diff was read and does what the Scope says; the orange focus outline the builder added is within its sense. `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). Not verified: anything in a real browser; the builder ran the page in jsdom against the app and the mock. See Functional test.
 
 Follow-up: T-0056, after a save that left something out the editor no longer counts as changed, so leaving the page gives no warning.

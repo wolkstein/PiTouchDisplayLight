@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: [T-0032, T-0048]
 context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/CMakeLists.txt, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, tools/check.py, tools/check/layouts/english.json, tools/check/layouts/german.json, tools/mock_ha.py, tools/test_app.py]
 commits: [2746dc4]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -33,7 +33,7 @@ What the integration's values mean, observed on the maintainer's power bank on 2
 - "AC Input Power" is not what is drawn from the mains but only the part that charges the battery: it equalled total input minus AC output, because AC loads are passed through. What comes from the mains is total input minus DC input.
 - The remaining time is 0 while charging, and the time to full is above 0 only then.
 - For a few seconds after the mains come on the values do not fit together. The widget shows what arrives and does not smooth.
-- Not observed: any DC input. Whether "AC Input Power" still shows only the AC part of the charging when solar is connected is unconfirmed; it is a device check.
+- Not observed: any DC input. Whether "AC Input Power" still shows only the AC part of the charging when solar is connected is unconfirmed; it is a functional test.
 
 From the manufacturer's data sheet: DC input two MPPT inputs of 600 W, AC input 1800 W, AC output 2800 W; DC outputs together 836 W (two USB-A of 12 W, two USB-C of 20 W, two USB-C of 140 W, a car socket of 120 W, two barrel sockets of 36 W, one XT60 of 300 W).
 
@@ -104,9 +104,9 @@ Run on 29 December 2026 in the working tree, on amd64, without the device.
 - The entity limit: a layout with more than 64 entities gives one log line for each one left out, with its name and the limit.
 - Editor: the page was run in jsdom against the app and the mock, not in a real browser. The type is in the group "For one device" / "Für ein Gerät" below the standard types, with its own entity label, suggestions for numbers and the note, in both languages. Choosing it, entering the entity and "Save and show" stored the layout, and the app rebuilt the panel with the widget (picture looked at).
 
-Not verified: the look of the editor in a browser, and everything under Device check.
+Not verified: the look of the editor in a browser, and everything under Functional test.
 
-## Device check
+## Functional test
 
 - [x] The widget on the device shows the same watts as the power bank's own display, for a DC load alone, an AC load on battery, and AC input with loads
 - [ ] With AC input and an AC load: the two parts of the AC in bar and "... W charging" make sense, and the net power has the right sign
@@ -118,7 +118,7 @@ Not verified: the look of the editor in a browser, and everything under Device c
 
 ## Log
 
-- 2026-12-29 planner-fable: device check none -> pending. Needs the power bank
+- 2026-12-29 planner-fable: functional test none -> pending. Needs the power bank
 - 2026-12-29 wolkstein: draft -> ready. All open points answered by the maintainer
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0039
 - 2026-12-29 ticket-builder-complex: Baseline before any change: check.py passes; executable 883 of 1010 KiB, image 19170 of 22000 KiB, peak memory (english-tab0.png) 13568 of 16000 KiB; 13 pictures
@@ -143,6 +143,6 @@ Review by the planner: the changes to `ui.c`, `ui_common.h`, `ha.c`, `ptdl.h`, `
 
 The ticket was blocked once: the planner had asked for a new tab in the existing check layouts and for unchanged pictures at once. The widget got layouts of its own.
 
-Not verified, see Device check: everything on the real power bank, DC input, an expansion battery, and the editor in a real browser (the builder ran the page in jsdom). The mock test shows that the twelve entities are subscribed; that a change of a derived entity redraws the widget was tried by the builder by hand only.
+Not verified, see Functional test: everything on the real power bank, DC input, an expansion battery, and the editor in a real browser (the builder ran the page in jsdom). The mock test shows that the twelve entities are subscribed; that a change of a derived entity redraws the widget was tried by the builder by hand only.
 
 Noted, not changed: an entity id so long that prefix and ending do not fit 95 characters is cut off silently and its value is then not found.

@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [181ad84, 5687c10]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -37,7 +37,7 @@ Start, pause, resume, reset to zero by long press. Optional price per unit, adju
 
 Rendered in all states. Verified on the maintainer's device (Raspberry Pi 5 with 1 GB RAM, Home Assistant OS, Touch Display 2 in portrait): counting works with an integral sensor. Not confirmed there: the warning for sources with state class `measurement`, and the behaviour across a restart.
 
-## Device check
+## Functional test
 
 - [ ] Use a source with state class `measurement` (for example a power sensor in W) for a trip meter: the card points this out.
 - [ ] Restart the app while a trip meter with a price is running: count, running time and price are still there.

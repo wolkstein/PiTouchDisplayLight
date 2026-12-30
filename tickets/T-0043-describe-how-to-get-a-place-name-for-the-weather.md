@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, README.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md]
 commits: [26560cd]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -201,7 +201,7 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 - Changed after the review: the first paragraph of the section, on the reviewer's finding about duplicate keys. It now says to add entries under an existing `template:`, `rest:` or `automation:` key, and that the automation can be made in the automation editor. Nothing else changed. `python3 tools/check.py` was run again after this change.
 - Not verified: that the configuration works for another place (only the town was tried, `zoom=10`; the countryside not), the automation firing after a move, and the name in the widget on the device. The Nominatim usage policy text was taken from the ticket Context, not re-read in this build.
 
-## Device check
+## Functional test
 
 - [ ] After the vehicle has moved more than 500 m and stood for two minutes, the weather widget shows the name of the new place
 
@@ -210,14 +210,14 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 - 2026-12-29 wolkstein: Maintainer: the weather entity carries no place name in its attributes, so the name cannot come with the weather. It stays with a sensor fed by OpenStreetMap; waits for the maintainer's try of the candidate configuration
 - 2026-12-29 wolkstein: The configuration was tried in the maintainer's Home Assistant and gave a place name, see Context. Still open before the documentation is written: the name in the weather widget, and the automation after a move
 - 2026-12-29 wolkstein: Device, 29 December 2026: the weather widget shows the name from the sensor. Still not seen: the automation after a move
-- 2026-12-29 wolkstein: Maintainer, 29 December 2026: build it. The automation after a move has still not been seen; that becomes a device check
+- 2026-12-29 wolkstein: Maintainer, 29 December 2026: build it. The automation after a move has still not been seen; that becomes a functional test
 - 2026-12-29 wolkstein: draft -> ready. The configuration was tried and the name shows in the widget; scope written out as text to copy
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0043
 - 2026-12-29 ticket-builder-small: in_progress -> review. Docs: place name via OpenStreetMap section in DOCS.md, location item link, README paragraph, changelog line
-- 2026-12-29 ticket-builder-small: device check none -> pending
+- 2026-12-29 ticket-builder-small: functional test none -> pending
 - 2026-12-29 planner-fable: review -> in_progress. Review finding: the section tells the reader to put all three blocks into configuration.yaml. A file that already has a template:, rest: or automation: key (the usual 'automation: !include automations.yaml') would then hold the key twice. The sentence has to say so; the builder gets the exact wording
 - 2026-12-29 ticket-builder-small: in_progress -> review. Rework: first paragraph of the section on duplicate keys
-- 2026-12-29 ticket-builder-small: device check pending -> pending
+- 2026-12-29 ticket-builder-small: functional test pending -> pending
 - 2026-12-29 wolkstein: finished ticket/T-0043 at f6cb7518ec57049a50d8dd36a87e802932f2d6f6
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 
@@ -227,4 +227,4 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 
 Review by the planner: the diff was read and holds only the texts of the Scope, no entity names, places or coordinates of the maintainer's installation. One finding went back to the builder: the text told the reader to write keys into `configuration.yaml` that the file usually has already; the sentence was corrected. `python3 tools/check.py` was run by the builder after the rework, not again by the planner (text only).
 
-Tried: the configuration in the maintainer's Home Assistant, in a town, with the name showing in the widget. Not tried: the automation after a move (device check), the countryside, and the configuration exactly as printed, since the maintainer's automation lives in `automations.yaml` in that file's own style.
+Tried: the configuration in the maintainer's Home Assistant, in a town, with the name showing in the widget. Not tried: the automation after a move (functional test), the countryside, and the configuration exactly as printed, since the maintainer's automation lives in `automations.yaml` in that file's own style.

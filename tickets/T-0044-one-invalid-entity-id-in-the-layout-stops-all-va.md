@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md, tools/mock_ha.py, tools/test_app.py]
 commits: [e8b2f82]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -89,7 +89,7 @@ Notes:
   until its field is edited; the panel trims it when reading.
 - The rule was read from the `dev` branch of Home Assistant, not from the version on the device.
 
-## Device check
+## Functional test
 
 - [ ] An entity id entered with a space after it (for example in `location`) works
 - [ ] A wrong id (for example with a trailing `_`) leaves the other widgets alive, and the log names it
@@ -101,7 +101,7 @@ Notes:
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0044
 - 2026-12-29 ticket-builder: in_progress -> blocked. BLOCKED: Decision 2 is looser than Home Assistant. homeassistant/core.py (dev branch) also refuses a leading or trailing underscore in either part and '__' before the dot, so for example 'sensor.place_name_' would pass the app's filter and Home Assistant would still refuse the whole subscription, against the goal of the ticket. Point 5 ('as Home Assistant does') has the same gap. Tried: read the code, fetched the rule from the core source, compared both rules on sample ids; no code changed. Need: a decision whether decisions 2 and 5 use the rule of Home Assistant (proposed) or stay as written with the gap accepted.
 - 2026-12-29 planner-fable: blocked -> in_progress. Decision A: use Home Assistant's own rule in points 2 and 5; one log line per use is fine. The ticket was too loose, the builder was right
-- 2026-12-29 ticket-builder: device check none -> pending
+- 2026-12-29 ticket-builder: functional test none -> pending
 - 2026-12-29 ticket-builder: in_progress -> review. Ids are trimmed, checked by Home Assistant's rule and a refused subscription is named; 0.5.5
 - 2026-12-29 wolkstein: finished ticket/T-0044 at 040ea36fc38d804280073aade5be900d11d59096
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
@@ -114,4 +114,4 @@ The ticket's first rule for a valid id was looser than Home Assistant's; the bui
 
 Review by the planner: the change was read in full; `python3 tools/check.py` passed in the working tree; in addition every widget type was rendered with invalid ids for `entity` and `location`, with a press on an ignored switch, and nothing crashed. One line in `ui_weather.c` lies outside the ticket's context list and is accepted: the weather widget names an ignored id as it names an entity that does not exist. On the device the maintainer removed the space by hand on 29 December 2026 and all widgets had values again, which fits the cause.
 
-Not verified: the rule against Home Assistant 2026.12.3 itself (it was read from the development branch), the editor in a browser, and the device, see Device check. A layout whose ids are all invalid subscribes with an empty list: T-0045.
+Not verified: the rule against Home Assistant 2026.12.3 itself (it was read from the development branch), the editor in a browser, and the device, see Functional test. A layout whose ids are all invalid subscribes with an empty list: T-0045.

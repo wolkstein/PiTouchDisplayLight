@@ -32,9 +32,9 @@ Not written yet. The landscape pictures change with this fix; that is intended a
 _How it is checked: commands, what to look at. After the work: what was actually run and what
 could not be verified (for example anything that needs the real display)._
 
-## Device check
+## Functional test
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0035 pending_
+_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py test T-0035 pending_
 
 ## Log
 

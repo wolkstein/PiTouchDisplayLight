@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: []
 context: [README.md, tools/check.py, docs/development/building.md, tools/check/cases.json]
 commits: [f67d6d7]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -47,15 +47,15 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 - Looked at all five: weather tab (current weather, hourly and daily forecast, footer buttons); controls tab (small weather, gauge, bar, value, two switches, trip meter); energy tab (table and bars per day); places tab (category buttons, four demo places); power bank (82 % + 64 %, +978 W, four power bars). The crop at 344 rows ends about 12 rows below the card and shows nothing of the second card, so the row of the ticket stayed.
 - `python3 tools/check.py`: all seven steps PASS. Nothing in `pi_touch_display_light/` changed.
 - `.gitignore` ignores `*.png` except `docs/*.png`, which does not cover `docs/images/`. The five files were added with `git add -f`; `.gitignore` is not in the scope and is unchanged. They are tracked, so later changes to them show up; a further picture in that folder would be ignored until a line `!docs/images/*.png` is added.
-- Not verified: how GitHub shows the section (see Device check).
+- Not verified: how GitHub shows the section (see Functional test).
 
-## Device check
+## Functional test
 
 - [ ] The maintainer looks at the README on GitHub: the pictures appear, side by side, and are readable
 
 ## Log
 
-- 2026-12-29 planner-fable: device check none -> pending. How GitHub shows the README can only be seen there
+- 2026-12-29 planner-fable: functional test none -> pending. How GitHub shows the README can only be seen there
 - 2026-12-29 wolkstein: draft -> ready. Written out by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0052
 - 2026-12-29 ticket-builder: in_progress -> review. pictures command, five pictures, README section, note in building.md; pictures added with git add -f (.gitignore)
@@ -68,4 +68,4 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 
 Review by the planner: the diff was read; the pictures of the controls tab and of the power bank were looked at; `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check). Added at the review: `.gitignore` ignored `docs/images/`, so the builder had to force the files in; the folder is now excepted, so that a later picture is not left out silently.
 
-Not verified: how GitHub shows the section, see Device check. Follow-up: T-0053, the English places picture shows two German words from the demo data.
+Not verified: how GitHub shows the section, see Functional test. Follow-up: T-0053, the English places picture shows two German words from the demo data.

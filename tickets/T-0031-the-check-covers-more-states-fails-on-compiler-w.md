@@ -52,7 +52,7 @@ Done by the builder, on amd64:
 - Not verified: the run on GitHub Actions, and arm64 compiler warnings.
 - Seen, not changed (app code): at 800x480 the places widget gets no height for its list, and the status line and the OpenStreetMap attribution are drawn over each other (`landscape-tab3`).
 
-## Device check
+## Functional test
 
 None: nothing in the app changed.
 

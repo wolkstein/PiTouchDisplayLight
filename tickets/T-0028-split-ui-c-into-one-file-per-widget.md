@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0026, T-0027, T-0031]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/CMakeLists.txt]
 commits: [c17888f]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -71,7 +71,7 @@ What was run:
 
 Not verified: taps on the trip meter and places buttons (no picture or test runs their handlers; the code is moved unchanged), and anything on the real display.
 
-## Device check
+## Functional test
 
 - [ ] After the update the panel looks as before; a switch, a footer button, the trip meter buttons and the places categories, radius and details still react to a tap.
 
@@ -83,7 +83,7 @@ Not verified: taps on the trip meter and places buttons (no picture or test runs
 - 2026-12-28 ticket-builder-complex: Stop condition checked, not met. `number_update` was split along its `if` branches: needle and arc went to the gauge, the bar's fill to the bar. Shared `ui_number.c` has 28 lines; `ui_gauge.c` 78, `ui_bar.c` 45, `ui_value.c` 18 (the value widget itself is that small: an 8-line build function)
 - 2026-12-28 ticket-builder-complex: What is not a literal move: `number_update` as above, without its two checks for objects that the widget always has; the pending timer of a switch calls `switch_update` directly instead of through `widget_update`; two lines of the clock timer became `weather_clock`, the two places calls in `widget_update` became `places_update`; `page_h` moved to `ui.c`
 - 2026-12-28 ticket-builder-complex: Notes for T-0032. Members of `wui_t` with two meanings: `d` (gauge diameter; trip meter: wide layout), `track_w` (weather: track width; places: inner width). `ui.c` still knows widget details: the clock timer (trip once a minute, places every second, weather through `u->clock`), `pending` in `ptdl_ui_destroy`, card border and padding of the switch in `widget_build`, `ptdl_ui_press`. `pl_cat`, `pl_radius` and `pl_item` in `ui_places.c` are shared by all places widgets and survive a reload
-- 2026-12-28 ticket-builder-complex: device check none -> pending
+- 2026-12-28 ticket-builder-complex: functional test none -> pending
 - 2026-12-28 ticket-builder-complex: in_progress -> review. ui.c split into one module per widget; pictures byte-identical
 - 2026-12-28 planner-fable: finished ticket/T-0028 at 8136e3178f045775a2721446b217b248cbccd7e6
 - 2026-12-28 planner-fable: review -> done. Review passed

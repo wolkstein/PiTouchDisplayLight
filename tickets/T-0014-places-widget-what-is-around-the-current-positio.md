@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: [T-0003]
 context: []
 commits: [1f4e286, 7da3dff, bc0a14e]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -36,15 +36,15 @@ Seven categories in two rows, selectable radius, list by distance with direction
 
 Tested against the real services with a neutral test position (categories sights, food, camping, help, repair; Wikipedia text; server fallback; country detection). Verified on the maintainer's device (Raspberry Pi 5 with 1 GB RAM, Home Assistant OS, Touch Display 2 in portrait): the list works and is found useful. Memory use on the device was not measured.
 
-## Device check
+## Functional test
 
 - [ ] Measure the memory use of the app while the places widget shows a list and a detail view.
 
 ## Log
 
 - 2026-12-28 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
-- 2026-12-28 planner-fable: device check pending -> pending. Memory of the places widget seen in the night run of 28 December: about 5 to 7 MB while lists are held, released again; the detail view was not looked at separately
-- 2026-12-30 planner-fable: Planner, 30 December 2026, from the app log of the device (version 0.6.0): with the display off the heartbeat reported 9.4 to 9.8 MB RSS for ten hours. After the display came on and the places widget made its first request (60 results), the next heartbeats reported 14.6, 14.8 and 14.3 MB, the last one after the display was off again. So the first request of the places widget costs about 5 MB that are not given back, as D-021 expected for TLS. One observation; a list was shown, whether a detail view was open is not known. The device check item stays open for the maintainer to decide whether this is the measurement meant
+- 2026-12-28 planner-fable: functional test pending -> pending. Memory of the places widget seen in the night run of 28 December: about 5 to 7 MB while lists are held, released again; the detail view was not looked at separately
+- 2026-12-30 planner-fable: Planner, 30 December 2026, from the app log of the device (version 0.6.0): with the display off the heartbeat reported 9.4 to 9.8 MB RSS for ten hours. After the display came on and the places widget made its first request (60 results), the next heartbeats reported 14.6, 14.8 and 14.3 MB, the last one after the display was off again. So the first request of the places widget costs about 5 MB that are not given back, as D-021 expected for TLS. One observation; a list was shown, whether a detail view was open is not known. The functional test item stays open for the maintainer to decide whether this is the measurement meant
 
 ## Result
 

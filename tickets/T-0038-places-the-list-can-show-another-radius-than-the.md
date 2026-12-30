@@ -48,11 +48,11 @@ Not in scope: the rules for automatic refetching, the limit of 60 places, the se
 
 ## Verification
 
-The run that shows the cause before and its absence after; `python3 tools/check.py`. On the device this is confirmed by the maintainer: add a Device check item (tap the radius quickly several times while the list loads; button and list agree at the end).
+The run that shows the cause before and its absence after; `python3 tools/check.py`. On the device this is confirmed by the maintainer: add a Functional test item (tap the radius quickly several times while the list loads; button and list agree at the end).
 
-## Device check
+## Functional test
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0038 pending_
+_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py test T-0038 pending_
 
 ## Log
 

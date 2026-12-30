@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: []
 context: [docs/PROJECT.md, pi_touch_display_light/src/main.c, pi_touch_display_light/CHANGELOG.md, pi_touch_display_light/DOCS.md]
 commits: [c4e1d4d]
-device_check: confirmed
+functional_test: confirmed
 ---
 
 ## Goal
@@ -49,7 +49,7 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 - Heartbeat: not run. It only runs in `run_drm`, which needs a real display, so the lines (the early ones at 5 s and 20 s, and the minute lines with `system N MB free`) are not seen locally. Checked only by reading the code.
 - `python3 tools/check.py`: see the result below.
 
-## Device check
+## Functional test
 
 - [x] After the update, the log starts with `System: N MB RAM, N MB available` below the version line.
 - [x] The log has `Alive: uptime 5 s, RSS X MB, system N MB free, N loops` and the same line at `uptime 20 s`, then the minute lines with `system N MB free` as before.
@@ -58,14 +58,14 @@ Not in scope: reacting to low memory in any way; reading anything else about the
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0034
-- 2026-12-28 ticket-builder-small: device check none -> pending
+- 2026-12-28 ticket-builder-small: functional test none -> pending
 - 2026-12-28 ticket-builder-small: in_progress -> review. Start line and heartbeat memory figures, two early heartbeats; version 0.5.3. Heartbeat not seen locally (needs DRM).
 - 2026-12-28 planner-fable: finished ticket/T-0034 at ff4bc62d5d2ddf607c3d217eb110a98f5c063d83
 - 2026-12-28 planner-fable: review -> done. Review passed; heartbeat lines wait for the device
 - 2026-12-28 planner-fable: Device, 0.5.3, 28 December 2026: the log starts with 'System: 974 MB RAM, 368 MB available' and has 'Alive: uptime 5 s, RSS 11.2 MB, system 352 MB free, 148 loops'. First item ticked; the lines at 20 s and at the minutes were not in the excerpt yet
-- 2026-12-28 planner-fable: Device, 0.5.3: lines at 5 s, 20 s and every minute seen, each with 'system N MB free' (352 to 394 MB in quiet operation). The third device check item (unreadable /proc/meminfo) was removed: it cannot be tried on the device and was only ever checked by reading the code, as the Verification says
-- 2026-12-28 maintainer: device check pending -> confirmed. Log excerpt of 28 December 2026
+- 2026-12-28 planner-fable: Device, 0.5.3: lines at 5 s, 20 s and every minute seen, each with 'system N MB free' (352 to 394 MB in quiet operation). The third functional test item (unreadable /proc/meminfo) was removed: it cannot be tried on the device and was only ever checked by reading the code, as the Verification says
+- 2026-12-28 maintainer: functional test pending -> confirmed. Log excerpt of 28 December 2026
 
 ## Result
 
-Version 0.5.3 logs the system's memory. Reviewed by the planner from the branch diff: the sequence of beats was followed by hand (5 s, 20 s, then 1 to 10 min every minute, then every ten minutes, as before). The start line was seen in a snapshot run and the full check passed. The heartbeat lines themselves run only with the display: the criterion for them is ticked on the strength of reading the code, and the Device check holds the try on the device.
+Version 0.5.3 logs the system's memory. Reviewed by the planner from the branch diff: the sequence of beats was followed by hand (5 s, 20 s, then 1 to 10 min every minute, then every ten minutes, as before). The start line was seen in a snapshot run and the full check passed. The heartbeat lines themselves run only with the display: the criterion for them is ticked on the strength of reading the code, and the Functional test holds the try on the device.

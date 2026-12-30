@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0026]
 context: [docs/PROJECT.md, docs/development/building.md, pi_touch_display_light/src/main.c, tools/check.py]
 commits: [3faf28c]
-device_check: confirmed
+functional_test: confirmed
 ---
 
 ## Goal
@@ -58,9 +58,9 @@ How two points of the scope were read:
 
 Not verified: the step on the GitHub runner or another Docker image store; anything on arm64 or
 the device. The heartbeat's RSS reading shares the changed function and runs only with a real
-display (see Device check).
+display (see Functional test).
 
-## Device check
+## Functional test
 
 - [x] The heartbeat line `Alive: uptime ..., RSS ... MB` still shows a plausible value (about 9 to 10 MB)
 
@@ -68,11 +68,11 @@ display (see Device check).
 
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Branch ticket/T-0027
-- 2026-12-28 ticket-builder: device check none -> pending
+- 2026-12-28 ticket-builder: functional test none -> pending
 - 2026-12-28 ticket-builder: in_progress -> review. budgets step in tools/check.py with limits in tools/check/budgets.json; app prints its peak memory after a snapshot
 - 2026-12-28 planner-fable: finished ticket/T-0027 at bd5443ec71b5bcbce67c98bef11b089bde2b3cfe
 - 2026-12-28 planner-fable: review -> done. Review passed
-- 2026-12-28 maintainer: device check pending -> confirmed. Seen on the device with 0.5.3 on 28 December 2026: Alive: uptime 5 s, RSS 11.2 MB
+- 2026-12-28 maintainer: functional test pending -> confirmed. Seen on the device with 0.5.3 on 28 December 2026: Alive: uptime 5 s, RSS 11.2 MB
 
 ## Result
 

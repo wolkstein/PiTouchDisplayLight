@@ -36,9 +36,9 @@ Not in scope: changing what the app accepts.
 _How it is checked: commands, what to look at. After the work: what was actually run and what
 could not be verified (for example anything that needs the real display)._
 
-## Device check
+## Functional test
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device T-0033 pending_
+_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py test T-0033 pending_
 
 ## Log
 

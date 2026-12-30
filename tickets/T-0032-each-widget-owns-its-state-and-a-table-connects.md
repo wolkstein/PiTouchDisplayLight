@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: [T-0028]
 context: [docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_bar.h, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_energy.h, pi_touch_display_light/src/ui_gauge.c, pi_touch_display_light/src/ui_gauge.h, pi_touch_display_light/src/ui_number.c, pi_touch_display_light/src/ui_number.h, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ui_places.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_switch.h, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/ui_trip.h, pi_touch_display_light/src/ui_value.c, pi_touch_display_light/src/ui_value.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_weather.h]
 commits: [632c0be]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -115,9 +115,9 @@ the state through `w->ui` were read again after the change: `switch_pending_over
 `trip_go`, `trip_reset`, `trip_reset_hint`, `trip_price`, `places_chip`, `places_radius`, `places_close`,
 `places_row_clicked`.
 
-Not verified: real touch, the real display and a real Home Assistant; see the device check.
+Not verified: real touch, the real display and a real Home Assistant; see the functional test.
 
-## Device check
+## Functional test
 
 - [ ] Every tab looks as before, and the values still follow Home Assistant
 - [ ] A switch on a tab and a footer button still switch, and show the waiting state until Home Assistant confirms
@@ -128,7 +128,7 @@ Not verified: real touch, the real display and a real Home Assistant; see the de
 
 ## Log
 
-- 2026-12-29 planner-fable: device check none -> pending. Tap handlers and timers are not run by any check
+- 2026-12-29 planner-fable: functional test none -> pending. Tap handlers and timers are not run by any check
 - 2026-12-29 wolkstein: draft -> ready. Written from the code after T-0028; decisions by the planner
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0032
 - 2026-12-29 ticket-builder-complex: Decisions inside the scope: the member of type wui_t is called base in every state; the internal functions of places take only the widget and read the state from w->ui; def_of() in ui.c checks the type against the table, so a type without an entry builds nothing
@@ -143,6 +143,6 @@ Not verified: real touch, the real display and a real Home Assistant; see the de
 
 Review by the planner: the changes to `ui.c`, `ui_common.h`, the headers, switch, energy, number, places and the trip meter were read line by line and follow the decisions; of weather, gauge, bar and value the structure was read, and their drawing is covered by the identical pictures. `python3 tools/check.py` was run again in the working tree and passed, `budgets.json` untouched. The peak memory of that run was 13952 KiB, a value the check also showed on `main` before this change; it scatters by a few steps of 128 KiB, so no change can be read from it.
 
-Not verified: real touch and a real Home Assistant, see Device check. The builder's run of all tap handlers under valgrind was made with a throwaway build and cannot be repeated from the repository; T-0050 would make it a check.
+Not verified: real touch and a real Home Assistant, see Functional test. The builder's run of all tap handlers under valgrind was made with a throwaway build and cannot be repeated from the repository; T-0050 would make it a check.
 
 Follow-ups: T-0038 quoted the old signature of `places_check` and was corrected; T-0048 (D-012 names the old place for releasing timers; `config.c` counts the widget types with a fixed 9); T-0049 (log entries of an agent are filed under the git user).

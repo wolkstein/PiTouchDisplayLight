@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [cac7fa3]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -33,14 +33,14 @@ After a tap the button shows `...` until the state arrives, at most ten seconds.
 
 Built and rendered. On the device the power bank answers so fast that the waiting state is hardly visible; the fallback after ten seconds was not exercised there.
 
-## Device check
+## Functional test
 
 - [ ] Tap a button whose new state does not come back (for example its device is unreachable): after ten seconds it stops showing `...` and shows the last known state.
 
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
-- 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer could not produce the case yet. The only switch in use answers at once; no button with a missing or faulty entity has been tried. Device check stays pending
+- 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer could not produce the case yet. The only switch in use answers at once; no button with a missing or faulty entity has been tried. Functional test stays pending
 
 ## Result
 

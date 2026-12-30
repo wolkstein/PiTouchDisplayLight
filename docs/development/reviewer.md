@@ -23,7 +23,7 @@ For whoever reviews a ticket in state `review`: the planner, another contributor
    - **Verification.** Is it honest and sufficient? Run `python3 tools/check.py` (for a change to
      tickets or documentation only, `python3 tools/tickets.py check` is enough) and repeat the
      other checks you can repeat (see [building.md](building.md)). Name what only the maintainer can check on the device: each
-     such check is an item under `## Device check` with `device_check: pending`, concrete enough
+     such check is an item under `## Functional test` with `functional_test: pending`, concrete enough
      to be tried without reading the code. A missing one is a finding, and so is an item ticked
      without a try on the device. Pending items do not stand in the way of accepting a ticket.
    - **Paperwork.** Changelog line where a user can notice the change; docs and

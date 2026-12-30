@@ -17,7 +17,7 @@ commits: [9d592b6]
 
 ## Context
 
-`PLACEHOLDER` matches one line that is empty, `_..._`, an HTML comment or starts with TODO. `filled(text)` is true when any line does not match. It is used for ticket sections, device check items and session sections. Intended fix: before looking at lines, remove every block that starts with `_` at the beginning of a line and ends with `_` at the end of a line, possibly several lines later, with no blank line inside; then judge what is left as before. Text that only contains an underscore somewhere (a file name like `ptdl_ui_press`) must still count as content, and so must a paragraph in which one phrase is italic.
+`PLACEHOLDER` matches one line that is empty, `_..._`, an HTML comment or starts with TODO. `filled(text)` is true when any line does not match. It is used for ticket sections, functional test items and session sections. Intended fix: before looking at lines, remove every block that starts with `_` at the beginning of a line and ends with `_` at the end of a line, possibly several lines later, with no blank line inside; then judge what is left as before. Text that only contains an underscore somewhere (a file name like `ptdl_ui_press`) must still count as content, and so must a paragraph in which one phrase is italic.
 
 ## Scope
 

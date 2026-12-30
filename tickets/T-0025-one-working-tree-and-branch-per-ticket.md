@@ -40,7 +40,7 @@ design above where they differ:
   `show` and the session commands read that file for this ticket and mark the ticket as being
   in a working tree, so that `review` and `blocked` set on the branch are seen from the main
   checkout.
-- One place to edit: while the working tree exists, `state`, `log` and `device` run in the
+- One place to edit: while the working tree exists, `state`, `log` and `test` run in the
   main checkout for that ticket refuse and print the path of the working tree. The planner,
   too, writes there (for example the answer to a blocker) and commits there.
 - `abandon T-nnnn --yes` copies the branch's ticket file into the main checkout, sets
@@ -85,7 +85,7 @@ Not in scope: pushing branches, pull requests, running several builders automati
 - [x] A builder can move the ticket to review inside the working tree and commit it there
 - [x] `finish` brings the changes into the main checkout as one staged change without conflicts in the ticket file
 - [x] From the main checkout, `status` shows a ticket that was set to review or blocked in its working tree in that state
-- [x] `state`, `log` and `device` refuse in the main checkout while the ticket has a working tree
+- [x] `state`, `log` and `test` refuse in the main checkout while the ticket has a working tree
 - [x] `abandon` leaves the ticket in the main checkout with its log and without working tree and branch
 - [x] The cleanup removes working tree and branch
 - [x] `start` refuses a ticket that is not ready or whose dependencies are open
@@ -102,7 +102,7 @@ drive `tools/tickets.py` and check git's state:
 
 - `start`: refused for an uncommitted ticket, an open dependency, a done and an already started
   one; then made branch and tree, `git status` in main empty, one commit `Start T-nnnn`.
-- While held: `state`, `log`, `device` refused in main; `status`, `list`, `show`, `session show`
+- While held: `state`, `log`, `test` refused in main; `status`, `list`, `show`, `session show`
   showed `in_progress`, `blocked` and `review` from the branch with the working tree named.
 - `finish`: refused for a ticket not in `review`, uncommitted changes in the tree and something
   staged; a conflict left HEAD, index and unrelated changes as before; after merging the main

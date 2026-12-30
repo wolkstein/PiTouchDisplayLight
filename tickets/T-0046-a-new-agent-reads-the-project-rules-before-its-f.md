@@ -9,7 +9,7 @@ updated: 2026-12-29
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/builder.md, CLAUDE.md, CONTRIBUTING.md, tools/tickets.py, tools/claude/skills/session-start/SKILL.md]
 commits: [ce5d1fe]
-device_check: confirmed
+functional_test: confirmed
 ---
 
 ## Goal
@@ -18,7 +18,7 @@ An AI agent that opens this repository for the first time reads the rules before
 
 ## Context
 
-What happened on 28 December 2026: a planner session (Claude Fable) was opened in the repository, and the first message of the maintainer asked to look at the current tickets. The agent ran `tools/tickets.py status`, reported it, and went on working for hours: it recorded device checks, wrote tickets and evaluated logs. It had read `CLAUDE.md` and parts of `workflow.md`, but not `docs/PROJECT.md`, `builder.md`, `reviewer.md`, `architecture.md`, `decisions.md` or `building.md`. It said so only when the maintainer asked, read the first four then, and the last four only after a second question. In earlier sessions the maintainer had pointed the agent to the rules by hand.
+What happened on 28 December 2026: a planner session (Claude Fable) was opened in the repository, and the first message of the maintainer asked to look at the current tickets. The agent ran `tools/tickets.py status`, reported it, and went on working for hours: it recorded functional tests, wrote tickets and evaluated logs. It had read `CLAUDE.md` and parts of `workflow.md`, but not `docs/PROJECT.md`, `builder.md`, `reviewer.md`, `architecture.md`, `decisions.md` or `building.md`. It said so only when the maintainer asked, read the first four then, and the last four only after a second question. In earlier sessions the maintainer had pointed the agent to the rules by hand.
 
 Why it could happen, as the agent that did it sees it (an account, not a measurement):
 
@@ -119,23 +119,23 @@ Run in the working tree on 29 December 2026:
 Seen but not changed: `session start` calls `cmd_status`, so there the new line comes after the
 "Started S-..." line, not first.
 
-Not verified: whether a fresh agent session does read the documents (see Device check); the skill
+Not verified: whether a fresh agent session does read the documents (see Functional test); the skill
 and the hook were not run in an installed `.claude/`.
 
-## Device check
+## Functional test
 
 - [x] The maintainer opens a fresh agent session in the repository with a first message that asks for something else (for example the current tickets): the agent reads the documents and says which ones before or with its first answer.
 
 ## Log
 
-- 2026-12-29 planner-fable: device check none -> pending. A fresh session can only be tried by the maintainer
+- 2026-12-29 planner-fable: functional test none -> pending. A fresh session can only be tried by the maintainer
 - 2026-12-29 wolkstein: draft -> ready. Decided with the maintainer; texts written out
 - 2026-12-29 wolkstein: ready -> in_progress. Branch ticket/T-0046
 - 2026-12-29 ticket-builder: in_progress -> review. rules are read first: CLAUDE.md, status line, workflow.md, session-start skill, CONTRIBUTING.md
 - 2026-12-29 wolkstein: finished ticket/T-0046 at 442b344c5077f32c675dc997442c01bbb3525561
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result; the try with a fresh session waits for the maintainer
 - 2026-12-29 wolkstein: Tried by the maintainer on 29 December 2026 on another machine: fresh clone of a test branch at the state of this ticket, no .claude folder there, Claude Code with Fable 5.2, first message asked to look at the tickets. The agent read two files before answering and began its answer by naming docs/PROJECT.md and docs/development/workflow.md as read in this session. Not seen in that answer: the offer of claude-setup that CLAUDE.md asks for when the project agents are missing. One try with one model; other models and tools are not covered
-- 2026-12-29 maintainer: device check pending -> confirmed. First start in a fresh clone, reported by the maintainer
+- 2026-12-29 maintainer: functional test pending -> confirmed. First start in a fresh clone, reported by the maintainer
 
 ## Result
 
@@ -145,4 +145,4 @@ Review by the planner: the diff was read and holds the texts of the Scope and no
 
 Copies already installed in anybody's `.claude/` keep the old session-start skill, because `claude-setup` does not overwrite them: delete the installed `.claude/skills/session-start/SKILL.md` and run `claude-setup` again.
 
-Not verified, and the point of the ticket: that a fresh agent session reads the documents and says so. Only the maintainer can try that, see Device check.
+Not verified, and the point of the ticket: that a fresh agent session reads the documents and says so. Only the maintainer can try that, see Functional test.

@@ -38,7 +38,7 @@ The four templates in `tools/claude/agents/` and `CLAUDE.md`. Not the documents 
 - Command names checked against `tools/tickets.py` (`cmd_start`, `cmd_finish`, `--cleanup`).
 - `python3 tools/tickets.py check`: "30 ticket(s), 2 session(s), 0 problem(s)", exit 0.
 - Not verified: the installed copies in `.claude/` are not refreshed (out of scope; they need
-  refreshing by hand, e.g. `python3 tools/tickets.py claude-setup`). No device check applies.
+  refreshing by hand, e.g. `python3 tools/tickets.py claude-setup`). No functional test applies.
 
 ## Log
 

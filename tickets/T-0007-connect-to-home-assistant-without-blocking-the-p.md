@@ -9,7 +9,7 @@ updated: 2026-12-28
 depends: [T-0003]
 context: []
 commits: [ded708c]
-device_check: confirmed
+functional_test: confirmed
 ---
 
 ## Goal
@@ -33,7 +33,7 @@ Connecting moves to a helper thread; the main loop only polls its result.
 
 Tested against the mock server: server reachable, nothing listening, unresolvable host. The effect on the start failures after a Home Assistant restart is NOT confirmed, see T-0015.
 
-## Device check
+## Functional test
 
 - [x] Restart Home Assistant: the app is not stopped during its start (before: `Stopped by signal 15 after 7 s`) and the panel connects again.
 
@@ -41,7 +41,7 @@ Tested against the mock server: server reachable, nothing listening, unresolvabl
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
 - 2026-12-28 wolkstein: Device, 0.5.3, 28 December 2026: the maintainer restarted Home Assistant; the app kept running and the panel connected again
-- 2026-12-28 maintainer: device check pending -> confirmed. Restart of Home Assistant tried by the maintainer
+- 2026-12-28 maintainer: functional test pending -> confirmed. Restart of Home Assistant tried by the maintainer
 
 ## Result
 

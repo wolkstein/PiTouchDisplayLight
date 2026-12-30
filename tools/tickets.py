@@ -14,12 +14,12 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py new "Title" --quick                  one-line fix: compact ticket, tier small
     tools/tickets.py state T-0007 in_progress [-m "note"] [--who NAME]
     tools/tickets.py log T-0007 "text" [--who NAME]
-    tools/tickets.py device T-0007 pending | confirmed [-m "note"] [--who NAME]
+    tools/tickets.py test T-0007 pending | confirmed [-m "note"] [--who NAME]
     tools/tickets.py start T-0007 [--who NAME]      own branch and working tree for a ticket
     tools/tickets.py finish T-0007 [--who NAME]     stage its squash merge after the review
     tools/tickets.py finish T-0007 --cleanup        remove working tree and branch of a done ticket
     tools/tickets.py abandon T-0007 --yes           drop the work, keep the ticket
-    tools/tickets.py list --device          what still has to be tried on the device
+    tools/tickets.py list --tests           the functional tests that are still open
     tools/tickets.py session start | end | show
     tools/tickets.py claude-setup           install agents, skills and the status hook into .claude/
 """
@@ -41,8 +41,9 @@ SLOW = 300
 
 TYPES = ("feature", "bug", "chore", "docs", "investigation")
 STATES = ("draft", "ready", "in_progress", "blocked", "review", "done", "dropped")
-# Whether something still has to be tried on the real display, independent of the state.
-DEVICE_CHECKS = ("none", "pending", "confirmed")
+# The functional test: a real test, to a written instruction, on the thing that was made (here mostly
+# the real display).  It is tracked independently of the state.
+TEST_VALUES = ("none", "pending", "confirmed")
 # How much a ticket may ask its builder to read (bytes of the files named under "context"),
 # and which agent builds it.  The budgets keep a ticket inside the context window of that agent
 # with room left for the work itself.
@@ -102,9 +103,9 @@ _What belongs to this ticket, and what explicitly does not._
 _How it is checked: commands, what to look at. After the work: what was actually run and what
 could not be verified (for example anything that needs the real display)._
 
-## Device check
+## Functional test
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py device {id} pending_
+_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py test {id} pending_
 
 ## Log
 
@@ -276,8 +277,8 @@ def filled(text):
     return any(not PLACEHOLDER.match(line) for line in without_placeholders(text))
 
 
-def device_items(text):
-    """The checklist of a Device check section as (ticked, text); indented lines continue an item."""
+def test_items(text):
+    """The checklist of a Functional test section as (ticked, text); indented lines continue an item."""
     items, open_item = [], False
     for line in text.splitlines():
         m = re.match(r"\s*[-*+] \[([ xX]?)\](.*)$", line)
@@ -428,20 +429,25 @@ def check_ticket(t, by_id, have_git):
         if size > budget:
             e.append(f"context is {size // 1000} kB, more than the {budget // 1000} kB a {tier} ticket may ask its builder "
                      f"to read: split the ticket, name fewer files or raise the tier")
-    device = m.get("device_check", "none")
-    if device not in DEVICE_CHECKS:
-        e.append(f"device_check must be one of {', '.join(DEVICE_CHECKS)}")
-    elif device != "none":
-        text = sec.get("Device check", "")
-        items = device_items(text)
-        if len(re.findall(r"^## Device check[ \t]*$", t.body, re.M)) > 1:
-            e.append("there is more than one '## Device check' section")
+    # The names before T-0059; a ticket from an older branch must not lose its open tests unnoticed.
+    if "device_check" in m:
+        e.append("'device_check' is an old name: the front matter key is now 'functional_test'")
+    if re.search(r"^## Device check[ \t]*$", t.body, re.M):
+        e.append("'## Device check' is an old name: the section is now '## Functional test'")
+    test = m.get("functional_test", "none")
+    if test not in TEST_VALUES:
+        e.append(f"functional_test must be one of {', '.join(TEST_VALUES)}")
+    elif test != "none":
+        text = sec.get("Functional test", "")
+        items = test_items(text)
+        if len(re.findall(r"^## Functional test[ \t]*$", t.body, re.M)) > 1:
+            e.append("there is more than one '## Functional test' section")
         if not items or not all(filled(item) for _, item in items):
-            e.append(f"device_check {device} needs a '## Device check' section with what to try as a checklist (- [ ] ...)")
+            e.append(f"functional_test {test} needs a '## Functional test' section with what to try as a checklist (- [ ] ...)")
         if re.search(r"^[-*+] (?!\[[ xX]?\])", text, re.M):
-            e.append("every point under '## Device check' needs a checkbox (- [ ] ...)")
-        if device == "confirmed" and not all(ticked for ticked, _ in items):
-            e.append("device_check is confirmed although items of the Device check section are unticked")
+            e.append("every point under '## Functional test' needs a checkbox (- [ ] ...)")
+        if test == "confirmed" and not all(ticked for ticked, _ in items):
+            e.append("functional_test is confirmed although items of the Functional test section are unticked")
     log_entries = [line for line in sec["Log"].splitlines() if line.startswith("- ")]
     for line in log_entries:
         if not re.match(r"- \d{4}-\d{2}-\d{2} [^:]+: \S", line):
@@ -578,8 +584,8 @@ def table(tickets):
               + tree_mark(t))
 
 
-def waiting_for_device(tickets):
-    return [t for t in tickets if t.meta.get("device_check") == "pending"]
+def waiting_for_test(tickets):
+    return [t for t in tickets if t.meta.get("functional_test") == "pending"]
 
 
 def cmd_check(args):
@@ -596,16 +602,16 @@ def cmd_list(args):
     tickets = load_view()
     if args.state:
         tickets = [t for t in tickets if t.meta.get("state") == args.state]
-    if args.device:
-        # Mostly done tickets wait for the device, so do not hide them here.
-        for t in waiting_for_device(tickets):
+    if args.tests:
+        # Mostly done tickets wait for their test, so do not hide them here.
+        for t in waiting_for_test(tickets):
             table([t])
-            items = device_items(t.sections().get("Device check", ""))
+            items = test_items(t.sections().get("Functional test", ""))
             for ticked, item in items:
                 if not ticked:
                     print(f"        - [ ] {item}")
             if items and all(ticked for ticked, _ in items):
-                print(f"        all items ticked: tools/tickets.py device {t.meta.get('id')} confirmed")
+                print(f"        all items ticked: tools/tickets.py test {t.meta.get('id')} confirmed")
         return 0
     if not args.state and not args.all:
         tickets = [t for t in tickets if t.meta.get("state") not in ("done", "dropped")]
@@ -701,20 +707,20 @@ def carried_block_reason(t):
     return (". Still BLOCKED:" + reasons[-1].rsplit("BLOCKED:", 1)[1]) if reasons else ""
 
 
-def cmd_device(args):
+def cmd_test(args):
     t = find(load_tickets(), args.id)
     refuse_if_held(t)
-    old = t.meta.get("device_check", "none")
+    old = t.meta.get("functional_test", "none")
     before = t.path.read_text(encoding="utf-8")
     note = " ".join((args.message or "").split())
-    entry = f"- {today()} {args.who or default_who()}: device check {old} -> {args.value}" + (f". {note}" if note else "")
+    entry = f"- {today()} {args.who or default_who()}: functional test {old} -> {args.value}" + (f". {note}" if note else "")
     entry += carried_block_reason(t)
-    t.set("device_check", args.value)
+    t.set("functional_test", args.value)
     t.set("updated", today())
     t.append_to_section("Log", entry)
-    if not save_if_valid(t, before, f"get device_check {args.value}"):
+    if not save_if_valid(t, before, f"get functional_test {args.value}"):
         return 1
-    print(f"{t.meta['id']}: device check {old} -> {args.value}")
+    print(f"{t.meta['id']}: functional test {old} -> {args.value}")
     return 0
 
 
@@ -792,9 +798,9 @@ def cmd_status(args):
         if sel:
             print(label + ":")
             table(sel)
-    sel = waiting_for_device(tickets)
+    sel = waiting_for_test(tickets)
     if sel:
-        print("Waiting for a try on the device (what to try: tools/tickets.py list --device):")
+        print("Waiting for a functional test (what to try: tools/tickets.py list --tests):")
         table(sel)
     can = startable(tickets)
     if can:
@@ -1068,7 +1074,7 @@ def main():
     p = sub.add_parser("list", help="tickets that are not finished")
     p.add_argument("--state", choices=STATES)
     p.add_argument("--all", action="store_true", help="also done and dropped tickets")
-    p.add_argument("--device", action="store_true", help="tickets that wait for a try on the device, with what to try")
+    p.add_argument("--tests", action="store_true", help="tickets that wait for a functional test, with what to try")
     p.set_defaults(fn=cmd_list)
     sub.add_parser("next", help="tickets that can be started now, with their agent").set_defaults(fn=cmd_next)
     p = sub.add_parser("show")
@@ -1092,12 +1098,12 @@ def main():
     p.add_argument("text")
     p.add_argument("--who")
     p.set_defaults(fn=cmd_log)
-    p = sub.add_parser("device", help="set whether a ticket still has to be tried on the device")
+    p = sub.add_parser("test", help="set whether a ticket still waits for its functional test")
     p.add_argument("id")
-    p.add_argument("value", choices=DEVICE_CHECKS[1:])
+    p.add_argument("value", choices=TEST_VALUES[1:])
     p.add_argument("-m", "--message")
     p.add_argument("--who")
-    p.set_defaults(fn=cmd_device)
+    p.set_defaults(fn=cmd_test)
     p = sub.add_parser("start", help="give a ready ticket its own branch and working tree")
     p.add_argument("id")
     p.add_argument("--who")

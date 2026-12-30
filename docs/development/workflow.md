@@ -75,7 +75,7 @@ The routine; `start`, `finish` and `abandon` run in the main checkout:
 **Who holds the ticket.** While the main checkout says `in_progress` and the ticket has a
 working tree, the ticket file in the working tree is the truth: `status`, `list`, `next`,
 `show` and the session commands read it and name the working tree, and `state`, `log` and
-`device` refuse in the main checkout. The planner writes there too, for example the answer to
+`test` refuse in the main checkout. The planner writes there too, for example the answer to
 a blocker, and commits it there. As soon as `finish` has staged the squash, the main checkout
 says `review` and holds the ticket.
 
@@ -96,22 +96,23 @@ runs again. After the squash commit, further work is a new ticket.
 
 Working trees are made from WSL and are to be used from WSL: they store absolute paths.
 
-### Device check
+### Functional test
 
-Much of this project can only be confirmed on the real display. That is tracked beside the
-state, in the front matter key `device_check`, so that a ticket can be `done` while something
-still has to be tried:
+A functional test is a real test, to a written instruction, on the thing that was made. Here
+that is mostly the real display, on which much of this project can only be confirmed. It is
+tracked beside the state, in the front matter key `functional_test`, so that a ticket can be
+`done` while something still has to be tried:
 
-| `device_check` | Meaning |
+| `functional_test` | Meaning |
 |---|---|
-| `none` (also when the key is absent) | Nothing is waiting for the device |
-| `pending` | The maintainer still has to try what `## Device check` lists |
+| `none` (also when the key is absent) | Nothing is waiting for a test |
+| `pending` | The maintainer still has to try what `## Functional test` lists |
 | `confirmed` | Everything listed there was tried and worked |
 
-The section `## Device check` holds one checklist item (`- [ ]`) for each thing to try; it is
-required for `pending` and `confirmed`. `tools/tickets.py list --device` shows what is open,
+The section `## Functional test` holds one checklist item (`- [ ]`) for each thing to try; it is
+required for `pending` and `confirmed`. `tools/tickets.py list --tests` shows what is open,
 and `status` names the tickets. After a successful try, tick the item; when all are ticked,
-run `python3 tools/tickets.py device T-nnnn confirmed`, which refuses while one is open. A
+run `python3 tools/tickets.py test T-nnnn confirmed`, which refuses while one is open. A
 try that fails does not reopen a done ticket: leave the item unticked and write a new ticket
 that names the old one.
 
@@ -280,7 +281,7 @@ though: nothing is built without a ticket.
 5. Write the Review section of the session file:
    - what was done (tickets, versions);
    - what was verified and how, and what the maintainer still has to try on the device
-     (`python3 tools/tickets.py list --device`);
+     (`python3 tools/tickets.py list --tests`);
    - what stays open, and which ticket holds it;
    - what was learned that the next session should know. A lasting rule or fact also goes
      into `docs/` or `CLAUDE.md`.

@@ -2,7 +2,7 @@
 id: T-0059
 title: The device check becomes the functional test, everywhere and in one commit
 type: chore
-state: in_progress
+state: review
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -33,20 +33,56 @@ Not in scope: the template repository; any other renaming; changing what has to 
 
 ## Acceptance criteria
 
-- [ ] `grep -rniE "device[ _]check|--device|tickets.py device"` over the repository finds nothing (outside `.git`)
-- [ ] `python3 tools/tickets.py check` passes; `status`, `list --tests` and `test T-nnnn ...` work and show the same tickets as waiting that `list --device` showed before
-- [ ] A ticket with the old key or heading is reported by `check`
-- [ ] The diff of tickets and sessions holds only the intended replacements
-- [ ] `python3 tools/check.py` passes
+- [x] `grep -rniE "device[ _]check|--device|tickets.py device"` over the repository finds nothing (outside `.git`)
+- [x] `python3 tools/tickets.py check` passes; `status`, `list --tests` and `test T-nnnn ...` work and show the same tickets as waiting that `list --device` showed before
+- [x] A ticket with the old key or heading is reported by `check`
+- [x] The diff of tickets and sessions holds only the intended replacements
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work._
+Run on 30 December 2026 in the working tree. Nothing here needs the device.
+
+**How the grep criterion is read.** `git grep -niIE "device[ _]check|--device|tickets.py device"` still finds two things, both of which have to name the old terms: this ticket's own description, and the four lines of `check_ticket` in `tools/tickets.py` that report an old key or heading (Scope 1 and the third criterion ask for that; the old strings are written plainly, not split up to slip past the grep). Nothing else is found. The criterion is ticked under this reading, which is for the planner to confirm.
+
+**Rewriting tickets and sessions.** A script outside the repository replaced a fixed list in every file of `tickets/` except this one, in this order (number of hits):
+
+| Old | New | Hits |
+|---|---|---|
+| `The "device check" becomes the "functional test"` (T-0058) | `The try on the device becomes the "functional test"` | 1 |
+| `(renaming its device check too)` (T-0058) | `(taking over the new name too)` | 1 |
+| `device_check` | `functional_test` | 26 |
+| `Device checks` / `device checks` | `Functional tests` / `functional tests` | 3 / 7 |
+| `Device check` / `device check` | `Functional test` / `functional test` | 50 / 42 |
+| `tickets.py device ` | `tickets.py test ` | 4 |
+| `list --device` | `list --tests` | 6 |
+| `` `device T- `` | `` `test T- `` | 3 |
+| `` `device pending` `` | `` `test pending` `` | 1 |
+| `` `device` `` (the command) | `` `test` `` | 6 |
+| `device command` | `test command` | 1 |
+
+The two sentences of T-0058 describe this renaming; the plain replacement would have left them saying nothing, so they have patterns of their own.
+
+35 files changed (33 tickets, 2 session files), 140 lines removed and 140 added. Samples: `functional_test: pending`; `## Functional test`; `- 2026-12-28 ticket-builder: functional test none -> pending`; `then: tools/tickets.py test T-0033 pending_`; `python3 tools/tickets.py list --tests`.
+
+**Nothing else was hit.** Before the run, none of the files held any of the new terms except T-0058. Applying the patterns in reverse to the new files gives exactly the old files (`HEAD`) for 34 of the 35; the 35th is T-0058, whose word diff was read: its three changes are the two sentences above and the quoted term in "To be generalised". A search for the term broken across two lines found nothing.
+
+**The tool.** `list --device` saved before the change and `list --tests` after it are byte-identical: the same 15 tickets with the same open items. `status` differs only in the heading line of that list ("Waiting for a functional test (what to try: tools/tickets.py list --tests):") and the note about uncommitted files; the 15 tickets and all counts are the same. `tickets.py check`: 61 tickets, 7 sessions, 0 problems.
+
+In a throwaway clone, on T-0010: the old key alone, the old heading alone and both were each reported by `check` with the new name in the message; `test T-0010 confirmed` was refused with unticked items, accepted with all ticked (log line `functional test pending -> confirmed. tried`), and `test T-0010 pending` set it back; `new` writes the `## Functional test` section and passes `check`; `device` and `list --device` are rejected by the argument parser.
+
+`python3 tools/check.py` with the ticket in `review`: all steps pass (build, 17 pictures, budgets, mock test, YAML, editor script, tickets).
+
+**Documents.** `workflow.md`, `builder.md`, `reviewer.md` and `docs/PROJECT.md` changed. `CLAUDE.md`, `CONTRIBUTING.md` and `tools/claude/` do not name the mechanism and are unchanged; their "on the device" sentences are ordinary ones.
+
+**For the merge.** A ticket written in the main checkout from the old template after this branch was made would be reported by `check` once this is merged; its heading then has to be renamed by hand.
 
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Order confirmed by the maintainer: after T-0057, before the template
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0059
+- 2026-12-30 ticket-builder: in_progress -> review. Renamed to functional test in the tool, four documents and 35 ticket and session files; grep criterion read as described under Verification
+- 2026-12-30 wolkstein: finished ticket/T-0059 at 441f190c83f0b0be2dc5cf26ab90caf96b67199c
 
 ## Result
 

@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/main.c, pi_touch_display_light/config.yaml, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check/cases.json, tools/check/layouts/english.json]
 commits: [622f6ca]
-device_check: pending
+functional_test: pending
 ---
 
 ## Goal
@@ -84,9 +84,9 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 
 **Editor, run.** The script of `editor.html` in Node with a minimal stand-in for the page: the field is there for a switch and a footer button in both languages, its value is saved, emptied it is left out. A layout with `hold` posted to the app's editor API was stored, returned, and drew the bars (`PTDL_TEST_HOLD=70`). Not looked at in a browser.
 
-**Not run, only read or assumed:** a real touch through evdev, and a real display switched off (the build set the flag and called `lv_indev_wait_release` as `screen_power` does). A touch device that disappears during a hold: LVGL deletes it, nothing more is counted or sent, but the part of the bar drawn stays until the entity's next update. The Supervisor's check of `float(0,5)?`. All of the Device check below.
+**Not run, only read or assumed:** a real touch through evdev, and a real display switched off (the build set the flag and called `lv_indev_wait_release` as `screen_power` does). A touch device that disappears during a hold: LVGL deletes it, nothing more is counted or sent, but the part of the bar drawn stays until the entity's next update. The Supervisor's check of `float(0,5)?`. All of the Functional test below.
 
-## Device check
+## Functional test
 
 - [ ] A button with a hold time of 1.5 s: a short tap does nothing; holding shows the bar growing evenly and switches when it is full, about 1.5 s
 - [ ] The bar is clearly visible and weaker than the real state, turning on and turning off; the real colour comes when Home Assistant answers
@@ -97,7 +97,7 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 
 ## Log
 
-- 2026-12-30 planner-fable: device check none -> pending. A hold needs a finger on the real display
+- 2026-12-30 planner-fable: functional test none -> pending. A hold needs a finger on the real display
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; written out by the planner
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0057
 - 2026-12-30 ticket-builder-complex: Decision: the hold is counted from LV_EVENT_PRESSING (sent with every reading of the touch, 33 ms) instead of an animation or timer. Those could fire after a pause of the main loop before the lifted finger is read, and would have to be released in destroy; this way nothing runs or can act without a finger
@@ -112,4 +112,4 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 
 ## Result
 
-Built by ticket-builder-complex, reviewed by the planner on 30 December 2026: the diff read in full; `python3 tools/check.py` run again in the working tree, all steps pass (executable 895 of 1010 KiB, image 19186 of 22000 KiB); the 15 pictures of `main` rendered again and compared, all byte-identical, two new ones (`hold_en-tab0.png`, `hold-half.png`); the new picture looked at: half bars, weakened colour on buttons that are off, darkened on those that are on, labels readable, no bar on the button without a hold time. The cancel paths were run by the builder with scripted touches in a throwaway build (35 runs, 3 under valgrind); the planner did not repeat them. Accepted decisions of the builder: time is counted from the touch readings, not by a timer, with at most 100 ms per reading; a change of the state during a hold cancels it; no dimmed pressed look on a button with a hold time; opacity 30 % turning on and 40 % turning off. Not verified by anyone: a real finger on the real display, the Supervisor accepting `float(0,5)?`, the editor in a real browser; see the Device check. Two things found on the way became drafts of their own.
+Built by ticket-builder-complex, reviewed by the planner on 30 December 2026: the diff read in full; `python3 tools/check.py` run again in the working tree, all steps pass (executable 895 of 1010 KiB, image 19186 of 22000 KiB); the 15 pictures of `main` rendered again and compared, all byte-identical, two new ones (`hold_en-tab0.png`, `hold-half.png`); the new picture looked at: half bars, weakened colour on buttons that are off, darkened on those that are on, labels readable, no bar on the button without a hold time. The cancel paths were run by the builder with scripted touches in a throwaway build (35 runs, 3 under valgrind); the planner did not repeat them. Accepted decisions of the builder: time is counted from the touch readings, not by a timer, with at most 100 ms per reading; a change of the state during a hold cancels it; no dimmed pressed look on a button with a hold time; opacity 30 % turning on and 40 % turning off. Not verified by anyone: a real finger on the real display, the Supervisor accepting `float(0,5)?`, the editor in a real browser; see the Functional test. Two things found on the way became drafts of their own.
