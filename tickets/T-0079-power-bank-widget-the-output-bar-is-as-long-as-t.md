@@ -2,7 +2,7 @@
 id: T-0079
 title: Power bank widget: the output bar is as long as the input bars
 type: feature
-state: ready
+state: in_progress
 tier: small
 review: planner
 created: 2026-12-31
@@ -65,5 +65,6 @@ PNG files outside the repository and name their full paths in the report.
 - 2026-12-31 planner-fable: written after the maintainer's try of 0.7.3 on the display.
 - 2026-12-31 planner-fable: draft -> ready
 - 2026-12-31 wolkstein: functional test none -> pending
+- 2026-12-31 wolkstein: ready -> in_progress. Branch ticket/T-0079
 
 ## Result
