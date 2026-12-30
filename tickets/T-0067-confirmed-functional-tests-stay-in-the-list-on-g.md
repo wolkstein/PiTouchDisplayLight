@@ -65,8 +65,8 @@ Choices: "newest" is by ticket number, as in the open part, not by the date of c
 
 ## Functional test
 
-- [ ] After the push, the issue shows the items that were ticked and read back as struck through, at their place
-- [ ] The folded part "Confirmed" opens on a tablet and lists the tickets with their items
+- [x] After the push, the issue shows the items that were ticked and read back as struck through, at their place
+- [x] The folded part "Confirmed" opens on a tablet and lists the tickets with their items
 - [ ] Ticking an open item still works, and `testplan --from-issue` takes it
 
 ## Log
@@ -78,6 +78,7 @@ Choices: "newest" is by ticket number, as in the open part, not by the date of c
 - 2026-12-30 ticket-builder: in_progress -> review. done items struck through, confirmed tickets folded at the end; tried against a stand-in, rendering on GitHub not seen
 - 2026-12-30 wolkstein: finished ticket/T-0067 at 1e8b057a90373b121d1a306be2899c7880f34887
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, body looked at
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2. Reported by the maintainer: the struck items and the folded part with the confirmed tickets look right on GitHub
 
 ## Result
 
