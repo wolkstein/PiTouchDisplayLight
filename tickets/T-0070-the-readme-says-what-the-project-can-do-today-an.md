@@ -2,14 +2,14 @@
 id: T-0070
 title: The README tells a first reader what the app can do and how the project is built
 type: docs
-state: review
+state: done
 tier: small
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [README.md, CONTRIBUTING.md, docs/development/workflow.md, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [83b80d1]
 ---
 
 ## Goal
@@ -123,6 +123,7 @@ _None: nothing on the device changes._
   by the planner: the Status part named the version 0.7.1, a fifth place that no check keeps in
   step; it now points to the CHANGELOG and says the panel is in daily use.
 - 2026-12-30 wolkstein: finished ticket/T-0070 at 18a734bc686d97647bef34e8ec13d88c56ef52e3
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
 
