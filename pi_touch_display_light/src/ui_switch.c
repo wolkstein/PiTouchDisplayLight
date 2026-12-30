@@ -1,5 +1,6 @@
 /* Switch and push button, on a tab or in the footer */
 #include "ui_switch.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,6 +17,7 @@ typedef struct {
     lv_obj_t * bar;             /* progress of a hold; a full one stays until Home Assistant has answered */
     bool holding;               /* the finger is down and the hold still counts */
     uint32_t held, seen;        /* ms counted so far, when it was last counted */
+    char was[sizeof ((ptdl_entity_t *)0)->state];      /* state of the entity when the hold began */
     bool on;                    /* state shown */
 } switch_ui_t;
 
@@ -56,6 +58,46 @@ static void switch_clicked(lv_event_t * e)
 
 /* ---------- hold time: the finger has to stay before the button acts ---------- */
 
+/* Whether a button of this entity waits for an answer; the same entity can be on a tab and in the footer */
+static bool waiting(const char * entity)
+{
+    for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {
+        const ptdl_widget_t * w = i < ptdl_info.nwidgets ? &ptdl_info.widgets[i] : &ptdl_info.footer[i - ptdl_info.nwidgets];
+        if(w->type == PTDL_W_SWITCH && w->ui && ((const switch_ui_t *)w->ui)->pending && !strcmp(w->entity, entity)) return true;
+    }
+    return false;
+}
+
+/* No hold begins while an answer is awaited: a second call would undo the first */
+static bool can_hold(const ptdl_widget_t * w)
+{
+    return can_act() && !waiting(w->entity);
+}
+
+/* An entity that is triggered has no state a hold could be about: its state is the time of the last trigger */
+static const char * hold_state(const ptdl_widget_t * w)
+{
+    const ptdl_entity_t * e = ptdl_entity_get(w->entity);
+    return !e || !e->known || ptdl_is_push_entity(w->entity) ? "" : e->state;
+}
+
+static void hold_clear(switch_ui_t * u)
+{
+    u->holding = false;
+    if(u->bar) lv_obj_delete(u->bar);
+    u->bar = NULL;
+}
+
+static void hold_begin(ptdl_widget_t * w)
+{
+    switch_ui_t * u = w->ui;
+    hold_clear(u);
+    u->holding = true;
+    u->held = 0;
+    u->seen = ptdl_uptime_ms();
+    snprintf(u->was, sizeof u->was, "%s", hold_state(w));
+}
+
 /* The bar shows the state the hold leads to, weakened. It is a window that grows over a shape with the
  * size and the corners of the card: LVGL cuts a child off at its parent's edges, not at round corners. */
 static void hold_show(ptdl_widget_t * w, int held)
@@ -72,13 +114,6 @@ static void hold_show(ptdl_widget_t * w, int held)
         lv_obj_set_style_bg_opa(shape, u->on ? HOLD_OPA_OFF : HOLD_OPA_ON, 0);
     }
     lv_obj_set_width(u->bar, cw * held / w->hold_ms);
-}
-
-static void hold_clear(switch_ui_t * u)
-{
-    u->holding = false;
-    if(u->bar) lv_obj_delete(u->bar);
-    u->bar = NULL;
 }
 
 static void hold_done(ptdl_widget_t * w)
@@ -98,11 +133,7 @@ static void switch_hold(lv_event_t * e)
     uint32_t now;
     switch(lv_event_get_code(e)) {
         case LV_EVENT_PRESSED:
-            if(!can_act()) break;
-            hold_clear(u);
-            u->holding = true;
-            u->held = 0;
-            u->seen = ptdl_uptime_ms();
+            if(can_hold(w)) hold_begin(w);
             break;
         case LV_EVENT_PRESSING:
             if(!u->holding) break;
@@ -120,7 +151,7 @@ static void switch_hold(lv_event_t * e)
             if(u->holding) hold_clear(u);
             break;
         case LV_EVENT_CLICKED:                 /* a finger's comes after the release; without one it is ptdl_ui_press */
-            if(!lv_event_get_indev(e) && can_act()) hold_done(w);
+            if(!lv_event_get_indev(e) && can_hold(w)) { hold_begin(w); hold_done(w); }
             break;
         default:
             break;
@@ -166,9 +197,13 @@ static void switch_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
     switch_ui_t * u = w->ui;
     bool push = ptdl_is_push_entity(w->entity);
+    if(w->hold_ms) {
+        bool same = !strcmp(hold_state(w), u->was);
+        if(u->pending && same && !push) return;        /* only an attribute changed: that is not the answer */
+        if(!u->holding || !same) hold_clear(u);        /* the bar showed where the hold leads from the state it began with */
+    }
     if(u->pending) { lv_timer_delete(u->pending); u->pending = NULL; }
     bool gone = push ? !e || !e->known || !strcmp(e->state, "unavailable") : is_unavailable(e), on = !gone && !push && !strcmp(e->state, "on");
-    if(!u->holding || on != u->on) hold_clear(u);      /* a hold ends when it would now do the opposite */
     u->on = on;
     lv_obj_set_style_bg_color(u->base.card, lv_color_hex(on ? w->color : COL_CARD), 0);
     lv_obj_set_style_text_color(u->name, lv_color_hex(on ? COL_DARK : gone ? COL_DIM : COL_TEXT), 0);

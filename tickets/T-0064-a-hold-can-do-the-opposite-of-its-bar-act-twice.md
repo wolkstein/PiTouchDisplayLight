@@ -2,7 +2,7 @@
 id: T-0064
 title: A hold can do the opposite of its bar, act twice, or lose its time in the editor
 type: bug
-state: in_progress
+state: review
 tier: complex
 review: independent
 created: 2026-12-30
@@ -36,19 +36,54 @@ Three faults of the hold time for switches and buttons (T-0057, version 0.7.0), 
    - `config.c` logs one line when `hold` is there and is not a number, and names the entity.
 4. Cases in `tools/test_touch.py` for 1 and 2 (a cover whose state changes during the hold: nothing sent; an entity that becomes unavailable during the hold: nothing sent; a second hold while waiting: one call), and in the mock test or the editor check what fits for 3.
 5. `DOCS.md` where it describes the hold time, `CHANGELOG.md`, version 0.7.1 in its four places.
+6. Added after the independent review of this ticket (30 December 2026):
+   - The wait belongs to the entity, not to the button: while any button of the same entity waits for the answer (`pending` runs), a press on a button with a hold time for that entity starts no hold. Reproduced by the reviewer: the same pump on a tab and in the footer, both with a hold time; a hold on each while the relay is slow sent two toggles. A touch case for it.
+   - A hold time outside 0 to 5 is no longer saved without `hold`: the editor saves the nearest limit (a stored 9 becomes 5, a negative one 0), marks the field and says so in the status line. Only a value that is no number at all is saved without `hold`, with the report that is there. Reason: a button that acted after 5 s must not become a tap by a save.
+   - `config.c` logs as well when `hold` is a number below 0 or above 5 (it keeps using the nearest limit), so that the sentence in `DOCS.md` that a hold time is never dropped without a word is true; check that sentence against what the code does.
+   - `tools/check/editor.js` also checks that the short line below a marked field is visible; the reviewer showed that the check passes with the line hidden.
 
 Not in scope: what a tap on a button without a hold time does (T-0060, T-0061); `turn_on` and `turn_off` instead of `toggle`; finding 4 of the review (accepted).
 
 ## Acceptance criteria
 
-- [ ] The three new touch cases fail on the code before the change and pass after it
-- [ ] The fault of finding 2 was shown before it was changed, in the editor's script and in `config.c`; afterwards a comma works, a bad value is marked and reported at saving, and `config.c` logs
-- [ ] All pictures are byte-identical
-- [ ] `python3 tools/check.py` passes with no limit raised
+- [x] The three new touch cases fail on the code before the change and pass after it
+- [x] The fault of finding 2 was shown before it was changed, in the editor's script and in `config.c`; afterwards a comma works, a bad value is marked and reported at saving, and `config.c` logs
+- [x] All pictures are byte-identical
+- [x] `python3 tools/check.py` passes with no limit raised
+
+- [x] Added after the review: two buttons of one entity send one call; a value outside 0 to 5 is saved as the nearest limit and reported; `config.c` logs a number outside the range; the editor check fails when the line below a marked field is hidden
 
 ## Verification
 
-_To be filled in after the work._
+**The faults, shown on the code of 0.7.0.** The cases, the cover in the mock and `tools/check/editor.js` were written first and run before any change to the app:
+
+- `python3 tools/check.py touch "hold: a cover" "while waiting" "after the wait" "during a hold"`: 12 of 16 pass. The failing ones are the three of the ticket and a fourth:
+  - "a cover opens during a hold": one `homeassistant.toggle cover.mock_awning`, expected none
+  - "the entity becomes unavailable during a hold": one toggle, expected none
+  - "again while waiting does nothing": two toggles, expected one
+  - "again while waiting, after only an attribute changed": two toggles, expected one. A change of attributes ended the wait, so the second hold was possible again.
+- Editor: with a stand-in for the page whose number field reports text it cannot parse as an empty value with `validity.badInput`, and again in jsdom with its own number field: `1,5` and `abc` typed over a hold time of 3 were saved as a layout without `hold`, nothing marked, status "Saved. The panel shows the new layout." `9` and `-1` were saved as they are, also without a word.
+- `config.c`: a layout with `"hold": "1.5"` for a widget and `"hold": "abc"` for a footer button started without any line about it.
+
+**After the change.**
+
+- All 62 touch cases pass (54 before; 8 new, among them the four above). The four above and "again while waiting, and the answer comes meanwhile" also pass under valgrind, as do the five marked for it.
+- Editor, stand-in (now part of the step "editor script", English and German; jsdom with `1.5`, `1,5`, `abc`, 9 and an empty field agrees): `1,5` and `1.5` are both saved as 1.5; `abc`, `1,5 s`, `5,1`, `-1`, and a 9 already in the layout are marked with the line below the field, and saving says "Saved, but without the hold time, which is not a number from 0 to 5 (acts on a tap): 1 widget, 1 button." in the warning colour. Run on the old editor the same script fails.
+- `config.c`: "Options: the hold time of switch.mock_pump is not a number, the button acts on a tap". The mock test checks this for a text and for `null`, and that a button without `hold` gives no line.
+- Pictures: the 17 of `check.py render` before any change and after are byte-identical (sha256). Looked at pictures of the scripted finger as well: the bar on the cover at a little under half, gone with the text "open" after the change; the full bar and "..." are the same picture before a second hold, during it, and after a change of an attribute.
+- `python3 tools/check.py` passes, no limit raised. Budgets before: executable 895 of 1010 KiB, image 19186 of 22000 KiB, peak memory 13824 of 16000 KiB. After: executable 895, image 19187, peak memory 13824.
+
+**Point 6, added after the review.** Cases and checks written first and run on the code of 542f99a, then fixed. Where the paragraphs above say that a value outside 0 to 5 is saved without `hold`, this replaces them.
+
+- Two buttons of one entity (`touch "two buttons"`): before, a hold on the tab's button while the footer's waited sent two toggles, and so did a hold while a tap on a third button without a hold time waited; now one each. Two guards passed before and after: a hold on the other button after the answer acts, and a tap on a button without a hold time while a hold waits still acts, as before. All four also pass under valgrind, with the four "while waiting" cases and the five marked ones.
+- Editor (stand-in in both languages; jsdom agrees for 9 and -1): `5,1`, `99` and a stored 9 are saved as 5, `-1` and `-0,5` as 0. The field is marked, with "Outside 0 to 5: saved as 5." below it, and the status says "Saved, but with a hold time outside 0 to 5 set to the nearest limit: 1 widget, 1 button." `abc`, `1,5 s` and `-` are saved without `hold`, as before. The check failed on the editor of 542f99a for the values outside the range.
+- `tools/check/editor.js` now compares the line below the field, the one of a missing entity included. With `line.hidden` always true in a copy of the editor it fails; with the editor as it is it passes.
+- `config.c`: "Options: the hold time of switch.mock_lamp is 9, outside 0 to 5, using 5", and the same for -1 with 0. The mock test failed on this before and passes now. The sentence in `DOCS.md` was rewritten to what the code does.
+- The 17 pictures are byte-identical to those before the ticket. `python3 tools/check.py` passes with the ticket in review (66 touch cases), no limit raised: executable 895 of 1010 KiB, image 19188 of 22000 KiB, peak memory 13824 of 16000 KiB.
+
+**Not verified:** the editor in a real browser (the look of the mark, what a tablet's number keyboard offers), a real cover, climate entity or media player, a real finger.
+
+**`SYN_DROPPED`, only read** (`lv_evdev.c` of LVGL 9.6.1; what the kernel does is from memory, not looked up): `_evdev_read` ignores it, so nothing asks for the real state afterwards. It can happen on this path when the main loop does not read for so long that the kernel's queue for the device fills up. A lost release then needs more events after it (another touch), or the overflow exactly at the end of the release. LVGL would see a finger that stays down until the next touch ends. A hold could complete only if the button had been pressed before and is still under the last position. Not reproduced.
 
 ## Functional test
 
@@ -61,6 +96,16 @@ _To be filled in after the work._
 - 2026-12-30 planner-fable: functional test none -> pending. Browser and real cover needed
 - 2026-12-30 wolkstein: draft -> ready. From the independent review of T-0057; T-0050 is in
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0064
+- 2026-12-30 ticket-builder-complex: Decision: while a button with a hold time waits, a change of attributes only no longer ends the wait. Scope 2 says the bar and '...' stay until the answer, and a case showed that the second toggle was still possible this way. A button without a hold time keeps its behaviour
+- 2026-12-30 ticket-builder-complex: Decision: the hold field of the editor is a text field with the decimal keyboard, not a number field: a browser does not tell the script what it cannot parse there, so neither a comma could be read nor the typed text kept. The up and down arrows are lost
+- 2026-12-30 ticket-builder-complex: Decision: a hold time outside 0 to 5 is treated like an unreadable one, as the ticket says: marked, saved without, reported with its consequence. A 9 stored earlier acted after 5 s until then
+- 2026-12-30 ticket-builder-complex: Decision: the editor check became tools/check/editor.js, a stand-in for the page run by the step 'editor script', because a lost hold time is a safety matter and node was already used there; no new dependency
+- 2026-12-30 ticket-builder-complex: in_progress -> review. any change of state cancels a hold, no second hold while waiting, no hold time lost unnoticed; 0.7.1
+- 2026-12-30 planner-fable: review -> in_progress. Independent review: accept with follow-ups. The planner takes four of them into this ticket before it is accepted: point 6 of the Scope
+- 2026-12-30 ticket-builder-complex: Decision: whether an entity is awaited is looked up over the switch widgets and footer buttons at the press, not stored: the wait of each button stays the only record. A waiting button without a hold time counts too, but takes a tap as before
+- 2026-12-30 ticket-builder-complex: Decision (point 6, replaces the one on values outside 0 to 5): the editor saves the nearest limit, marks and reports it. attention() takes a function that gives the line, because one field now has two reasons
+- 2026-12-30 ticket-builder-complex: in_progress -> review. point 6: the wait belongs to the entity, hold times outside 0 to 5 become the nearest limit and are reported and logged
+- 2026-12-30 wolkstein: finished ticket/T-0064 at 2aaea2bed8ca59112186d48ae81553d0eb024620
 
 ## Result
 

@@ -38,6 +38,7 @@ ENTITIES = {
     "switch.mock_lamp": ("on", {"friendly_name": "Mock lamp"}),
     "switch.mock_foot": ("on", {"friendly_name": "Mock switch in the footer"}),
     "switch.mock_dead": ("unavailable", {"friendly_name": "Mock switch that is unavailable"}),
+    "cover.mock_awning": ("closed", {"friendly_name": "Mock awning"}),
     "button.mock_horn": ("unknown", {"friendly_name": "Mock horn"}),
     "sensor.mock_place": ("Mockville", {"friendly_name": "Mock place name"}),
 }
@@ -243,12 +244,12 @@ class Client(socketserver.StreamRequestHandler):
                        "error": {"code": "unknown_command", "message": "the mock does not know " + str(kind)}})
 
     def call_service(self, msg):
-        """Switches follow the call and report the new state; buttons have nothing to report."""
-        eid = msg.get("target", {}).get("entity_id")
-        if not eid or not eid.startswith("switch.") or eid not in self.server.states or self.server.ignore_calls:
+        """Switches and covers follow the call and report the new state; buttons have nothing to report."""
+        eid = msg.get("target", {}).get("entity_id") or ""
+        on, off = {"switch": ("on", "off"), "cover": ("open", "closed")}.get(eid.split(".")[0], (None, None))
+        if not on or eid not in self.server.states or self.server.ignore_calls:
             return
-        new = {"toggle": "off" if self.server.states[eid] == "on" else "on",
-               "turn_on": "on", "turn_off": "off"}.get(msg.get("service"))
+        new = {"toggle": off if self.server.states[eid] == on else on, "turn_on": on, "turn_off": off}.get(msg.get("service"))
         if new:
             self.server.states[eid] = new
             if eid in self.watched:

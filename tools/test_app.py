@@ -122,7 +122,8 @@ def check_device_widget(server, code, log):
 
 
 def check_hold(server, code, log):
-    """The problems of a run that presses a switch with a hold time, which has to act once."""
+    """The problems of a run that presses a switch with a hold time, which has to act once. Others have a hold time
+    that is not a number from 0 to 5, which has to be in the log."""
     problems = [] if code == 0 else [f"the app ended with exit code {code}"]
     calls = [(m.get("domain"), m.get("service"), m.get("target", {}).get("entity_id"))
              for m in server.received if m.get("type") == "call_service"]
@@ -130,6 +131,13 @@ def check_hold(server, code, log):
         problems.append(f"service calls were {calls}, expected one homeassistant.toggle of {PRESS}")
     if not any(line[9:] == f"State: {PRESS} = {server.states[PRESS]}" for line in log.splitlines()):    # without the time
         problems.append(f"the app does not have the new state of {PRESS}, {server.states[PRESS]!r}")
+    said = [line[9:] for line in log.splitlines() if "hold time" in line]
+    meant = ["Options: the hold time of switch.mock_plain is not a number, the button acts on a tap",
+             "Options: the hold time of switch.mock_foot is not a number, the button acts on a tap",
+             "Options: the hold time of switch.mock_lamp is 9, outside 0 to 5, using 5",
+             "Options: the hold time of switch.mock_dead is -1, outside 0 to 5, using 0"]
+    if said != meant:
+        problems.append(f"lines about unusable hold times were {said}, expected {meant}")
     return problems
 
 
@@ -169,7 +177,10 @@ def main():
 
     holding = mock_ha.start()
     code, hold_log = run_app(args.image, holding.server_address[1], holding.token,
-                             {"tabs": ["Test"], "widgets": [{"tab": "Test", "type": "switch", "entity": PRESS, "hold": 1.5}]})
+                             {"tabs": ["Test"], "widgets": [{"tab": "Test", "type": "switch", "entity": PRESS, "hold": 1.5},
+                                                          {"tab": "Test", "type": "switch", "entity": "switch.mock_plain", "hold": "1.5"}],
+                              "footer": [{"entity": "switch.mock_foot", "hold": None}, {"entity": "switch.mock_lamp", "hold": 9},
+                                         {"entity": "switch.mock_dead", "hold": -1}, {"entity": "switch.mock_pump"}]})
     holding.shutdown()
     results.append(("service call after a hold", check_hold(holding, code, hold_log)))
     if results[-1][1]:

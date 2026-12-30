@@ -22,7 +22,7 @@ reason below a failed or warning one, exit code 0 only when none fails:
 | mock test | `tools/test_app.py`, see below |
 | touch | `tools/test_touch.py`: a scripted finger moves over the panel, and the service calls that arrive are the expected ones, see "Test what a touch does" below. All cases, about a minute. Not with `--quick` |
 | YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
-| editor script | The script in `web/editor.html` is valid JavaScript |
+| editor script | The script in `web/editor.html` is valid JavaScript, and in a stand-in for the page (`tools/check/editor.js`, no browser) its hold time fields keep, mark and report what is typed as they should |
 | rules | The version is the same in `config.yaml`, `ptdl.h`, the first heading of `CHANGELOG.md` and the "State" heading of [PROJECT.md](../PROJECT.md); every `src/**/*.c` is named in [architecture.md](architecture.md), with or without `.c`. `WARN`, not a failure: a `.c`, `.h`, `.html` or `.py` file under `src/`, `web/` or `tools/` has more lines than its limit in `tools/check/budgets.json` (`lines`); split it, or raise the limit with a reason in the commit |
 | tickets | `tools/tickets.py check` |
 
@@ -125,7 +125,7 @@ python3 tools/test_app.py
 ```
 
 Builds the image, starts the mock server, runs the app against it and prints `PASS` or `FAIL`
-for connection, entity updates, a service call (from a tap and from a button with a hold time), the forecast and energy requests, invalid and
+for connection, entity updates, a service call (from a tap and from a button with a hold time), hold times that are not a number from 0 to 5, the forecast and energy requests, invalid and
 padded entity ids, and (in runs of their own) the entities a widget for one device subscribes and a refused subscription; the exit code is 0 only when all
 pass. `--no-build` uses the image as it is, `--verbose` shows the app
 log. It needs Python 3.8 or newer and Docker on Linux (the container uses the host network);

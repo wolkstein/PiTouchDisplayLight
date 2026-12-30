@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.1
+
+- Hold time: any change of the entity's state during a hold now cancels it. Before, only a change to or from
+  "on" did, so holding the button of a cover, a climate entity or a media player that changed meanwhile could do
+  the opposite of what the bar showed.
+- Hold time: holding a button again while it still waits for Home Assistant (`...`) does nothing. Before, it
+  sent a second call, which could undo the first. The same holds for another button of the same entity.
+- Hold time: the editor accepts a comma (1,5) as well as a point. A value that is not a number
+  is marked and named when saving; before, it could get lost unnoticed, and the button acted on a tap. One
+  below 0 or above 5 is saved as the nearest limit, marked and named as well. The log names a button whose
+  `hold` is not a number from 0 to 5.
+
 ## 0.7.0
 
 - Switch widgets and footer buttons can have a hold time (`hold`, 0 to 5 seconds): the finger has to stay

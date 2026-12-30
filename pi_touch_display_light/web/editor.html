@@ -60,7 +60,9 @@ const T = {
         sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"},
         needWidget:"Choose an entity, otherwise this widget is not saved.", needButton:"Choose an entity, otherwise this button is not saved.",
         noEntity:"Needs no entity: reads the energy dashboard of Home Assistant.",
-        leftOut:"Saved, but left out because the entity is missing: ", nWidgets:["widget","widgets"], nButtons:["button","buttons"] },
+        holdNone:"Not a number: saved without it, the button then acts on a tap.", holdLimit:"Outside 0 to 5: saved as ",
+        savedBut:"Saved, but ", leftOut:"left out because the entity is missing: ", noHold:"without the hold time, which is not a number (acts on a tap): ",
+        limited:"with a hold time outside 0 to 5 set to the nearest limit: ", nWidgets:["widget","widgets"], nButtons:["button","buttons"] },
   de: { general:"Allgemein", language:"Sprache", screenOff:"Display aus nach (Minuten, 0 = nie)", tabs:"Tabs", addTab:"Tab hinzufügen", tabName:"Name des Tabs",
         addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
         location:"Ortsname aus Entität (leer: kein Ortsname)", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
@@ -71,7 +73,9 @@ const T = {
         sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"},
         needWidget:"Entität wählen, sonst wird dieses Widget nicht gespeichert.", needButton:"Entität wählen, sonst wird diese Taste nicht gespeichert.",
         noEntity:"Braucht keine Entität: liest das Energie-Dashboard von Home Assistant.",
-        leftOut:"Gespeichert, aber ohne Entität weggelassen: ", nWidgets:["Widget","Widgets"], nButtons:["Taste","Tasten"] }
+        holdNone:"Keine Zahl: wird nicht gespeichert, die Taste reagiert dann auf Antippen.", holdLimit:"Außerhalb von 0 bis 5: wird als ", holdLimitEnd:" gespeichert",
+        savedBut:"Gespeichert, aber ", leftOut:"ohne Entität weggelassen: ", noHold:"ohne die Haltezeit, weil sie keine Zahl ist (reagiert auf Antippen): ",
+        limited:"mit einer Haltezeit außerhalb von 0 bis 5 auf der nächsten Grenze: ", nWidgets:["Widget","Widgets"], nButtons:["Taste","Tasten"] }
 };
 const COLORS = { red:"#e5484d", orange:"#f08c2e", yellow:"#f2c94c", green:"#3fb950", cyan:"#39c5cf", blue:"#4a9eff", purple:"#a371f7", pink:"#f778ba", white:"#f0f3f6", grey:"#8b949e" };
 const FIELDS = { weather:["entity","location"], weather_compact:["entity","location"], energy:[],
@@ -89,6 +93,15 @@ const INTEGRATIONS = {
 const fieldsOf = type => FIELDS[type] || (INTEGRATIONS[type] || {}).fields || [];
 /* Whether a widget or footer button lacks an entity it cannot do without: it is marked in the form and not saved */
 const lacksEntity = (w, footer) => !w.entity && (footer || (w.type !== "energy" && w.type !== "places"));
+/* The hold time as it was typed, with a comma or a point, as a number: undefined when there is none, null when it cannot be used */
+function holdTime(w) {
+  const s = String(w.hold ?? "").trim().replace(",", ".");
+  if (s === "") return undefined;
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : null;
+}
+/* The app keeps to these limits as well; saving them shows what it really does */
+const holdLimit = h => Math.min(5, Math.max(0, h));
+const holdOutside = h => typeof h === "number" && holdLimit(h) !== h;
 const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],
                   geo:["zone","device_tracker","person"], toggle:["switch","light","input_boolean","fan","cover","climate","automation","media_player","button","input_button","scene","script","siren","valve","humidifier"], any:null };
 const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", trip:"number", value:"any", switch:"toggle" };
@@ -116,7 +129,7 @@ function status(text, bad) {
 }
 function field(label, input, wide) { return el("label", wide ? { class:"wide" } : null, label, input); }
 function text(obj, key, opts = {}) {
-  const i = el("input", { type: opts.number ? "number" : "text", step: opts.step || "any", placeholder: opts.placeholder || "", list: opts.list, inputmode: opts.number ? "decimal" : null, autocomplete:"off" });
+  const i = el("input", { type: opts.number ? "number" : "text", step: opts.step || "any", placeholder: opts.placeholder || "", list: opts.list, inputmode: opts.number || opts.decimal ? "decimal" : null, autocomplete:"off" });
   i.value = obj[key] ?? "";
   i.addEventListener("input", () => {
     if (i.value === "") delete obj[key]; else obj[key] = opts.number ? Number(i.value) : i.value;
@@ -147,10 +160,10 @@ function entityInput(obj, key, filter, onPick) {
   });
   return i;
 }
-/* Marks a field and puts a line below it for as long as needed() says so, without drawing the form anew */
-function attention(label, input, note, needed) {
-  const line = el("span", { class:"attention-note" }, note);
-  const update = () => { const on = needed(); input.classList.toggle("attention", on); line.hidden = !on; };
+/* Marks a field and puts a line below it for as long as note() gives a text, without drawing the form anew */
+function attention(label, input, note) {
+  const line = el("span", { class:"attention-note" });
+  const update = () => { const s = note(); input.classList.toggle("attention", !!s); line.textContent = s || ""; line.hidden = !s; };
   input.addEventListener("input", update);
   input.addEventListener("change", update);
   label.append(line);
@@ -187,7 +200,7 @@ function widgetFields(w, footer) {
         if (!device && nameInput && !w.name && e.name) { w.name = e.name; nameInput.value = e.name; }
       });
       const l = field(device ? D.entity : L.entity, i, true);
-      attention(l, i, footer ? L.needButton : L.needWidget, () => lacksEntity(w, footer));
+      attention(l, i, () => lacksEntity(w, footer) && (footer ? L.needButton : L.needWidget));
       g.append(l);
     }
     else if (f === "geo") g.append(field(L.geo, entityInput(w, "entity", "geo"), true));
@@ -200,7 +213,11 @@ function widgetFields(w, footer) {
     else if (f === "zones") g.append(field(L.zones, text(w, "zones", { placeholder:L.zonesHint }), true));
     else if (f === "price") g.append(field(L.price, text(w, "price", { number:true, placeholder:"0.00" })));
     else if (f === "currency") g.append(field(L.currency, text(w, "currency", { placeholder:"€" })));
-    else if (f === "hold") g.append(field(L.hold, text(w, "hold", { number:true, step:"0.1", placeholder:"0" })));
+    else if (f === "hold") {          // not a number field: a browser hides from the script what it cannot parse there
+      const i = text(w, "hold", { decimal:true, placeholder:"0" }), l = field(L.hold, i);
+      attention(l, i, () => { const h = holdTime(w); return h === null ? L.holdNone : holdOutside(h) && L.holdLimit + holdLimit(h) + (L.holdLimitEnd || "") + "."; });
+      g.append(l);
+    }
     else if (f === "color") g.append(field(L.color, colorSelect(w)));
     else if (f === "size") g.append(field(L.size, select(w, "size", Object.entries(L.sizes), { fallback:"half" })));
   }
@@ -297,12 +314,23 @@ function clean(o) {
   for (const [k, v] of Object.entries(o)) if (v !== "" && v != null && !(typeof v === "number" && isNaN(v))) out[k] = v;
   return out;
 }
+/* A widget or footer button as it is saved: its own fields only, the hold time as a number from 0 to 5 or not at all */
+function stored(w, footer) {
+  const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)];
+  if (!footer) for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k];
+  const h = holdTime(c);
+  if (typeof h === "number") c.hold = holdLimit(h); else delete c.hold;
+  return c;
+}
 async function save() {
+  const widgets = cfg.widgets.filter(w => !lacksEntity(w)), footer = cfg.footer.filter(b => !lacksEntity(b, true));
   const body = { language: cfg.language === "de" ? "de" : "en", tabs: cfg.tabs,
-    widgets: cfg.widgets.filter(w => !lacksEntity(w)).map(w => { const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)]; for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k]; return c; }),
-    footer: cfg.footer.filter(b => !lacksEntity(b, true)).map(clean) };
-  const leftOut = [[cfg.widgets.length - body.widgets.length, t().nWidgets], [cfg.footer.length - body.footer.length, t().nButtons]]
-    .filter(([n]) => n).map(([n, [one, many]]) => n + " " + (n === 1 ? one : many)).join(", ");
+    widgets: widgets.map(w => stored(w)), footer: footer.map(b => stored(b, true)) };
+  const count = (nw, nb) => [[nw, t().nWidgets], [nb, t().nButtons]].filter(([n]) => n).map(([n, [one, many]]) => n + " " + (n === 1 ? one : many)).join(", ");
+  const countHold = is => count(widgets.filter(w => fieldsOf(w.type).includes("hold") && is(holdTime(w))).length, footer.filter(b => is(holdTime(b))).length);
+  const told = [[t().leftOut, count(cfg.widgets.length - widgets.length, cfg.footer.length - footer.length)],
+                [t().noHold, countHold(h => h === null)], [t().limited, countHold(holdOutside)]]
+    .filter(([, n]) => n).map(([what, n]) => what + n).join("; ");
   if (cfg.footer_columns) body.footer_columns = Math.min(6, Math.max(1, Math.round(cfg.footer_columns)));
   if (cfg.screen_off_minutes) body.screen_off_minutes = Math.max(0, Math.round(cfg.screen_off_minutes));
   $("save").disabled = true;
@@ -310,8 +338,8 @@ async function save() {
     const r = await fetch("api/config", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
     dirty = false;
-    if (leftOut) {
-      status(t().leftOut + leftOut + ".", true);
+    if (told) {
+      status(t().savedBut + told + ".", true);
       const first = document.querySelector(".attention");
       if (first) first.scrollIntoView({ block:"center" });
     } else status(t().saved);

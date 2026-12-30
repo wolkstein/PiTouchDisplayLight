@@ -19,7 +19,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `.github/workflows/tests.yaml` | Writes the open functional tests into a GitHub issue with `tools/tickets.py testplan --github` (GitHub part: `tools/tickets_github.py`) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
-| `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, see [building.md](building.md) |
+| `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, and `editor.js`, which types into the editor without a browser, see [building.md](building.md) |
 | `tools/test_touch.py`, `tools/check/touch/` | The scripted finger: the test that runs the cases (`cases.json`) on small panels (`switches.json`, `trip.json`, `places.json`), and the test build with `finger.c`, see below |
 | `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app, the tools, `PROJECT.md` or this file |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
@@ -74,7 +74,7 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 | `ui_bar` | 55 | `bar` |
 | `ui_value` | 25 | `value` |
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
-| `ui_switch` | 190 | `switch`, and every footer button; the hold time of both |
+| `ui_switch` | 225 | `switch`, and every footer button; the hold time of both |
 | `ui_trip` | 210 | `trip` |
 | `ui_places` | 335 | `places`: what is on screen. The data comes from `places.c` |
 | `ui_energy` | 130 | `energy` |
@@ -149,6 +149,12 @@ To add one, follow the steps above with these differences:
   shows in `lv_indev_get_scroll_obj`. With the flag `PRESS_LOCK`, the default, a finger that slides off
   a button still counts as on it, and lifting it there is a click. `tools/test_touch.py` checks all of this;
   a change to what a touch does changes its cases with it.
+- A hold ends with any change of the entity's state string, not only of `on`: a cover is `open` or `closed`.
+  While any button of an entity waits for an answer (`pending`), no button with a hold time takes a new hold
+  for that entity, and a mere change of attributes does not end the wait of such a button: a second toggle
+  would undo the first.
+- What the user typed into a number field that the browser cannot parse reaches the editor's script as an
+  empty value. Where losing it matters, use a text field and check it, as `hold` does (`holdTime`).
 - Unsigned time differences: read the clock after the poll, not before.
 - A version bump touches four places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, `CHANGELOG.md`
   and the "State" heading of [PROJECT.md](../PROJECT.md); the `rules` step of `tools/check.py`

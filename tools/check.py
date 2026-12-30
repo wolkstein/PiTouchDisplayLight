@@ -384,6 +384,8 @@ def step_editor():
         with open(os.path.join(tmp, "editor.js"), "w", encoding="utf-8") as f:
             f.write("\n".join(scripts))
         docker_run(["-v", f"{tmp}:/w:ro", "node:22-alpine", "node", "--check", "/w/editor.js"])
+    docker_run(["--network", "none", "-v", f"{CHECK}/editor.js:/editor.js:ro", "-v", f"{APP}/web/editor.html:/editor.html:ro",
+                "node:22-alpine", "node", "/editor.js", "/editor.html"])
 
 
 def step_tickets():

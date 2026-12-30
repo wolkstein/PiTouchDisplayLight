@@ -128,7 +128,8 @@ right, top to bottom.
   up to the next one: `"0:red, 20:yellow, 40:green"`.
 - `color`: colour of a gauge or bar without zones, or of a switch that is on.
 - `hold` (`switch` widgets and footer buttons): how many seconds the finger has to stay on the button
-  before it acts, 0 to 5, for example 1.5. 0 or left out: a tap. See "Hold time" below.
+  before it acts, 0 to 5, for example 1.5. 0 or left out: a tap. The editor also takes a comma (1,5) and
+  marks what is not a number from 0 to 5. See "Hold time" below.
 - Colours: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `grey`
   or a hex value such as `"#ff8800"`.
 
@@ -142,9 +143,16 @@ Footer entries take `entity`, `name`, `color` and `hold` and behave like `switch
 With `hold` a touch in passing cannot switch anything. While the finger is down, a bar grows across the
 button from left to right, in a weakened form of the state it leads to: the colour of the button when
 it turns on, dark when it turns off. When the bar is full the button acts, with the finger still down.
-Letting go earlier, sliding off the button or scrolling the tab cancels, and nothing is sent; so does a
-change of the state in the meantime. The button itself changes only when Home Assistant reports the new
-state.
+Letting go earlier, sliding off the button or scrolling the tab cancels, and nothing is sent; so does any
+change of the state in the meantime, for example when an automation opens the awning you are about to
+open, or when the entity becomes unavailable. (Entities that are triggered, such as a `button`, have no
+such state; there the hold goes on.) The button itself changes only when Home Assistant reports the new
+state. Until then it shows `...` and the full bar, for 10 seconds at most (1 second for an entity that is
+triggered), and holding it again does nothing, nor does holding another button of the same entity.
+
+A hold time that cannot be used as it is never gets lost without a word. One below 0 or above 5 becomes
+the nearest limit; what is not a number counts as none, so the button acts on a tap. The editor marks both
+and says so when saving, and the log names the entity when a layout written by hand holds such a value.
 
 ```yaml
 footer:

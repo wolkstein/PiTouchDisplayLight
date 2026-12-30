@@ -3,7 +3,7 @@
     "pump": [186, 198], "plain": [534, 198],
     "lamp": [186, 334], "limit": [534, 334],
     "zero": [186, 470], "minus": [534, 470],
-    "dead": [186, 606],
+    "dead": [186, 606], "awning": [534, 606], "foot_tab": [186, 742],
     "foot": [122, 1212], "foot_plain": [360, 1212], "horn": [598, 1212],
     "tab_other": [540, 86]
   },
@@ -18,6 +18,8 @@
       {"tab": "Switches", "type": "switch", "entity": "switch.mock_plain", "name": "Hold 0", "hold": 0},
       {"tab": "Switches", "type": "switch", "entity": "switch.mock_plain", "name": "Hold below 0", "hold": -1},
       {"tab": "Switches", "type": "switch", "entity": "switch.mock_dead", "name": "Unavailable"},
+      {"tab": "Switches", "type": "switch", "entity": "cover.mock_awning", "name": "Awning", "hold": 1},
+      {"tab": "Switches", "type": "switch", "entity": "switch.mock_foot", "name": "Foot on the tab", "hold": 1},
       {"tab": "Switches", "type": "gauge", "entity": "sensor.mock_level", "name": "Makes the tab long enough to scroll"},
       {"tab": "Switches", "type": "gauge", "entity": "sensor.mock_level"},
       {"tab": "Switches", "type": "gauge", "entity": "sensor.mock_level"},

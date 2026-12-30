@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.7.0"
+version: "0.7.1"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
