@@ -84,7 +84,7 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 
 - [x] The times in the app log match those of the Supervisor log
 - [x] After a restart of the app the log shows `Earlier runs:` with a `start` line and a `stop signal 15` line of the run before
-- [ ] After the panel has run for at least a minute, pull the power: the next start shows that run's `start` line with no `stop` line after it
+- [x] After the panel has run for at least a minute, pull the power: the next start shows that run's `start` line with no `stop` line after it
 - [ ] The panel works as before
 
 ## Log
@@ -98,6 +98,7 @@ Not verified: the stop line written in `run_drm` (it needs a display; it calls t
 - 2026-12-29 wolkstein: Device, 0.5.4, 29 December 2026: the maintainer installed the update; the app log now carries clean times. Whether they match the Supervisor log was not said, so no item is ticked yet
 - 2026-12-30 planner-fable: Planner, 30 December 2026, read over SSH from the device (version 0.6.0): the last app log line was stamped 13:54:02, a heartbeat that comes every ten minutes, and the host clock said 14:02:44 at the reading; the Supervisor's own lines carry the same local time. Item 1 ticked. The heartbeat counted 2020 minutes of uptime with no reset among the 88 lines that could be read (23:24 to 13:54), so the app has run without a restart since about 04:14 on 29 December; there was therefore no restart to show Earlier runs, and items 2 and 3 stay open. Only about the last hundred lines of the app log could be read this way
 - 2026-12-30 maintainer: functional test, ticked item(s) 2. ticked on GitHub
+- 2026-12-30 planner-fable: functional test, ticked item(s) 3. Seen in the app's log on 30 Dec after the maintainer cut the power: the record of runs shows 'start 0.7.1' of 17:52 followed directly by the start of 18:08, with no stop line between them.
 
 ## Result
 

@@ -5,11 +5,11 @@ type: feature
 state: done
 tier: standard
 created: 2026-12-27
-updated: 2026-12-28
+updated: 2026-12-30
 depends: [T-0003]
 context: []
 commits: [181ad84, 5687c10]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -39,12 +39,14 @@ Rendered in all states. Verified on the maintainer's device (Raspberry Pi 5 with
 
 ## Functional test
 
-- [ ] Use a source with state class `measurement` (for example a power sensor in W) for a trip meter: the card points this out.
-- [ ] Restart the app while a trip meter with a price is running: count, running time and price are still there.
+- [x] Use a source with state class `measurement` (for example a power sensor in W) for a trip meter: the card points this out.
+- [x] Restart the app while a trip meter with a price is running: count, running time and price are still there.
 
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

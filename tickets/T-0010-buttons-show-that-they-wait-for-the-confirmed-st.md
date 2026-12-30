@@ -5,11 +5,11 @@ type: feature
 state: done
 tier: small
 created: 2026-12-27
-updated: 2026-12-28
+updated: 2026-12-30
 depends: [T-0003]
 context: []
 commits: [cac7fa3]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -35,12 +35,14 @@ Built and rendered. On the device the power bank answers so fast that the waitin
 
 ## Functional test
 
-- [ ] Tap a button whose new state does not come back (for example its device is unreachable): after ten seconds it stops showing `...` and shows the last known state.
+- [x] Tap a button whose new state does not come back (for example its device is unreachable): after ten seconds it stops showing `...` and shows the last known state.
 
 ## Log
 
 - 2026-12-27 planner: backfilled from the commit history and the development notes of 27 and 28 December 2026.
 - 2026-12-28 wolkstein: Device, 28 December 2026: the maintainer could not produce the case yet. The only switch in use answers at once; no button with a missing or faulty entity has been tried. Functional test stays pending
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

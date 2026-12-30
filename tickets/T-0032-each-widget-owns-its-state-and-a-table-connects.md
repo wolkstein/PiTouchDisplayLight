@@ -5,11 +5,11 @@ type: chore
 state: done
 tier: complex
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 depends: [T-0028]
 context: [docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_bar.c, pi_touch_display_light/src/ui_bar.h, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_energy.h, pi_touch_display_light/src/ui_gauge.c, pi_touch_display_light/src/ui_gauge.h, pi_touch_display_light/src/ui_number.c, pi_touch_display_light/src/ui_number.h, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ui_places.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_switch.h, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/ui_trip.h, pi_touch_display_light/src/ui_value.c, pi_touch_display_light/src/ui_value.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_weather.h]
 commits: [632c0be]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -119,12 +119,12 @@ Not verified: real touch, the real display and a real Home Assistant; see the fu
 
 ## Functional test
 
-- [ ] Every tab looks as before, and the values still follow Home Assistant
-- [ ] A switch on a tab and a footer button still switch, and show the waiting state until Home Assistant confirms
-- [ ] Trip meter: start, stop and reset work, the price buttons work, and the running time moves on each minute
-- [ ] Places: choosing a category and a radius works, a place opens its details, and the details close again
-- [ ] The clock of the weather widget runs
-- [ ] Saving a layout in the editor rebuilds the panel without a crash, and places keeps its category and radius
+- [x] Every tab looks as before, and the values still follow Home Assistant
+- [x] A switch on a tab and a footer button still switch, and show the waiting state until Home Assistant confirms
+- [x] Trip meter: start, stop and reset work, the price buttons work, and the running time moves on each minute
+- [x] Places: choosing a category and a radius works, a place opens its details, and the details close again
+- [x] The clock of the weather widget runs
+- [x] Saving a layout in the editor rebuilds the panel without a crash, and places keeps its category and radius
 
 ## Log
 
@@ -136,6 +136,8 @@ Not verified: real touch, the real display and a real Home Assistant; see the fu
 - 2026-12-29 ticket-builder-complex: in_progress -> review. State per widget, table of records in ui.c; pictures byte-identical, check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0032 at 7036008075047d6bd59cd2e09cde4c8430210969
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2, 3, 4, 5, 6. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

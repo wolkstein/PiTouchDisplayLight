@@ -5,11 +5,11 @@ type: docs
 state: done
 tier: small
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md]
 commits: [f5a58bd]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -82,7 +82,7 @@ Not verified: the rendered editor label in a browser, and the DOCS text on the d
 
 ## Functional test
 
-- [ ] In the editor, the `location` field of a weather widget shows the label "Place name from entity (empty: no place name)" (English) or "Ortsname aus Entität (leer: kein Ortsname)" (German).
+- [x] In the editor, the `location` field of a weather widget shows the label "Place name from entity (empty: no place name)" (English) or "Ortsname aus Entität (leer: kein Ortsname)" (German).
 
 ## Log
 
@@ -93,6 +93,8 @@ Not verified: the rendered editor label in a browser, and the DOCS text on the d
 - 2026-12-29 ticket-builder-small: in_progress -> review. Text only: DOCS.md, editor label (EN/DE), changelog line under 0.5.4; check.py passes
 - 2026-12-29 wolkstein: finished ticket/T-0040 at b4e10e5607005a84c5c1a5280918984074712f45
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

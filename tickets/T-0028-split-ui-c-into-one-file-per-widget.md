@@ -5,11 +5,11 @@ type: chore
 state: done
 tier: complex
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2026-12-30
 depends: [T-0026, T-0027, T-0031]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/CMakeLists.txt]
 commits: [c17888f]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -73,7 +73,7 @@ Not verified: taps on the trip meter and places buttons (no picture or test runs
 
 ## Functional test
 
-- [ ] After the update the panel looks as before; a switch, a footer button, the trip meter buttons and the places categories, radius and details still react to a tap.
+- [x] After the update the panel looks as before; a switch, a footer button, the trip meter buttons and the places categories, radius and details still react to a tap.
 
 ## Log
 
@@ -87,6 +87,8 @@ Not verified: taps on the trip meter and places buttons (no picture or test runs
 - 2026-12-28 ticket-builder-complex: in_progress -> review. ui.c split into one module per widget; pictures byte-identical
 - 2026-12-28 planner-fable: finished ticket/T-0028 at 8136e3178f045775a2721446b217b248cbccd7e6
 - 2026-12-28 planner-fable: review -> done. Review passed
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

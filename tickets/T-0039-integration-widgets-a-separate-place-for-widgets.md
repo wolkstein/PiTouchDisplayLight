@@ -109,12 +109,12 @@ Not verified: the look of the editor in a browser, and everything under Function
 ## Functional test
 
 - [x] The widget on the device shows the same watts as the power bank's own display, for a DC load alone, an AC load on battery, and AC input with loads
-- [ ] With AC input and an AC load: the two parts of the AC in bar and "... W charging" make sense, and the net power has the right sign
-- [ ] With solar on the DC input: DC in shows it, and AC in with its charging part still fits (not observed before this ticket)
+- [x] With AC input and an AC load: the two parts of the AC in bar and "... W charging" make sense, and the net power has the right sign
+- [x] With solar on the DC input: DC in shows it, and AC in with its charging part still fits (not observed before this ticket)
 - [ ] "lasts ..." while discharging and "full in ..." while charging appear and change over
 - [ ] Without an expansion battery nothing is shown for it (with one connected its level appears: to be tried when the maintainer has one)
-- [ ] The editor shows the type in its own group with the note; a chosen entity that is not the battery level gives the hint on the panel
-- [ ] The other tabs are as before
+- [x] The editor shows the type in its own group with the note; a chosen entity that is not the battery level gives the hint on the panel
+- [x] The other tabs are as before
 
 ## Log
 
@@ -134,6 +134,7 @@ Not verified: the look of the editor in a browser, and everything under Function
 - 2026-12-29 wolkstein: finished ticket/T-0039 at 0553574a174de4f954ff1c869f8c6302cbec195b
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
 - 2026-12-30 maintainer: Maintainer, 30 December 2026, version 0.6.0 on the device: all values are kept apart correctly, also the DC input and the split of the outputs. Item 1 ticked. The DC input was seen with a correct value; whether the charging part of the AC bar still fits with solar connected was not said, so that item stays open. The report that the widget showed nothing was a missing entity in the editor, see T-0054
+- 2026-12-30 maintainer: functional test, ticked item(s) 2, 3, 6, 7. ticked on GitHub
 
 ## Result
 
