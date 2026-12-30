@@ -2,14 +2,14 @@
 id: T-0065
 title: The open functional tests as a list that can be ticked on GitHub, and read back
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, docs/development/architecture.md, tools/tickets.py, .github/workflows/tickets.yaml, CONTRIBUTING.md]
-commits: []
+commits: [429d774]
 functional_test: pending
 ---
 
@@ -94,6 +94,8 @@ Limits, not changed here:
 - 2026-12-30 planner-fable: review -> in_progress. Review by the planner: good work; one addition before it is accepted, point 5 of the Scope (a tick counts only when the item's text is unchanged; the workflow only for main)
 - 2026-12-30 ticket-builder: in_progress -> review. a tick counts only when the item's text is unchanged; the workflow job runs for main only
 - 2026-12-30 wolkstein: finished ticket/T-0065 at fdd7da0b60c02bbcbf08ea16e6fe561ab2407d70
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: code read, checks run, one addition asked for and built
 
 ## Result
 
+Built by ticket-builder, reviewed by the planner on 30 December 2026: `tools/tickets_github.py` read in full, the changes to `tools/tickets.py` and the workflow read; sent back once for point 5 (a tick counts only when the item's text is unchanged), then the addition read; `python3 tools/tickets.py check` and `python3 tools/check.py --quick` run in the working tree, both pass; `testplan --github` and a read-only `testplan --from-issue --dry-run` against GitHub run by the planner (answer: no such issue yet, nothing changed). The trials with stand-ins (keep, read back, hostile bodies, error cases, the workflow script against a fake `gh`) were run by the builder and not repeated. Known and accepted: a tick that `--keep` drops because the item changed is named only in the log of the workflow run; a box ticked in the seconds while the workflow rewrites the body is lost; closing the issue makes the next run create a new one. Never run: the workflow on GitHub; see the functional test.
