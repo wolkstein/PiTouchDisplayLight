@@ -18,6 +18,10 @@ It needs nothing but the Python standard library.  See docs/development/workflow
     tools/tickets.py test T-0007 tick 1 [3 ...] [-m "note"] [--who NAME]
                                             tick items of the Functional test section by their number
     tools/tickets.py testplan [--title TEXT]  every open functional test as one Markdown document
+    tools/tickets.py testplan --github [--keep FILE]
+                                            the same as the body of the GitHub issue; FILE is its former body
+    tools/tickets.py testplan --from-issue [--dry-run] [--who NAME]
+                                            tick in the tickets what is ticked in that issue (GITHUB_TOKEN if set)
     tools/tickets.py start T-0007 [--who NAME]      own branch and working tree for a ticket
     tools/tickets.py finish T-0007 [--who NAME]     stage its squash merge after the review
     tools/tickets.py finish T-0007 --cleanup        remove working tree and branch of a done ticket
@@ -33,6 +37,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import tickets_github
 
 ROOT = Path(__file__).resolve().parent.parent
 TICKETS = ROOT / "tickets"
@@ -656,23 +662,44 @@ def cmd_list(args):
     return 0
 
 
+def open_tests():
+    """What waits for its test: [(id, title, [(number, text)])] with the open items, newest ticket first,
+    the ids of the tickets whose items are all ticked, and {(id, number): text} of all their items."""
+    plan, all_ticked, current = [], [], {}
+    for t in sorted(waiting_for_test(load_view()), key=lambda d: d.meta.get("id", ""), reverse=True):
+        tid = t.meta.get("id", "?")
+        items = test_items(t.sections().get("Functional test", ""))
+        current.update({(tid, n): text for n, (_, text) in enumerate(items, 1)})
+        todo = [(n, text) for n, (ticked, text) in enumerate(items, 1) if not ticked]
+        if todo:
+            plan.append((tid, t.meta.get("title", ""), todo))
+        else:
+            all_ticked.append(tid)
+    return plan, all_ticked, current
+
+
 def cmd_testplan(args):
     """Prints the open functional tests; nothing is stored, results are recorded in the tickets."""
+    if args.keep and not args.github:
+        raise SystemExit("--keep belongs to --github")
+    if (args.dry_run or args.who) and not args.from_issue:
+        raise SystemExit("--dry-run and --who belong to --from-issue")
+    if args.from_issue:
+        return tickets_github.from_issue(sys.modules[__name__], args)
+    if args.github:
+        try:
+            former = Path(args.keep).read_text(encoding="utf-8", errors="replace") if args.keep else ""
+        except OSError as e:
+            raise SystemExit(f"--keep: {args.keep} cannot be read: {e.strerror}")
+        print(tickets_github.body(*open_tests(), former))
+        return 0
     print(f"# {args.title or 'Functional test round, ' + today()}")
-    tickets_listed = open_items = 0
-    all_ticked = []
-    for t in sorted(waiting_for_test(load_view()), key=lambda d: d.meta.get("id", ""), reverse=True):
-        items = test_items(t.sections().get("Functional test", ""))
-        todo = [(n, text) for n, (ticked, text) in enumerate(items, 1) if not ticked]
-        if not todo:
-            all_ticked.append(t.meta.get("id", "?"))
-            continue
-        tickets_listed += 1
-        open_items += len(todo)
-        print(f"\n## {t.meta.get('id', '?')}: {t.meta.get('title', '')}\n")
+    plan, all_ticked, _ = open_tests()
+    for tid, title, todo in plan:
+        print(f"\n## {tid}: {title}\n")
         for n, text in todo:
             print(f"- [ ] {n}. {text}")
-    last = f"{tickets_listed} ticket(s) with {open_items} open item(s)."
+    last = f"{len(plan)} ticket(s) with {sum(len(todo) for _, _, todo in plan)} open item(s)."
     if all_ticked:
         last += f" All items ticked, still to be confirmed: {', '.join(all_ticked)}."
     print("\n" + last)
@@ -1196,7 +1223,13 @@ def main():
     p.add_argument("--who")
     p.set_defaults(fn=cmd_log)
     p = sub.add_parser("testplan", help="every open functional test as one Markdown document")
-    p.add_argument("--title", help="heading of the document")
+    form = p.add_mutually_exclusive_group()
+    form.add_argument("--title", help="heading of the document")
+    form.add_argument("--github", action="store_true", help="as the body of the GitHub issue, with a mark per item")
+    form.add_argument("--from-issue", action="store_true", help="tick in the tickets what is ticked in that issue")
+    p.add_argument("--keep", metavar="FILE", help="with --github: a former body, whose ticks stay")
+    p.add_argument("--dry-run", action="store_true", help="with --from-issue: only print")
+    p.add_argument("--who", help="with --from-issue: the name in the log")
     p.set_defaults(fn=cmd_testplan)
     p = sub.add_parser("test", help="set whether a ticket still waits for its functional test, or tick its items")
     p.add_argument("id")

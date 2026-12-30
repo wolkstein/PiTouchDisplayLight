@@ -23,6 +23,8 @@ Before you start, please read:
   check (for example anything that needs the display hardware).
 - For a bug fix, the ticket shows the evidence for the cause, not only the change.
 - `python3 tools/tickets.py check` must pass; CI runs it.
+- The public issue "Functional tests" lists what still has to be tried for real, so it shows what has
+  been tried and what has not; it is generated from the tickets.
 - Everything in the repository is in English.
 - Do not include personal data: no entity names, locations or raw logs of your installation.
 - If an AI wrote the change, you are still its author: read it, understand it, and say in the

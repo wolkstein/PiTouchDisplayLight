@@ -17,6 +17,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `pi_touch_display_light/DOCS.md`, `CHANGELOG.md` | Shown by Home Assistant to users |
 | `.github/workflows/image.yaml` | Builds and publishes the image on pushes that touch the app |
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
+| `.github/workflows/tests.yaml` | Writes the open functional tests into a GitHub issue with `tools/tickets.py testplan --github` (GitHub part: `tools/tickets_github.py`) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, see [building.md](building.md) |
 | `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app, the tools, `PROJECT.md` or this file |

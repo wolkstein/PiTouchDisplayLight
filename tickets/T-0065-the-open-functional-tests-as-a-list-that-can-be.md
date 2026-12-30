@@ -2,7 +2,7 @@
 id: T-0065
 title: The open functional tests as a list that can be ticked on GitHub, and read back
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2026-12-30
@@ -33,20 +33,50 @@ The open functional tests stand on GitHub as a list that can be ticked with one 
 3. `python3 tools/tickets.py testplan --from-issue [--dry-run]`: reads that issue (repository from the URL of the remote `origin`; label and author as above; a token from the environment variable `GITHUB_TOKEN` is sent when it is set, otherwise none), and for every mark that is ticked there and open in its ticket does what `test T-nnnn tick N` does, with the log note "ticked on GitHub". It prints what it ticked, which tickets are now complete (with the `test T-nnnn confirmed` command, which it does not run), and every mark it did not know or that was ticked already. `--dry-run` only prints. A ticket held by a working tree is skipped and named. It commits nothing.
    - What is read is treated as data: only lines that match the exact form of a mark are used; everything else in the body is ignored. No issue found, more than one, a wrong author, or no network: a clear message and exit code 1, nothing changed.
 4. `docs/development/workflow.md` under "Functional test" (the round can be done on GitHub; how to read it back), `architecture.md` (the workflow in the table of the repository layout), `CONTRIBUTING.md` in one sentence where it fits (the list is public and shows what has been tried).
+5. Added at the review: a mark is a position, so a tick could land on another item when the items of a ticket were changed between writing the list and reading it. A tick therefore counts, in `--keep` and in `--from-issue`, only when the text of the line after its mark equals the text of that item in the ticket as the list would write it now; otherwise it is not taken and the mark is named with "the item has changed since the list was written". And the workflow does nothing when it is run by hand from a branch other than `main`.
 
 Not in scope: remarks per item from GitHub; unticking; closing the issue; comments on it; the template repository.
 
 ## Acceptance criteria
 
-- [ ] `testplan --github` lists the same items as `testplan`, each with its mark; `--keep` keeps a tick for an item that is still open and drops one for an item that is gone
-- [ ] `testplan --from-issue`, tried against a body served locally or given as a stand-in (no request to GitHub that changes anything, and no issue created by the builder): ticks the right items, logs them, skips unknown marks and says so; `--dry-run` changes nothing; each error case gives its message and changes nothing
-- [ ] A body with hostile content (other checkboxes, a mark for a ticket that does not exist, text that looks like a command) changes nothing but the known items
-- [ ] The workflow file is valid YAML with only the two permissions; what could not be run without GitHub is named
-- [ ] `python3 tools/tickets.py check` and `python3 tools/check.py --quick` pass
+- [x] `testplan --github` lists the same items as `testplan`, each with its mark; `--keep` keeps a tick for an item that is still open and drops one for an item that is gone
+- [x] `testplan --from-issue`, tried against a body served locally or given as a stand-in (no request to GitHub that changes anything, and no issue created by the builder): ticks the right items, logs them, skips unknown marks and says so; `--dry-run` changes nothing; each error case gives its message and changes nothing
+- [x] A body with hostile content (other checkboxes, a mark for a ticket that does not exist, text that looks like a command) changes nothing but the known items
+- [x] The workflow file is valid YAML with only the two permissions; what could not be run without GitHub is named
+- [x] A tick whose line no longer matches the item's text is not taken, in `--keep` and in `--from-issue`, and is named
+- [x] `python3 tools/tickets.py check` and `python3 tools/check.py --quick` pass
 
 ## Verification
 
-_To be filled in after the work. The workflow itself runs only on GitHub after the maintainer pushes: say what was checked without it._
+Run in a throwaway clone outside the repository, so that no ticket here was ticked by a trial.
+
+- `testplan` prints the same as before the change (diff against the tool of `HEAD` before it). `testplan --github` has the same 46 items, each with its mark (compared item by item). `--keep` with a former body with CRLF line ends: the tick of an open item stayed, marks of a gone item and a gone ticket were dropped. A missing FILE, `--keep` or `--dry-run` without their option and `--github` with `--from-issue` are refused.
+- `testplan --from-issue` against a local stand-in (a small HTTP server; the tool's API address was replaced by the harness, the repository holds no test switch): `--dry-run` left the clone clean; the real run ticked the three known items of the three tickets, with log entries "ticked on GitHub"; a second run said "ticked already" for them and changed nothing. A ticket held by a working tree was skipped and named, one not waiting for a test was left alone. A ticket the check refuses (title too long) was named and left as it was, the others were ticked, exit 1.
+- Hostile body (mark inside a line, indented, other bullet, not bold, leading zero, item 0 and 99, ticket T-9999, shell text, `tickets.py` commands, a numbered checkbox, a script tag): only the exact marks of known items had an effect; no command ran; nothing of the body is printed.
+- Error cases, each with its message, exit 1 and a clean clone: no issue, only a pull request, wrong author, two issues, HTTP 404, 403 and 500, an answer that is not JSON or of another shape, no connection, a name that does not resolve, no remote `origin`, a remote not on github.com. A `GITHUB_TOKEN` (a dummy) is sent when set and not otherwise, and is not printed when it is invalid.
+- Against the real API, read only, without a token: `--from-issue --dry-run` answered "no open issue with the label"; a list request on a public repository showed the author login `github-actions[bot]` with the `creator=` filter.
+- Workflow: `tests.yaml` parses (PyYAML, and the YAML step of `check.py`), permissions `contents: read` and `issues: write`. Its script passed `bash -n` and ran under `bash -e` against a fake `gh`: creates the issue, updates it keeping a tick, stops on two issues, goes on when the label exists, writes "No functional test is open".
+- `python3 tools/check.py --quick`: all steps PASS. `python3 tools/tickets.py check`: no problem.
+
+Not run: the workflow on GitHub (the trigger and its path filter, the permissions of the token, whether the real `gh` takes these calls, label and issue creation); reading a real issue with ticks, also from a private repository with a token; ticking in the web interface. The functional test below covers the first and third.
+
+Choices:
+
+- The GitHub part is `tools/tickets_github.py` (179 lines); in `tickets.py` it would not have fitted under its limit of 1300 lines (now 1264).
+- The workflow uses `gh api` for the issue, the same list request as the tool, and a `concurrency` group so that two pushes cannot create two issues. `testplan --from-issue` also takes `--who`.
+
+Added after the review (Scope 5), tried the same way, with bodies made from the list the tool writes:
+
+- Comparison: the text after the mark must be exactly the item's text (continuation lines joined, as the list writes it). Only whitespace at the two ends of the line's text is ignored (the space after the mark, a carriage return, trailing spaces); inner spaces and case count. Where a mark stands on several lines, one line with the right text is enough.
+- Hostile body: a genuine tick with CRLF and trailing spaces was taken; known marks with invented, extended, shortened, upper-case, doubled-space or missing text and with the text of another item were named and not taken, by `--from-issue` (dry and real) and by `--keep`; unknown ticket and item as before; no command ran.
+- Items changed after the list was written (two swapped, one inserted before three others): none of the five ticks was taken, all five were named, also when one of the numbers had been ticked in its ticket meanwhile. With the tickets unchanged `--keep` returned the ticked body byte for byte and named nothing; after reading back nothing is named either.
+- `--keep` names on stderr (the body is stdout), so in the workflow the names are in the run's log and not in the issue; seen with the fake `gh`. A mark whose number no longer exists is dropped there without a message, as before; `--from-issue` calls it unknown.
+- The workflow job has `if: github.ref == 'refs/heads/main'`. The YAML parses; whether GitHub skips the job on another branch was not run.
+
+Limits, not changed here:
+
+- An item reworded after the list was written loses its tick and has to be ticked again.
+- A box ticked in the few seconds between the workflow reading and writing the body is lost.
 
 ## Functional test
 
@@ -60,6 +90,10 @@ _To be filled in after the work. The workflow itself runs only on GitHub after t
 - 2026-12-30 planner-fable: functional test none -> pending. The workflow and the issue exist only on GitHub
 - 2026-12-30 wolkstein: draft -> ready. Confirmed by the maintainer: public is wanted; written out by the planner
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0065
+- 2026-12-30 ticket-builder: in_progress -> review. testplan --github, --keep, --from-issue and the workflow tests.yaml; tried against stand-ins, the workflow never ran on GitHub
+- 2026-12-30 planner-fable: review -> in_progress. Review by the planner: good work; one addition before it is accepted, point 5 of the Scope (a tick counts only when the item's text is unchanged; the workflow only for main)
+- 2026-12-30 ticket-builder: in_progress -> review. a tick counts only when the item's text is unchanged; the workflow job runs for main only
+- 2026-12-30 wolkstein: finished ticket/T-0065 at fdd7da0b60c02bbcbf08ea16e6fe561ab2407d70
 
 ## Result
 

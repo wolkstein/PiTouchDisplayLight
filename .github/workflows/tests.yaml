@@ -1,0 +1,54 @@
+name: Functional test list
+# Writes the open functional tests into the one issue with the label functional-tests, where they can
+# be ticked.  "tools/tickets.py testplan --from-issue" reads the ticks back into the tickets; see
+# "Functional test" in docs/development/workflow.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tickets/**"
+      - "tools/tickets.py"
+      - "tools/tickets_github.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+# One run at a time, so that two pushes in a row do not create two issues.
+concurrency:
+  group: functional-tests
+jobs:
+  list:
+    # A run by hand from another branch would write that branch's tickets into the issue.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the open functional tests into the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          label=functional-tests
+          issues="repos/$GITHUB_REPOSITORY/issues"
+          # The label and the author are the ones tools/tickets_github.py reads from.
+          found=$(gh api "$issues?state=open&labels=$label&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(has("pull_request") | not) | .number')
+          if [ "$(echo "$found" | wc -w)" -gt 1 ]; then
+            echo "More than one open issue with the label $label, close all but one:" $found
+            exit 1
+          fi
+          : > "$RUNNER_TEMP/former.md"
+          if [ -n "$found" ]; then
+            gh api "$issues/$found" --jq '.body // ""' > "$RUNNER_TEMP/former.md"
+          fi
+          python3 tools/tickets.py testplan --github --keep "$RUNNER_TEMP/former.md" > "$RUNNER_TEMP/body.md"
+          if [ -n "$found" ]; then
+            gh api --method PATCH "$issues/$found" -F "body=@$RUNNER_TEMP/body.md" --silent
+            echo "Updated issue #$found"
+          else
+            gh label create "$label" --repo "$GITHUB_REPOSITORY" --color 0E8A16 \
+              --description "The list of the open functional tests" \
+              || echo "The label could not be created; it may exist already."
+            gh api "$issues" -f "title=Functional tests" -f "labels[]=$label" -F "body=@$RUNNER_TEMP/body.md" \
+              --jq '"Created issue #\(.number)"'
+          fi

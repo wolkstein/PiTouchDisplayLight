@@ -129,6 +129,23 @@ tickets wait.
    remark to the log), or the maintainer reports to the planner, who runs it.
 4. When all items of a ticket are ticked, `test T-nnnn confirmed`.
 
+**The round on GitHub.** The open items also stand in the issue "Functional tests" (label
+`functional-tests`), where a box is ticked with one touch, for example on a tablet beside the
+thing under test. The workflow `tests.yaml` writes the issue after a push to `main` that changes
+a ticket or the tool, and on request (`workflow_dispatch`, on `main` only); it keeps the ticks that are not read
+back yet. The issue is as public as the repository: it shows what has been tried and what has not.
+
+1. Tick in the issue what was tried and worked. Leave the rest, also what failed.
+2. `python3 tools/tickets.py testplan --from-issue` ticks the same items in the tickets, with the
+   log note "ticked on GitHub" (`--dry-run` only prints what it would do). It sends the token in
+   `GITHUB_TOKEN` when that is set; a private repository needs one. It commits nothing: look at
+   the result, run `test T-nnnn confirmed` for the tickets it names as complete, commit and push.
+3. A mark names an item by its number (`T-0057.3`), so a tick also counts only while the text
+   after the mark is the item's text in the ticket. When an item was reworded, moved or renumbered
+   since the list was written, its tick is not taken and the mark is named (by `--from-issue`, and
+   in the log of the workflow when the list is written anew): tick it again in the new list. So
+   read the ticks back before you change the items of a ticket.
+
 ### Tiers
 
 The tier says how demanding a ticket is and limits how much it may ask its builder to read.
