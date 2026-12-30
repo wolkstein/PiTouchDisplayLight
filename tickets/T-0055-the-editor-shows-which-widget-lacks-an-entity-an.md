@@ -2,7 +2,7 @@
 id: T-0055
 title: The editor shows which widget lacks an entity and is not saved
 type: feature
-state: ready
+state: in_progress
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -68,6 +68,7 @@ _To be filled in after the work. Say how the page was tried: the check only pars
 
 - 2026-12-30 planner-fable: device check none -> pending. The editor in a real browser is only seen on the device
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; texts written out
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0055
 
 ## Result
 
