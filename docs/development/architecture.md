@@ -115,7 +115,7 @@ rules are in `src/integrations/README.md`. They use the same record and the same
 
 | Folder | Lines | Widget type |
 |---|---|---|
-| `aferiy_p280` | 205 | `aferiy_p280` (`ui_aferiy_p280`): a power bank connected through ESPHome. Reads twelve entities |
+| `aferiy_p280` | 232 | `aferiy_p280` (`ui_aferiy_p280`): a power bank connected through ESPHome. Reads twelve entities |
 
 To add one, follow the steps above with these differences:
 

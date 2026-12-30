@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.7.2"
+#define PTDL_VERSION "0.7.3"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48

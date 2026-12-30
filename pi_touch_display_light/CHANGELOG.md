@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.3
+
+- AFERIY P280 power bank: one bar "Out" instead of "DC out" and "AC out". It takes the whole width of the
+  card and shows everything that goes out, the DC part in blue and the AC part in orange, with both in watts
+  in the line below. The card is as high as before.
+
 ## 0.7.2
 
 - The app store of Home Assistant now shows an icon, a logo and an introduction for the app, and the

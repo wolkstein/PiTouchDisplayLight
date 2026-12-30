@@ -2,7 +2,7 @@
 id: T-0077
 title: Power bank widget: one output bar with the DC and the AC part in two colours
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2026-12-31
@@ -69,13 +69,13 @@ Not in scope: the input rows, the entities read, the editor.
 
 ## Acceptance criteria
 
-- [ ] The widget has three bars; the Out bar reaches from the start of the bars to its number at the right edge of the card and shows the DC and AC parts in two colours
-- [ ] The line below names both parts, each with a square in its colour; the card is as high as before
-- [ ] The two parts of the bar together are exactly as long as the bar of the sum, and each is as long as its share of the watts
-- [ ] Number and line below fit at 1000 W DC and 2800 W AC, in English and in German
-- [ ] A value that is not available gives dashes and an empty bar; no output gives an empty bar
-- [ ] `REQUIREMENTS.md`, `DOCS.md` and `CHANGELOG.md` describe the widget as it is; the version is 0.7.3 in every place
-- [ ] `python3 tools/check.py` passes
+- [x] The widget has three bars; the Out bar reaches from the start of the bars to its number at the right edge of the card and shows the DC and AC parts in two colours
+- [x] The line below names both parts, each with a square in its colour; the card is as high as before
+- [x] The two parts of the bar together are exactly as long as the bar of the sum, and each is as long as its share of the watts
+- [x] Number and line below fit at 1000 W DC and 2800 W AC, in English and in German
+- [x] A value that is not available gives dashes and an empty bar; no output gives an empty bar
+- [x] `REQUIREMENTS.md`, `DOCS.md` and `CHANGELOG.md` describe the widget as it is; the version is 0.7.3 in every place
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
@@ -83,6 +83,27 @@ Render the widget with `--snapshot` and `--demo` as `docs/development/building.m
 look at the picture. Render it again with states of your own (`--states`) for: only DC, only AC,
 the full output of both, no output, and one value not available. Say for each what the picture
 shows. Name the colour chosen for the DC part.
+
+Done by the builder on 31 December 2026, without the display:
+
+- DC colour: blue `0x4a9eff` (`COL_OUT_DC`), the app's default accent. AC keeps the orange `0xf08c2e`.
+- `--snapshot --demo`: bars DC in, AC in, Out; Out shows a sliver of blue, then orange, `831 W`, below it
+  `DC 23 W` and `AC 808 W` with their squares. The card ends at the same height as before (compared with the
+  picture rendered before the change).
+- States of my own: `--states` only prints states, it does not set them. They were set in the mock Home
+  Assistant (`tools/mock_ha.py`, imported by a script outside the repository) and rendered with `--snapshot`:
+  only DC 240 W: all blue, `240 W`, `DC 240 W`, `AC 0 W`; only AC 808 W: all orange, `DC 0 W`, `AC 808 W`;
+  full (2800 W AC, 1000 W DC), English and German: the bar fills its track, blue 121 and orange 337 pixels of
+  458, `3800 W`, both texts fit; no output, English and German: empty bar, `0 W`, `DC 0 W`, `AC 0 W`; AC value
+  `unavailable`, English and German: empty bar, a dash, `DC —`, `AC —`; 7 W DC beside 808 W AC and 3 W AC
+  beside 237 W DC: the small part is a sliver of one or two pixels.
+- Seen while looking enlarged: with only DC, the orange of the AC bar showed as a rim at the round end. The AC
+  bar now has no length while the AC part is 0; rendered again, no orange pixel at the end.
+- `python3 tools/check.py pictures`: `docs/images/power-bank.png` of the README written again.
+- `python3 tools/check.py`: passes.
+- Should AC briefly be reported above the whole output, the DC part is 0, the bar is all orange with the
+  length of the whole output, and the AC text shows what arrives.
+- Not verified: the display (colours, readability) and real values from the power bank.
 
 ## Functional test
 
@@ -99,5 +120,7 @@ shows. Name the colour chosen for the DC part.
 - 2026-12-31 planner-fable: changed before building, on the maintainer's second thought: the Out
   bar takes the whole width, the two parts stand in a line below, the card keeps its height.
 - 2026-12-31 wolkstein: ready -> in_progress. Branch ticket/T-0077
+- 2026-12-31 sonnet-builder: in_progress -> review. one output bar with DC (blue) and AC (orange), parts in the line below; version 0.7.3
+- 2026-12-31 wolkstein: finished ticket/T-0077 at 034f6328fe05d8cfd178fce413c65785ce2090cc
 
 ## Result

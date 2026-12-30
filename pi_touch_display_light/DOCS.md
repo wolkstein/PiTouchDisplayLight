@@ -205,12 +205,17 @@ The type `aferiy_p280` shows the power bank in one card of full width:
 - the battery level, behind it the level of each connected expansion battery (`+ 64 %`), and the net
   power into the battery: `+978 W` while it charges, `−23 W` while it is drained
 - at the top right the time until it is full, or how long it still lasts
-- four bars: DC in, AC in, DC out, AC out
+- three bars: DC in, AC in and Out, with the output of both kinds together
 
 The AC in bar has two parts: green is what charges the battery, also given as a number, grey is what is
 passed through to the AC loads. It tells how much of the shore power still reaches the battery.
 
-The bars end at 1200 W (DC in), 1800 W (AC in), 1000 W (DC out) and 2800 W (AC out). Their scale is
+The Out bar uses the whole width of the card, and the number at its end is everything that goes out. It
+has two parts: blue on the left is the DC output, orange is the AC output. The line below gives both in
+watts, each with a square in its colour: `DC 23 W`, `AC 808 W`. A part of a few watts next to a large one
+is only a sliver of the bar; the number says it.
+
+The bars end at 1200 W (DC in), 1800 W (AC in) and 3800 W (Out: 2800 W AC and 1000 W DC). Their scale is
 compressed so that a few watts can be seen: a quarter of the full power fills half of the bar.
 
 **What it needs.** The power bank connected through ESPHome with the component
@@ -242,8 +247,9 @@ shows dashes.
 | DC in | `_dc_input_power` | |
 | AC in | `_total_input_power` − `_dc_input_power` | What is drawn from the mains |
 | "... W charging" | `_ac_input_power` | Not the whole AC input: only the part that charges the battery |
-| DC out | `_output_power` − `_total_output_power` | "Output" is everything, DC and AC |
-| AC out | `_total_output_power` | "Total Output" is the AC output only |
+| Out | `_output_power` | "Output" is everything, DC and AC |
+| "DC ... W" | `_output_power` − `_total_output_power` | |
+| "AC ... W" | `_total_output_power` | "Total Output" is the AC output only |
 | Net power | `_total_input_power` − `_output_power` | |
 | "full in" / "lasts" | `_time_to_full_charge` / `_remaining_minutes` | Below an hour in minutes, below two days in hours, then in days |
 | Expansion batteries | `_battery_s1`, `_battery_s2` | Only while `binary_sensor` `..._connected_s1` or `..._connected_s2` is `on` |

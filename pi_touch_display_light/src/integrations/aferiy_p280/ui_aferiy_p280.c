@@ -1,5 +1,5 @@
-/* AFERIY P280 power bank: battery, net power and time left, and a bar for each of its two inputs and
- * outputs. One entity is chosen, the others are found by their names; REQUIREMENTS.md says what the
+/* AFERIY P280 power bank: battery, net power and time left, a bar for each of its two inputs and one for
+ * the output, DC and AC in two colours. One entity is chosen, the others are found by their names; REQUIREMENTS.md says what the
  * values of the integration really mean. */
 #include "ui_aferiy_p280.h"
 #include <math.h>
@@ -8,7 +8,8 @@
 
 #define ENDING     "_battery"           /* of the chosen entity; the rest of its id is the prefix of the others */
 #define COL_IN     0x3fb950
-#define COL_OUT    0xf08c2e
+#define COL_OUT    0xf08c2e             /* the AC output */
+#define COL_OUT_DC 0x4a9eff
 #define COL_THRU   COL_DIM              /* AC input that goes on to the AC loads */
 #define ROW_Y      96
 #define ROW_H      36
@@ -16,6 +17,7 @@
 #define BAR_H      20
 #define TEXT_W     304                  /* right of the bars: the watts and "1001 W charging" */
 #define VALUE_W    112
+#define PART_W     160                  /* below the output bar: square and watts of one part */
 
 enum { S1, S2, S1_ON, S2_ON, IN_ALL, IN_DC, AC_CHARGE, OUT_ALL, OUT_AC, LEFT_MIN, FULL_MIN, NREAD };
 static const struct { const char * domain, * ending, * demo; } reads[NREAD] = {
@@ -27,10 +29,10 @@ static const struct { const char * domain, * ending, * demo; } reads[NREAD] = {
     [LEFT_MIN] = {"sensor", "_remaining_minutes", "0"}, [FULL_MIN] = {"sensor", "_time_to_full_charge", "25"},
 };
 
-enum { DC_IN, AC_IN, DC_OUT, AC_OUT, NROWS };
+enum { DC_IN, AC_IN, OUT, NROWS };
 static const struct { const char * en, * de; double full; uint32_t color; } rows[NROWS] = {   /* full scale in W */
     {"DC in", "DC ein", 1200, COL_IN}, {"AC in", "AC ein", 1800, COL_THRU},
-    {"DC out", "DC aus", 1000, COL_OUT}, {"AC out", "AC aus", 2800, COL_OUT},
+    {"Out", "Aus", 3800, COL_OUT},                    /* DC and AC together */
 };
 
 typedef struct {
@@ -38,7 +40,8 @@ typedef struct {
     lv_obj_t * level, * extra, * net, * time;       /* NULL when the wrong entity is chosen */
     lv_obj_t * bar[NROWS], * value[NROWS];
     lv_obj_t * charge_bar, * charge;                /* AC in: the part that charges the battery */
-    int track;                                      /* length of a full bar */
+    lv_obj_t * dc_bar, * part[2];                   /* output: the DC part of the bar, DC and AC in watts */
+    int track, out_track;                           /* length of a full input bar, of the full output bar */
 } p280_ui_t;
 
 static bool p280_entity(const ptdl_widget_t * w, int i, char * id, size_t len)
@@ -77,7 +80,7 @@ static void p280_build(ptdl_widget_t * w, int width)
         lv_obj_set_height(card, 100);
         return;
     }
-    lv_obj_set_height(card, 40 + ROW_Y + NROWS * ROW_H - (ROW_H - 28));
+    lv_obj_set_height(card, 40 + ROW_Y + (NROWS + 1) * ROW_H - (ROW_H - 28));
     lv_obj_set_size(name, inner - 260, 26);
     lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
     u->time = label(card, f_s, COL_TEXT, "");
@@ -88,17 +91,27 @@ static void p280_build(ptdl_widget_t * w, int width)
     u->net = label(card, f_l, COL_TEXT, "—");
     lv_obj_align(u->net, LV_ALIGN_TOP_RIGHT, 0, 38);
     u->track = inner - BAR_X - TEXT_W;
+    u->out_track = inner - BAR_X - VALUE_W - 6;     /* nothing stands right of its number */
     for(int r = 0; r < NROWS; r++) {
         int y = ROW_Y + r * ROW_H;
         lv_obj_set_pos(label(card, f_s, COL_TEXT, de ? rows[r].de : rows[r].en), 0, y + 2);
-        lv_obj_t * track = box(card, u->track, BAR_H, COL_TRACK, 6);
+        int full = r == OUT ? u->out_track : u->track;
+        lv_obj_t * track = box(card, full, BAR_H, COL_TRACK, 6);
         lv_obj_set_pos(track, BAR_X, y + 4);
         u->bar[r] = box(track, 0, BAR_H, rows[r].color, 6);
         if(r == AC_IN) u->charge_bar = box(track, 0, BAR_H, COL_IN, 6);
+        if(r == OUT) u->dc_bar = box(track, 0, BAR_H, COL_OUT_DC, 6);
         u->value[r] = label(card, f_m, COL_TEXT, "—");
         lv_obj_set_width(u->value[r], VALUE_W);
         lv_obj_set_style_text_align(u->value[r], LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_pos(u->value[r], BAR_X + u->track + 6, y - 2);
+        lv_obj_set_pos(u->value[r], BAR_X + full + 6, y - 2);
+    }
+    /* The line below the output bar names its two parts, each with a square in its colour */
+    for(int k = 0; k < 2; k++) {
+        int x = BAR_X + k * PART_W, y = ROW_Y + NROWS * ROW_H;
+        lv_obj_set_pos(box(card, 14, 14, k ? COL_OUT : COL_OUT_DC, 3), x, y + 7);
+        u->part[k] = label(card, f_s, COL_DIM, "");
+        lv_obj_set_pos(u->part[k], x + 22, y + 2);
     }
     u->charge = label(card, f_s, COL_DIM, "");
     lv_obj_set_pos(u->charge, BAR_X + u->track + 6 + VALUE_W + 10, ROW_Y + AC_IN * ROW_H + 2);
@@ -168,13 +181,27 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     else if(left > 0) lv_label_set_text_fmt(u->time, de ? "reicht noch %s" : "lasts %s", n);
     else lv_label_set_text(u->time, "");
 
-    const double watts[NROWS] = {[DC_IN] = dc_in, [AC_IN] = in - dc_in, [DC_OUT] = out - ac_out, [AC_OUT] = ac_out};
-    const bool has[NROWS] = {[DC_IN] = has_dc, [AC_IN] = has_in && has_dc, [DC_OUT] = has_out && has_ac, [AC_OUT] = has_ac};
+    /* Whole watts before the difference, so that the two parts add up to the number of the row */
+    double sum = fmax(round(out), 0), ac = fmax(round(ac_out), 0), dc = fmax(sum - ac, 0);
+    const double watts[NROWS] = {[DC_IN] = dc_in, [AC_IN] = in - dc_in, [OUT] = sum};
+    const bool has[NROWS] = {[DC_IN] = has_dc, [AC_IN] = has_in && has_dc, [OUT] = has_out && has_ac};
     for(int r = 0; r < NROWS; r++) {
         double p = has[r] ? fmax(watts[r], 0) : 0;
-        int len = (int)(sqrt(fmin(p / rows[r].full, 1)) * u->track + 0.5);     /* so that a few watts can be seen */
+        int full = r == OUT ? u->out_track : u->track;
+        int len = (int)(sqrt(fmin(p / rows[r].full, 1)) * full + 0.5);      /* so that a few watts can be seen */
         set_watts(u->value[r], has[r], "", p);
         lv_obj_set_width(u->bar[r], len);
+        if(r == OUT) {
+            /* The DC part lies on the left of the bar; what stays visible of the bar is the AC part */
+            lv_obj_set_width(u->dc_bar, p > 0 ? (int)(len * fmin(dc / p, 1) + 0.5) : 0);
+            if(ac <= 0) lv_obj_set_width(u->bar[r], 0);                 /* or its colour shows at the round end */
+            for(int k = 0; k < 2; k++) {
+                const char * part = k ? "AC" : "DC";
+                fmt_number(n, sizeof n, k ? ac : dc, 0);
+                if(has[r]) lv_label_set_text_fmt(u->part[k], "%s %s W", part, n);
+                else lv_label_set_text_fmt(u->part[k], "%s —", part);
+            }
+        }
         if(r != AC_IN) continue;
         double c = has_charge ? fmin(fmax(charge, 0), p) : 0;
         lv_obj_set_width(u->charge_bar, p > 0 ? (int)(len * c / p + 0.5) : 0);

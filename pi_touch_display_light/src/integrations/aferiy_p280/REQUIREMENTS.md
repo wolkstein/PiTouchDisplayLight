@@ -35,7 +35,9 @@ What the widget works out:
 
 - AC in = total input - DC input. Its two parts: `_ac_input_power` charges the battery, the rest is
   passed through to the AC loads.
-- DC out = output - total output. AC out = total output.
+- Out = output. Its two parts: AC = total output, DC = output - total output. Both values are rounded to
+  whole watts first, so that the two parts add up to the number of the row. While one of the two is not
+  available, the row and both parts show a dash.
 - Net power into the battery = total input - output.
 
 "Remaining Hours" and "Net Charging Power" are template sensors of the component's example, not values
@@ -44,8 +46,9 @@ of the device. The widget does not read them.
 ## Full scales
 
 From the manufacturer's data sheet: DC in 1200 W (two inputs of 600 W), AC in 1800 W, AC out 2800 W.
-The DC outputs add up to 836 W; their scale ends at 1000 W. A bar is as long as the square root of its
-share of the full scale, so that a few watts can be seen.
+The DC outputs add up to 836 W; 1000 W are counted for them. The output has one bar for both, with a
+full scale of 3800 W. A bar is as long as the square root of its share of the full scale, so that a few
+watts can be seen; the two parts of the output bar share its length in proportion to their watts.
 
 ## Helpers to create
 
