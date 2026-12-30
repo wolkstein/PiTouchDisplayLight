@@ -136,7 +136,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
 ## Functional test
 
 - [x] After the update to 0.7.2 the app's page in Home Assistant shows the icon, the logo and the introduction
-- [ ] The one-click link in the README opens the dialog of Home Assistant that adds the repository
+- [x] The one-click link in the README opens the dialog of Home Assistant that adds the repository
 - [ ] The logo is readable in the light and in the dark theme of Home Assistant
 - [ ] Installation steps 1 and 4 in the README match what Home Assistant shows (menu "Repositories", "Open web UI", sidebar)
 
@@ -164,6 +164,7 @@ that step 4's "Open web UI" and sidebar entry look as written; `ha host logs` wa
   reasoning, not an observed case; the sidebar entry is worded with "if the app is shown there".
 - 2026-12-30 planner-fable: review -> done
 - 2026-12-30 maintainer: functional test, ticked item(s) 1. Seen by the maintainer in the store and on the app's page right after the push, before the update was installed: icon, logo with the name, and the new introduction.
+- 2026-12-30 maintainer: functional test, ticked item(s) 2. The link opens the dialog. It went to another of the maintainer's Home Assistant instances: the address is the one stored in the browser for my.home-assistant.io, not a matter of this repository.
 
 ## Result
 
