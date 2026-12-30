@@ -2,7 +2,7 @@
 id: T-0054
 title: The power bank widget says in the editor what the chosen entity stands for
 type: docs
-state: ready
+state: in_progress
 tier: small
 created: 2026-12-29
 updated: 2026-12-30
@@ -63,6 +63,7 @@ _To be filled in after the work._
 
 - 2026-12-30 planner-fable: device check none -> pending. The editor texts are seen on the device
 - 2026-12-30 wolkstein: draft -> ready. Texts written out by the planner
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0054
 
 ## Result
 
