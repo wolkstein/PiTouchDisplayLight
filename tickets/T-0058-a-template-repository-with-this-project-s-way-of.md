@@ -2,13 +2,13 @@
 id: T-0058
 title: A template repository with this project's way of working
 type: chore
-state: draft
+state: done
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
-context: []
-commits: []
+context: [docs/development/workflow.md]
+commits: [f21fcb4]
 ---
 
 ## Goal
@@ -21,25 +21,23 @@ Decided by the maintainer on 30 December 2026: the template is a private reposit
 
 ## Context
 
-_What the builder needs to know: how the affected part works today, decisions already taken,
-things that were tried. Name the files to read in `context:` above; they must fit the tier._
+The work happened in the new repository, by its own tickets; see the log below.
 
 ## Scope
 
-_What belongs to this ticket, and what explicitly does not._
+This ticket holds the idea and the decisions. Nothing in this repository changes.
 
 ## Acceptance criteria
 
-- [ ] _An observable result_
+- [x] The template repository exists, holds the way of working without naming this project, and says how a project is started from it
 
 ## Verification
 
-_How it is checked: commands, what to look at. After the work: what was actually run and what
-could not be verified (for example anything that needs the real display)._
+In `~/claude-code-projekt-template`: its tickets T-0001 to T-0004 are done and reviewed, its first session is closed, `python3 tools/check.py` passes on its `main`, and a search for this project's names outside its `tickets/` finds nothing. Not verified: a project made from it on GitHub, and a first session in such a project; both are functional tests there.
 
 ## Functional test
 
-_What the maintainer has to try on the device, one "- [ ] ..." each; then: tools/tickets.py test T-0058 pending_
+_None here; they are tracked in the template repository._
 
 ## Log
 
@@ -52,6 +50,15 @@ _What the maintainer has to try on the device, one "- [ ] ..." each; then: tools
   check command as a skeleton), T-0002 (the project's documents as skeletons), T-0003 (the
   rules no longer name this project; the two new rules), T-0004 (a README and a version of the
   way of working). Left as an idea there: collecting counts from the session reviews.
+- 2026-12-30 planner-fable: the four tickets there are done, its first session is closed. Found
+  on the way and true here as well: a ticket whose context names a file that the ticket removes
+  cannot be checked, blocked or logged once the file is gone (T-0005 there); `CLAUDE.md` here
+  still asks the planner to commit `Start T-nnnn`, which `start` does itself.
+- 2026-12-30 planner-fable: draft -> ready
+- 2026-12-30 planner-fable: ready -> in_progress
+- 2026-12-30 planner-fable: in_progress -> review
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
 
+The template exists as `claude-code-projekt-template`, a private repository of the maintainer on GitHub, marked as a template, with the local folder `~/claude-code-projekt-template`. It holds the ticket tool, a check command with a place for a project's own steps, skeleton documents, the rule documents in a general form, the agents and skills, the workflows, a README on starting a project from it, and version 1.0.0 of the way of working. Its own tickets carry what is open there.
