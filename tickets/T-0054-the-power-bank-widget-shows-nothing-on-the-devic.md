@@ -2,13 +2,13 @@
 id: T-0054
 title: The power bank widget says in the editor what the chosen entity stands for
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-29
 updated: 2026-12-30
 depends: []
 context: [pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/PROJECT.md, pi_touch_display_light/config.yaml, pi_touch_display_light/src/ptdl.h]
-commits: []
+commits: [c909756]
 device_check: pending
 ---
 
@@ -78,6 +78,10 @@ Nothing else: no change to how the editor saves, no change to the widget.
 - 2026-12-30 ticket-builder-small: device check pending -> pending
 - 2026-12-30 ticket-builder-small: in_progress -> review. Four editor texts, DOCS.md entity item, changelog 0.6.1 and version 0.6.1 in config.yaml, ptdl.h, PROJECT.md; check.py passes
 - 2026-12-30 wolkstein: finished ticket/T-0054 at 1b9f41c6ab1152054ab2bbaa2b0e8cb91a5271d2
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner, see Result
 
 ## Result
 
+The label and the note of the `aferiy_p280` widget in the editor, in English and German, and the item in `DOCS.md` say that the chosen entity stands for the whole power bank and that expansion batteries are shown by themselves. Version 0.6.1.
+
+Review by the planner: the diff holds the texts of the Scope and the version, nothing else; `python3 tools/check.py --quick` passed in the working tree (the builder ran the full check twice). Not verified: the texts in the editor on the device, see Device check. That the editor leaves out a widget without an entity is T-0055.
