@@ -2,7 +2,7 @@
 id: T-0054
 title: The power bank widget says in the editor what the chosen entity stands for
 type: docs
-state: in_progress
+state: review
 tier: small
 created: 2026-12-29
 updated: 2026-12-30
@@ -47,13 +47,24 @@ Nothing else: no change to how the editor saves, no change to the widget.
 
 ## Acceptance criteria
 
-- [ ] The four texts in the editor and the item in `DOCS.md` are as written above
-- [ ] Changelog line and version 0.6.1 in `config.yaml`, `ptdl.h` and `docs/PROJECT.md`
-- [ ] `python3 tools/check.py` passes
+- [x] The four texts in the editor and the item in `DOCS.md` are as written above
+- [x] Changelog line and version 0.6.1 in `config.yaml`, `ptdl.h` and `docs/PROJECT.md`
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-_To be filled in after the work._
+- Edited the four texts in `web/editor.html` (`INTEGRATIONS.aferiy_p280`, `en` and `de`), the `entity`
+  item in `DOCS.md`, added the `## 0.6.1` changelog section, and set 0.6.1 in `config.yaml`,
+  `src/ptdl.h` and the state heading of `docs/PROJECT.md`. Copied the texts from the ticket.
+- Checked the DOCS.md claim "with any other entity it shows only a line" against
+  `src/integrations/aferiy_p280/ui_aferiy_p280.c`: a chosen id not ending in `_battery` gets the
+  "Choose the battery level" line. Consistent.
+- `python3 tools/check.py` (run with the ticket in `in_progress`): PASS build, render (15 pictures),
+  budgets (executable 895 of 1010 KiB, image 19183 of 22000 KiB, peak memory 13696 of 16000 KiB),
+  mock test, YAML files, editor script, tickets. Exit 0. The texts are JavaScript strings, so the
+  pictures are unchanged and the editor script step checks the syntax only.
+- Not verified: the editor showing the new labels and notes in a browser. No display or Home
+  Assistant here; see the device check.
 
 ## Device check
 
@@ -64,6 +75,9 @@ _To be filled in after the work._
 - 2026-12-30 planner-fable: device check none -> pending. The editor texts are seen on the device
 - 2026-12-30 wolkstein: draft -> ready. Texts written out by the planner
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0054
+- 2026-12-30 ticket-builder-small: device check pending -> pending
+- 2026-12-30 ticket-builder-small: in_progress -> review. Four editor texts, DOCS.md entity item, changelog 0.6.1 and version 0.6.1 in config.yaml, ptdl.h, PROJECT.md; check.py passes
+- 2026-12-30 wolkstein: finished ticket/T-0054 at 1b9f41c6ab1152054ab2bbaa2b0e8cb91a5271d2
 
 ## Result
 

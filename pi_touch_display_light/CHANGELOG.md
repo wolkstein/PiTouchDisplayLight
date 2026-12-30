@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- The editor and the documentation say that the entity chosen for the AFERIY P280 widget stands for the whole power bank and that expansion batteries are shown by themselves.
+
 ## 0.6.0
 
 - New widget `aferiy_p280` for the AFERIY P280 power bank connected through ESPHome: battery level, net

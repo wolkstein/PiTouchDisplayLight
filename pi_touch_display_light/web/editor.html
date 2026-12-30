@@ -71,10 +71,10 @@ const FIELDS = { weather:["entity","location"], weather_compact:["entity","locat
    Each needs its fields, the entities to suggest, and its texts in both languages. */
 const INTEGRATIONS = {
   aferiy_p280: { fields:["entity","name"], filter:"number",
-    en: { type:"AFERIY P280 power bank", entity:"Battery level of the power bank", name:"Power bank",
-          note:"Needs the ESPHome integration of the AFERIY P280. Choose the entity that ends in _battery; the other values are found by their names. DOCS.md says more." },
-    de: { type:"AFERIY P280 Powerbank", entity:"Akkustand der Powerbank", name:"Powerbank",
-          note:"Braucht die ESPHome-Integration der AFERIY P280. Die Entität wählen, die auf _battery endet; die anderen Werte werden über ihre Namen gefunden. Mehr dazu in DOCS.md." } }
+    en: { type:"AFERIY P280 power bank", entity:"Power bank (choose its battery level)", name:"Power bank",
+          note:"Needs the ESPHome integration of the AFERIY P280. Choose the entity that ends in _battery: it stands for the whole power bank. The widget finds all other values by their names and shows expansion batteries by itself when they are connected. A second widget is only for a second power bank. DOCS.md says more." },
+    de: { type:"AFERIY P280 Powerbank", entity:"Powerbank (ihren Akkustand wählen)", name:"Powerbank",
+          note:"Braucht die ESPHome-Integration der AFERIY P280. Die Entität wählen, die auf _battery endet: Sie steht für die ganze Powerbank. Alle anderen Werte findet das Widget über ihre Namen, und Zusatzakkus zeigt es von selbst, sobald sie angeschlossen sind. Ein zweites Widget ist nur für eine zweite Powerbank nötig. Mehr dazu in DOCS.md." } }
 };
 const fieldsOf = type => FIELDS[type] || (INTEGRATIONS[type] || {}).fields || [];
 const DOMAINS = { weather:["weather"], number:["sensor","number","input_number","counter"],

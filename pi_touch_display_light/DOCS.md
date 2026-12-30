@@ -163,9 +163,12 @@ widgets:
     entity: sensor.my_power_bank_battery
 ```
 
-- `entity`: the battery level, whose id ends in `_battery`. The widget finds the other values by their
-  names: they begin the same and end differently. With any other entity it shows only a line that says
-  which one to choose.
+- `entity`: the battery level of the power bank, whose id ends in `_battery`. It stands for the whole
+  power bank: the widget finds all other values by their names, which begin the same and end
+  differently. Expansion batteries are shown by themselves when they are connected; nothing is chosen
+  for them, and a second widget is only for a second power bank. Without an entity the editor does
+  not save the widget; with any other entity the widget shows only a line that says which one to
+  choose.
 - `name`: the label, "Power bank" if omitted.
 
 If you gave the values other names in your ESPHome configuration, the widget does not find them and
