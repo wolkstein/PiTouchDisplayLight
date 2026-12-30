@@ -2,7 +2,7 @@
 id: T-0067
 title: Confirmed functional tests stay in the list on GitHub, struck through
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2026-12-30
@@ -57,6 +57,7 @@ _To be filled in after the work. How GitHub renders the body cannot be seen here
 
 - 2026-12-30 planner-fable: functional test none -> pending. Only GitHub shows how it renders
 - 2026-12-30 wolkstein: draft -> ready. Asked for by the maintainer; written out by the planner
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0067
 
 ## Result
 
