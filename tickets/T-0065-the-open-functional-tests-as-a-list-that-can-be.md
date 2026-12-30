@@ -82,8 +82,8 @@ Limits, not changed here:
 
 - [x] After the push, the issue "Functional tests" appears on GitHub with all open items, each with its mark
 - [x] Ticking an item on a tablet works with one touch and stays after reloading the page
-- [ ] `python3 tools/tickets.py testplan --from-issue` ticks the same items in the tickets; after the commit and push the issue shows them no more
-- [ ] A push between ticking and reading back does not untick what was ticked
+- [ ] Items ticked in the issue are ticked in the tickets after the planner has read them back; after the next push the issue shows these items struck through (T-0067)
+- [x] A push between ticking and reading back does not untick what was ticked
 
 ## Log
 
@@ -97,6 +97,7 @@ Limits, not changed here:
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: code read, checks run, one addition asked for and built
 - 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
 - 2026-12-30 maintainer: functional test, ticked item(s) 2. ticked on GitHub
+- 2026-12-30 maintainer: functional test, ticked item(s) 4. ticked on GitHub
 
 ## Result
 

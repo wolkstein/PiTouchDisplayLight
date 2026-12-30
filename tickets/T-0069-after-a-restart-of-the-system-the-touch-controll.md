@@ -1,0 +1,81 @@
+---
+id: T-0069
+title: After a system restart the touch controller is missing and the panel takes no touch
+type: bug
+state: draft
+tier: standard
+review: planner
+created: 2026-12-30
+updated: 2026-12-30
+depends: []
+context: []
+commits: []
+---
+
+## Goal
+
+After a restart of the whole system the panel showed its picture but took no touch (GitHub
+issue #2, reported with 0.7.0). Find out why the touch controller was missing, and decide what
+the app can do about it: today it looks for the touch device once at its start and then runs
+without input until it is restarted.
+
+## Context
+
+What was read from the device on 2026-12-30, about ten minutes after the restart (planner, read
+only):
+
+- The app started twice after the restart and logged both times the five input devices
+  `pwr_button` and the four `vc4-hdmi` ones, then
+  `WARNING: no touch device found, display runs without input`. In the two starts before the
+  restart the list had a sixth line:
+  `/dev/input/event5: "11-005d Goodix Capacitive TouchScreen" [multitouch]`. Same version of the
+  app (0.7.0) before and after, so the app's version is not the cause.
+- The kernel had no input device for the touch controller at all (`/proc/bus/input/devices`
+  lists the same five). The I2C device `11-005d` (name `gt911`) exists, the driver `Goodix-TS`
+  is loaded, but the device has no `driver` link: the driver is not bound to it.
+- Why the binding failed is not known. The kernel log no longer held the messages of the first
+  minute: at 61 s after the start the kernel ran out of memory several times in a row
+  (`kswapd3 invoked oom-killer`, global, 974 MB RAM) and the process tables it printed filled
+  the log. The memory shortage came from other containers that started at the same time; the
+  app itself used 11 MB.
+- The editor has no part in this: it does not touch input devices.
+
+So the evidence says: the fault is below the app, in the system's start. Not shown: whether the
+shortage of memory is the reason the driver did not bind, or whether the two only happened in
+the same start. Not tried: whether the controller comes back with another restart.
+
+The app's side: `main.c` logs the warning near line 330 after one look at `/dev/input`. A touch
+device that appears later is not noticed.
+
+## Scope
+
+To be decided when this is planned, after the open questions in the log are answered:
+
+- Evidence first: the kernel messages of the touch controller from a start in which it is
+  missing (read early, before the log is overwritten), and how often it happens.
+- Possibly: the app looks again for a touch device from time to time while it has none, and
+  says so in the log when it finds one. This helps only if the device appears late, not if the
+  driver never binds.
+- Possibly: a line in `DOCS.md` on what to do when the panel shows a picture but takes no touch.
+
+Not part of it: changing the operating system.
+
+## Acceptance criteria
+
+- [ ] _To be written when the cause is known_
+
+## Verification
+
+_To be written with the plan._
+
+## Functional test
+
+_To be written with the plan._
+
+## Log
+
+- 2026-12-30 planner-fable: drafted from GitHub issue #2 and a read-only look at the device.
+  Open questions for the maintainer: does touch come back after one more restart; was this the
+  first time; was the restart a cold start (power) or a restart from Home Assistant.
+
+## Result

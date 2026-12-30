@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: []
 context: [pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/PROJECT.md, pi_touch_display_light/config.yaml, pi_touch_display_light/src/ptdl.h]
 commits: [c909756]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -68,7 +68,7 @@ Nothing else: no change to how the editor saves, no change to the widget.
 
 ## Functional test
 
-- [ ] The editor shows the new label and note for the power bank widget, in the language of the panel
+- [x] The editor shows the new label and note for the power bank widget, in the language of the panel
 
 ## Log
 
@@ -79,6 +79,8 @@ Nothing else: no change to how the editor saves, no change to the widget.
 - 2026-12-30 ticket-builder-small: in_progress -> review. Four editor texts, DOCS.md entity item, changelog 0.6.1 and version 0.6.1 in config.yaml, ptdl.h, PROJECT.md; check.py passes
 - 2026-12-30 wolkstein: finished ticket/T-0054 at 1b9f41c6ab1152054ab2bbaa2b0e8cb91a5271d2
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

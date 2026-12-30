@@ -10,7 +10,7 @@ updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/workflow.md, tools/tickets.py, tools/tickets_github.py, .github/workflows/tests.yaml, tickets/T-0065-the-open-functional-tests-as-a-list-that-can-be.md]
 commits: [d36b5bf]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -67,7 +67,7 @@ Choices: "newest" is by ticket number, as in the open part, not by the date of c
 
 - [x] After the push, the issue shows the items that were ticked and read back as struck through, at their place
 - [x] The folded part "Confirmed" opens on a tablet and lists the tickets with their items
-- [ ] Ticking an open item still works, and `testplan --from-issue` takes it
+- [x] With struck items in the list: an open item can still be ticked in the issue, and the tick arrives in its ticket when the planner reads the issue back
 
 ## Log
 
@@ -79,6 +79,8 @@ Choices: "newest" is by ticket number, as in the open part, not by the date of c
 - 2026-12-30 wolkstein: finished ticket/T-0067 at 1e8b057a90373b121d1a306be2899c7880f34887
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, body looked at
 - 2026-12-30 maintainer: functional test, ticked item(s) 1, 2. Reported by the maintainer: the struck items and the folded part with the confirmed tickets look right on GitHub
+- 2026-12-30 maintainer: functional test, ticked item(s) 3. The maintainer ticked 20 open items in the issue on 30 Dec while it held struck items; the read-back took all of them. Wording of the item made clearer on the maintainer's comment.
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

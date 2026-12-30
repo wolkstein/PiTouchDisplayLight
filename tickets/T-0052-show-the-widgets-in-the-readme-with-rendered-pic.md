@@ -5,11 +5,11 @@ type: docs
 state: done
 tier: standard
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 depends: []
 context: [README.md, tools/check.py, docs/development/building.md, tools/check/cases.json]
 commits: [f67d6d7]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -51,7 +51,7 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 
 ## Functional test
 
-- [ ] The maintainer looks at the README on GitHub: the pictures appear, side by side, and are readable
+- [x] The maintainer looks at the README on GitHub: the pictures appear, side by side, and are readable
 
 ## Log
 
@@ -61,6 +61,8 @@ No changelog line and no version bump: the app does not change. Nothing in `pi_t
 - 2026-12-29 ticket-builder: in_progress -> review. pictures command, five pictures, README section, note in building.md; pictures added with git add -f (.gitignore)
 - 2026-12-29 wolkstein: finished ticket/T-0052 at 27591d99365cfef8bc9f57f802d7fdc3de60debe
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

@@ -5,11 +5,11 @@ type: bug
 state: done
 tier: standard
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, docs/development/building.md, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/web/editor.html, pi_touch_display_light/CHANGELOG.md, tools/mock_ha.py, tools/test_app.py]
 commits: [e8b2f82]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -91,9 +91,9 @@ Notes:
 
 ## Functional test
 
-- [ ] An entity id entered with a space after it (for example in `location`) works
-- [ ] A wrong id (for example with a trailing `_`) leaves the other widgets alive, and the log names it
-- [ ] In the editor in Home Assistant, a space around an id disappears when the field is left
+- [x] An entity id entered with a space after it (for example in `location`) works
+- [x] A wrong id (for example with a trailing `_`) leaves the other widgets alive, and the log names it
+- [x] In the editor in Home Assistant, a space around an id disappears when the field is left
 
 ## Log
 
@@ -105,6 +105,8 @@ Notes:
 - 2026-12-29 ticket-builder: in_progress -> review. Ids are trimmed, checked by Home Assistant's rule and a refused subscription is named; 0.5.5
 - 2026-12-29 wolkstein: finished ticket/T-0044 at 040ea36fc38d804280073aade5be900d11d59096
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2, 3. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

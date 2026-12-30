@@ -9,7 +9,7 @@ updated: 2026-12-30
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/main.c, pi_touch_display_light/config.yaml, pi_touch_display_light/web/editor.html, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, tools/test_app.py, tools/check/cases.json, tools/check/layouts/english.json]
 commits: [622f6ca]
-functional_test: pending
+functional_test: confirmed
 review: independent
 ---
 
@@ -89,13 +89,13 @@ Looked at `hold-half.png`: the left half of every button with a hold time is cov
 
 ## Functional test
 
-- [ ] A button with a hold time of 1.5 s: a short tap does nothing; holding shows the bar growing evenly and switches when it is full, about 1.5 s
-- [ ] The bar is clearly visible and weaker than the real state, turning on and turning off; the real colour comes when Home Assistant answers
-- [ ] Letting go early cancels; sliding the finger off the button cancels; scrolling the tab with the finger starting on the button cancels
-- [ ] A footer button with a hold time behaves the same; a button without one acts on a tap as before
-- [ ] With the display off, the first touch only wakes it, also when it is held
-- [ ] Saving a layout in the editor while a button is held does no harm
-- [ ] Set a hold time of 1.5 in the editor, save, reload the page: the value is still there, and a tap on the button does nothing
+- [x] A button with a hold time of 1.5 s: a short tap does nothing; holding shows the bar growing evenly and switches when it is full, about 1.5 s
+- [x] The bar is clearly visible and weaker than the real state, turning on and turning off; the real colour comes when Home Assistant answers
+- [x] Letting go early cancels; sliding the finger off the button cancels; scrolling the tab with the finger starting on the button cancels
+- [x] A footer button with a hold time behaves the same; a button without one acts on a tap as before
+- [x] With the display off, the first touch only wakes it, also when it is held
+- [x] Saving a layout in the editor while a button is held does no harm
+- [x] Set a hold time of 1.5 in the editor, save, reload the page: the value is still there, and a tap on the button does nothing
 
 ## Review
 
@@ -128,6 +128,8 @@ Not checked by anyone: a real finger, the real touch device, the Supervisor acce
 - 2026-12-30 wolkstein: finished ticket/T-0057 at 0cedea37605feef9d8bce4919d0d81353d045bc0
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner: diff read, check run, pictures compared
 - 2026-12-30 planner-fable: Independent review added after done; one item added to the functional test (hold time survives saving in the editor). Findings 1, 2, 3 and 5 go to T-0064
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2, 3, 4, 5, 6, 7. ticked on GitHub
+- 2026-12-30 maintainer: functional test pending -> confirmed
 
 ## Result
 

@@ -77,10 +77,10 @@ would cover the border.
 
 ## Functional test
 
-- [ ] In the editor a new widget shows the orange mark and line until an entity is chosen; typing in the field is not disturbed
-- [ ] Saving with an unfinished widget shows the warning in the status line, scrolls to the field, and the other widgets are on the panel
-- [ ] A new footer button behaves the same
-- [ ] The energy widget shows its line; a complete layout saves with the usual message
+- [x] In the editor a new widget shows the orange mark and line until an entity is chosen; typing in the field is not disturbed
+- [x] Saving with an unfinished widget shows the warning in the status line, scrolls to the field, and the other widgets are on the panel
+- [x] A new footer button behaves the same
+- [ ] In the editor a new widget of type energy shows the grey line `Needs no entity: reads the energy dashboard of Home Assistant.` in place of entity fields, and no orange mark. A layout in which every widget and footer button has its entity saves with the usual message, without a warning
 
 ## Log
 
@@ -90,6 +90,7 @@ would cover the border.
 - 2026-12-30 ticket-builder: in_progress -> review. Editor marks missing entities and reports what was left out; 0.6.2
 - 2026-12-30 wolkstein: finished ticket/T-0055 at 3e7d8b2d6ff162a60509260374715b67d5ff4467
 - 2026-12-30 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2026-12-30 maintainer: functional test, ticked item(s) 1, 2, 3. ticked on GitHub
 
 ## Result
 
