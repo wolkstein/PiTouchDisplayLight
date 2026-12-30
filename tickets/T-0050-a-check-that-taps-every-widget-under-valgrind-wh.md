@@ -2,7 +2,7 @@
 id: T-0050
 title: A scripted finger tests what a touch does, as a repeatable check
 type: chore
-state: ready
+state: in_progress
 tier: complex
 created: 2026-12-29
 updated: 2026-12-30
@@ -50,6 +50,7 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-30 wolkstein: draft -> ready. Written out by the planner; waits for T-0063, which changes tools/check.py too
+- 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0050
 
 ## Result
 
