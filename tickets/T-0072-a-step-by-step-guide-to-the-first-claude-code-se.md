@@ -2,14 +2,14 @@
 id: T-0072
 title: A guide to the first Claude Code session, with a first prompt that checks the setup
 type: docs
-state: review
+state: done
 tier: standard
 review: planner
 created: 2026-12-30
 updated: 2026-12-30
 depends: []
 context: [CONTRIBUTING.md, README.md, CLAUDE.md, docs/development/workflow.md, docs/development/architecture.md, docs/development/building.md, tools/tickets.py]
-commits: []
+commits: [9743331]
 functional_test: pending
 ---
 
@@ -132,7 +132,7 @@ answers the prompt as the guide says (functional test).
 
 - [ ] In a fresh clone, following the guide step by step leads to a first session without a question left open
 - [ ] The first prompt, pasted into a new session, gets an answer with the documents read, the three commands' results, the agents and skills seen, the tools found and the model; no file is changed
-- [ ] `claude-setup --check` in the maintainer's checkout names the session-start skill that differs
+- [x] `claude-setup --check` in the maintainer's checkout names the session-start skill that differs
 
 ## Log
 
@@ -143,5 +143,16 @@ answers the prompt as the guide says (functional test).
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0072
 - 2026-12-30 ticket-builder: in_progress -> review. claude-setup --check, docs/development/first-session.md and the links to it
 - 2026-12-30 wolkstein: finished ticket/T-0072 at 484f60f725838f91dcd5e3a4a5d30bdeb0b18dd6
+- 2026-12-30 planner-fable: review, accept. Read the change to the tool line by line and the
+  guide in full; `--check` only reads and compares bytes, the install path is unchanged.
+  `python3 tools/check.py --quick` on the squashed change: all steps pass. The builder's two
+  choices are right (the test tools need Docker too; `docker info` shows that Docker is usable).
+  Left for later, from the builder's report: the guide does not say that git needs a name and
+  an address before the first commit; and a clone made while the maintainer's session is open
+  would tell the newcomer that a session was left without a review.
+- 2026-12-30 planner-fable: functional test, ticked item(s) 3. Run by the planner in the maintainer's checkout: 7 present, 0 missing, 1 different, and the different one is .claude/skills/session-start/SKILL.md.
+- 2026-12-30 planner-fable: review -> done
 
 ## Result
+
+`docs/development/first-session.md` (92 lines) leads from a fresh machine to a first session: what must be installed and how to see it, clone, `claude-setup`, starting Claude Code, the first prompt, what a good first answer contains, what comes next, and a table of remedies. `python3 tools/tickets.py claude-setup --check` changes nothing and says for every file of `tools/claude/` whether `.claude/` has it, lacks it or has a different one; exit code 1 unless all are present and equal. README, CONTRIBUTING, CLAUDE.md and the architecture table point to the guide. `tools/tickets.py` has 1282 of 1300 lines. No version change: nothing in the app changed.
