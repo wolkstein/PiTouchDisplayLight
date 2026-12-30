@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.6.2"
+#define PTDL_VERSION "0.7.0"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -51,6 +51,7 @@ typedef struct {
     int nzones;
     double price;               /* trip meter: cost per unit, 0 = do not show a cost */
     char currency[8];
+    int hold_ms;                /* switch: how long the finger must stay before it acts, 0 = a tap */
     ptdl_trip_t trip;
     void * ui;                  /* the widget's own state: owned by its module, freed by ui.c */
 } ptdl_widget_t;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Switch widgets and footer buttons can have a hold time (`hold`, 0 to 5 seconds): the finger has to stay
+  on the button that long before it acts, and a bar growing across the button shows the progress. Letting go
+  earlier, sliding off the button or scrolling cancels. Without it a tap acts as before.
+
 ## 0.6.2
 
 - The editor marks a widget or footer button that still lacks an entity, and says at saving what it left out for that reason.

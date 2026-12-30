@@ -114,7 +114,7 @@ right, top to bottom.
 | `value` | A number or a text state. | `name`, `unit`, `decimals` |
 | `trip` | Trip meter: what a total, such as an energy meter in kWh, has gained since it was started. Start, pause and resume like a stopwatch; hold "Zero" to reset. | `name`, `unit`, `decimals`, `price`, `currency`, `color` |
 | `places` | Places around the current position: sights, food, camping (sites, dump stations, water), supplies, culture, medical help, repair. Needs internet, see below. | `entity` (position, default `zone.home`), `color` |
-| `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color` |
+| `switch` | Button that toggles the entity and shows its state. `button`, `input_button`, `scene` and `script` entities are triggered instead. | `name`, `color`, `hold` |
 
 - `location` (weather widgets): an entity whose state is shown as the name of the place. If it
   is left empty, no place name is shown: the location of Home Assistant holds coordinates, not a
@@ -127,13 +127,32 @@ right, top to bottom.
 - `zones`: coloured ranges, written as `value:colour` pairs. Each colour applies from its value
   up to the next one: `"0:red, 20:yellow, 40:green"`.
 - `color`: colour of a gauge or bar without zones, or of a switch that is on.
+- `hold` (`switch` widgets and footer buttons): how many seconds the finger has to stay on the button
+  before it acts, 0 to 5, for example 1.5. 0 or left out: a tap. See "Hold time" below.
 - Colours: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `grey`
   or a hex value such as `"#ff8800"`.
 
 Besides these there are widgets made for one device, see "Widgets for one device" below.
 
-Footer entries take `entity`, `name` and `color` and behave like `switch` widgets. A tap calls
+Footer entries take `entity`, `name`, `color` and `hold` and behave like `switch` widgets. A tap calls
 `homeassistant.toggle`, so lights and other entities that can be toggled work as well as switches.
+
+### Hold time
+
+With `hold` a touch in passing cannot switch anything. While the finger is down, a bar grows across the
+button from left to right, in a weakened form of the state it leads to: the colour of the button when
+it turns on, dark when it turns off. When the bar is full the button acts, with the finger still down.
+Letting go earlier, sliding off the button or scrolling the tab cancels, and nothing is sent; so does a
+change of the state in the meantime. The button itself changes only when Home Assistant reports the new
+state.
+
+```yaml
+footer:
+  - entity: switch.inverter
+    name: Inverter
+    color: orange
+    hold: 1.5
+```
 
 ## Widgets for one device
 

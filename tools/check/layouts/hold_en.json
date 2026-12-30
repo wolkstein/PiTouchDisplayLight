@@ -1,0 +1,18 @@
+{
+  "language": "en",
+  "tabs": ["Controls"],
+  "widgets": [
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_pump", "name": "Pump", "hold": 1.5},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_light", "name": "Light", "hold": 1.5},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_heater", "name": "Heater", "color": "orange", "hold": 2},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_fan", "name": "Fan", "hold": 2},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_boiler", "name": "Boiler with a long name", "color": "yellow", "size": "full", "hold": 5},
+    {"tab": "Controls", "type": "switch", "entity": "switch.demo_inverter", "name": "Inverter with a long name", "color": "yellow", "size": "full", "hold": 5}
+  ],
+  "footer": [
+    {"entity": "button.demo_horn", "name": "Horn", "color": "red", "hold": 1},
+    {"entity": "switch.demo_usb", "name": "USB", "hold": 1},
+    {"entity": "switch.demo_fridge", "name": "Fridge", "color": "green", "hold": 0.5},
+    {"entity": "switch.demo_radio", "name": "No hold", "color": "green"}
+  ]
+}

@@ -107,8 +107,8 @@ docker run --rm -e TZ=Europe/Berlin -v "$S:/out" pi-touch-display-light:dev \
   reachable at `http://127.0.0.1:18095/`.
 
 - `--press ENTITY_ID`: once the panel is built (and had two seconds to connect), click the
-  switch widget or footer button of this entity, so the real click handler runs. Without a
-  connection, `--demo` included, the handler sends nothing.
+  switch widget or footer button of this entity, so the real click handler runs. One with a hold
+  time takes it as a completed hold. Without a connection, `--demo` included, the handler sends nothing.
 - `--states`: at the end, print `State: entity_id = state` for every entity with a state.
 - Every snapshot run ends with `Peak memory: N kB` (`VmHWM`), which the budgets step reads.
 
@@ -123,7 +123,7 @@ python3 tools/test_app.py
 ```
 
 Builds the image, starts the mock server, runs the app against it and prints `PASS` or `FAIL`
-for connection, entity updates, a service call, the forecast and energy requests, invalid and
+for connection, entity updates, a service call (from a tap and from a button with a hold time), the forecast and energy requests, invalid and
 padded entity ids, and (in runs of their own) the entities a widget for one device subscribes and a refused subscription; the exit code is 0 only when all
 pass. `--no-build` uses the image as it is, `--verbose` shows the app
 log. It needs Python 3.8 or newer and Docker on Linux (the container uses the host network);
@@ -153,6 +153,7 @@ commit.
 | `PTDL_TEST_POSITION=lat,lon` | Position for the places widget instead of the entity |
 | `PTDL_TEST_CATEGORY=N` | Places category shown at start (0 to 6) |
 | `PTDL_DEMO_DETAIL=1` | Places: open the details of the first place |
+| `PTDL_TEST_HOLD=N` | Snapshot only: draws the bar of every button with a hold time at N percent (0 to 100) |
 
 Tests of the places widget against the real services use a neutral position, never a real
 one: `PTDL_TEST_POSITION=49.41,8.69`. Keep such tests few; the servers are run by volunteers.

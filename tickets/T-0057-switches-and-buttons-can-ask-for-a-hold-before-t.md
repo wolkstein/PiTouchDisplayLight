@@ -2,7 +2,7 @@
 id: T-0057
 title: Switches and buttons can ask for a hold before they act
 type: feature
-state: in_progress
+state: review
 tier: complex
 created: 2026-12-30
 updated: 2026-12-30
@@ -48,16 +48,43 @@ Not in scope: a hold for the trip meter or places; a confirmation dialog; a diff
 
 ## Acceptance criteria
 
-- [ ] `hold` is accepted for switch widgets and footer entries in the options, the stored layout and the editor, and documented
-- [ ] All pictures that existed before are byte-identical
-- [ ] The picture of the new case shows the bar at half width in the weakened colour for a button that is off, the dark bar over the solid colour for one that is on, and the labels readable on both
-- [ ] The mock test presses a button with a hold time and the service call arrives
-- [ ] The Verification says, from the LVGL source, how release, slide off and scroll cancel, and how each was tried or why it could not be
-- [ ] `python3 tools/check.py` passes with no limit raised; the Verification names executable size before and after
+- [x] `hold` is accepted for switch widgets and footer entries in the options, the stored layout and the editor, and documented
+- [x] All pictures that existed before are byte-identical
+- [x] The picture of the new case shows the bar at half width in the weakened colour for a button that is off, the dark bar over the solid colour for one that is on, and the labels readable on both
+- [x] The mock test presses a button with a hold time and the service call arrives
+- [x] The Verification says, from the LVGL source, how release, slide off and scroll cancel, and how each was tried or why it could not be
+- [x] `python3 tools/check.py` passes with no limit raised; the Verification names executable size before and after
 
 ## Verification
 
-_To be filled in after the work. No check moves a finger: say plainly which of the cancel paths were run (for example by sending the events in a throwaway build outside the repository, under valgrind for the rebuild while held) and which were only read._
+**Checks.** `python3 tools/check.py` passes, no limit raised. Budget line before: executable 895 of 1010 KiB, image 19186 of 22000 KiB, peak memory 13824 of 16000 KiB (places-detail). After: executable 895, image 19186, peak memory 13568 (english-tab0; it varies from run to run). The stripped file has the same 916304 bytes before and after because sections are padded; `size` shows the growth, text 888534 to 889840 bytes (+1.3 KB).
+
+**Pictures.** `check.py render` before any change (15 pictures) and after (17): `diff -r` names only the two new files, all 15 old ones are byte-identical. There are two new ones, not one, because every layout is also drawn plain: `hold_en-tab0.png` and the case `hold-half.png`.
+
+Looked at `hold-half.png`: the left half of every button with a hold time is covered, with a sharp edge in the middle and the card's round corners on the left; the 3 px border runs in front of it. On: the solid blue, orange, yellow or green is darkened on the left, the dark label readable on both halves. Off and push button (Horn): the left half is a weak blue, yellow or red on the dark card, the light name readable on both halves. Unavailable: the bar in weak blue, border and labels grey as always. The button without a hold time has no bar. Weakest spot: the small grey "Off" on the bar of a yellow button (calculated contrast 2.5:1; name 6.3:1). Opacity chosen: 30 % turning on, 40 % turning off; 40 and 60 were tried first, and dark labels on the 60 % bar were hard to read.
+
+**Mock test.** `python3 tools/test_app.py`: all eight pass, the new one is "service call after a hold": one `homeassistant.toggle` arrives and the app has the new state. It goes through `ptdl_ui_press`, so no time is held there.
+
+**What LVGL 9.6.1 does** (read in `lv_indev.c`, `lv_indev_scroll.c`, `lv_obj.c`, `lv_obj_tree.c`, `lv_evdev.c`):
+
+- Press: `PRESSED` once, then `PRESSING` with every reading (33 ms) as long as the button is the active object. A finger dragged onto a button gives `PRESSING` without `PRESSED`, so it starts nothing.
+- Release: `RELEASED`, then `CLICKED` unless a scroll is under way, however long the press was. A button with a hold time therefore ignores the click of a finger.
+- Slide off: by default (`PRESS_LOCK` is set for every object) no event at all, and lifting the finger outside is still a click. Without the flag the button gets `PRESS_LOST`. The flag is removed for buttons with a hold time only.
+- Scroll: `SCROLL_BEGIN` goes to the page, not to the button, which only loses its pressed state and still gets `PRESSING`. It shows in `lv_indev_get_scroll_obj`, which is asked before any time is counted.
+- After `lv_indev_wait_release` (waking touch): no `PRESSING` any more, `PRESS_LOST` when the finger is lifted.
+- Rebuild: handlers of a deleted object are removed before the touch is reset, so none runs on freed state. The new button under the finger gets no `PRESSED`.
+
+**Finger, run.** A throwaway build outside the repository: the app's sources plus a pointer device fed by a script, through the real LVGL touch handling, against the mock server, hold time 1 s. All 35 runs sent what was expected, with pictures looked at for the main ones:
+
+- Full hold on a tab and in the footer, on, off and push button: sent once, 1.04 to 1.07 s after the touch, also with the finger down for 3 s more. Without an answer the full bar and "..." stay after the release and go after 10 s. A second hold sends again.
+- Nothing sent: early release, short tap, three taps in a row, slide off a footer button upwards or to its neighbour (`PRESS_LOST`), slide off and back, dragged onto the button, vertical scroll (also 40 ms before the bar was full), swipe to the next tab, display off during the hold, waking touch held for 3 s, panel reload and rebuild while held, connection lost, state changed elsewhere, main loop blocked for 2 s with the finger lifted meanwhile or still down.
+- Still sent: a small movement on the button, a change of attributes only. `hold` 99 acts after 5 s; -1 and 0 act on a tap. A footer button without a hold time still acts when the finger slides off it, as before.
+- The number of LVGL timers is the same before, during and after a hold.
+- Under valgrind: reload and rebuild while a button is held (tab and footer), reload while the full bar waits for an answer, early release and slide off: no error, no definite leak.
+
+**Editor, run.** The script of `editor.html` in Node with a minimal stand-in for the page: the field is there for a switch and a footer button in both languages, its value is saved, emptied it is left out. A layout with `hold` posted to the app's editor API was stored, returned, and drew the bars (`PTDL_TEST_HOLD=70`). Not looked at in a browser.
+
+**Not run, only read or assumed:** a real touch through evdev, and a real display switched off (the build set the flag and called `lv_indev_wait_release` as `screen_power` does). A touch device that disappears during a hold: LVGL deletes it, nothing more is counted or sent, but the part of the bar drawn stays until the entity's next update. The Supervisor's check of `float(0,5)?`. All of the Device check below.
 
 ## Device check
 
@@ -73,6 +100,14 @@ _To be filled in after the work. No check moves a finger: say plainly which of t
 - 2026-12-30 planner-fable: device check none -> pending. A hold needs a finger on the real display
 - 2026-12-30 wolkstein: draft -> ready. Decided with the maintainer; written out by the planner
 - 2026-12-30 wolkstein: ready -> in_progress. Branch ticket/T-0057
+- 2026-12-30 ticket-builder-complex: Decision: the hold is counted from LV_EVENT_PRESSING (sent with every reading of the touch, 33 ms) instead of an animation or timer. Those could fire after a pause of the main loop before the lifted finger is read, and would have to be released in destroy; this way nothing runs or can act without a finger
+- 2026-12-30 ticket-builder-complex: Decision: at most 100 ms are counted per reading. After a pause of the main loop nobody knows whether the finger stayed, so the hold takes longer instead of completing by itself
+- 2026-12-30 ticket-builder-complex: Decision: when the state changes to or from on during a hold, the hold is cancelled, because it would now do the opposite of what the bar shows. Changes of attributes only do not cancel
+- 2026-12-30 ticket-builder-complex: Decision: a button with a hold time does not get the dimmed look while pressed; the bar is the feedback and runs over the solid colour, as the ticket says. Its border is drawn in front of the bar
+- 2026-12-30 ticket-builder-complex: Decision: bar opacity 30 % (turning on) and 40 % (turning off) instead of 40 and 60: with those the labels were hard to read on the bar
+- 2026-12-30 ticket-builder-complex: Decision: ptdl_ui_press still sends CLICKED; a button with a hold time acts on it only when it names no input device, which a finger's click always does
+- 2026-12-30 ticket-builder-complex: in_progress -> review. hold time for switch widgets and footer buttons, 0.7.0; cancel paths run with a scripted finger outside the repository
+- 2026-12-30 wolkstein: finished ticket/T-0057 at 0cedea37605feef9d8bce4919d0d81353d045bc0
 
 ## Result
 

@@ -1,5 +1,5 @@
 name: Pi Touch Display Light
-version: "0.6.2"
+version: "0.7.0"
 slug: pi_touch_display_light
 url: https://github.com/wolkstein/PiTouchDisplayLight
 image: ghcr.io/wolkstein/pi-touch-display-light
@@ -65,11 +65,13 @@ schema:
       color: str?
       price: float?
       currency: str?
+      hold: float(0,5)?
       size: list(full|half|third|quarter)?
   footer:
     - entity: str
       name: str?
       color: str?
+      hold: float(0,5)?
   footer_columns: int(1,6)?
   screen_off_minutes: int(0,720)?
   drm_device: str?

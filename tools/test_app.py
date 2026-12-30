@@ -121,6 +121,18 @@ def check_device_widget(server, code, log):
     return problems
 
 
+def check_hold(server, code, log):
+    """The problems of a run that presses a switch with a hold time, which has to act once."""
+    problems = [] if code == 0 else [f"the app ended with exit code {code}"]
+    calls = [(m.get("domain"), m.get("service"), m.get("target", {}).get("entity_id"))
+             for m in server.received if m.get("type") == "call_service"]
+    if calls != [("homeassistant", "toggle", PRESS)]:
+        problems.append(f"service calls were {calls}, expected one homeassistant.toggle of {PRESS}")
+    if not any(line[9:] == f"State: {PRESS} = {server.states[PRESS]}" for line in log.splitlines()):    # without the time
+        problems.append(f"the app does not have the new state of {PRESS}, {server.states[PRESS]!r}")
+    return problems
+
+
 def check_refusal(code, log):
     """The problems of a run in which the mock refuses the entity subscription."""
     problems = [] if code == 0 else [f"the app ended with exit code {code}"]
@@ -154,6 +166,14 @@ def main():
     results.append(("widget for one device", check_device_widget(bank, code, bank_log)))
     if results[-1][1]:
         log += "\nRun with the widget for one device:\n" + bank_log
+
+    holding = mock_ha.start()
+    code, hold_log = run_app(args.image, holding.server_address[1], holding.token,
+                             {"tabs": ["Test"], "widgets": [{"tab": "Test", "type": "switch", "entity": PRESS, "hold": 1.5}]})
+    holding.shutdown()
+    results.append(("service call after a hold", check_hold(holding, code, hold_log)))
+    if results[-1][1]:
+        log += "\nRun with the hold time:\n" + hold_log
 
     refusing = mock_ha.start()
     refusing.refuse_subscription = True

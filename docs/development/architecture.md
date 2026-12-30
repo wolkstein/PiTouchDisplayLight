@@ -62,7 +62,7 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 | `ui_bar` | 55 | `bar` |
 | `ui_value` | 25 | `value` |
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
-| `ui_switch` | 80 | `switch`, and every footer button |
+| `ui_switch` | 190 | `switch`, and every footer button; the hold time of both |
 | `ui_trip` | 210 | `trip` |
 | `ui_places` | 335 | `places`: what is on screen. The data comes from `places.c` |
 | `ui_energy` | 130 | `energy` |
@@ -118,7 +118,8 @@ To add one, follow the steps above with these differences:
 2. `ha.c` subscribes to every entity a widget names, in the layout or through `entity` of its record, and keeps their states in a fixed table.
 3. On a change `ha.c` calls `ptdl_ui_entity_changed`, which updates the widgets of that entity.
 4. A tap calls `ptdl_ha_activate`, which only sends the service call; the widget changes when
-   Home Assistant reports the new state.
+   Home Assistant reports the new state. A button with a hold time (`w->hold_ms`) does the same when
+   the hold is complete.
 5. Saving in the editor writes `/data/panel.json` and sets `ptdl_reload_requested`; the main
    loop destroys the UI, reloads the layout, resubscribes and builds the UI again.
 
@@ -130,6 +131,11 @@ To add one, follow the steps above with these differences:
   click handler returns early when `ptdl_screen_off` is set.
 - `ptdl_ui_destroy` frees the state of every widget; a widget that owns timers must delete them in the
   `destroy` of its record, which is called just before.
+- A hold (`ui_switch.c`) is counted from `LV_EVENT_PRESSING`, which LVGL sends with every reading of the
+  touch, not by a timer or an animation: those could fire after the finger has gone while the main loop
+  was busy, and would have to be released. LVGL tells a button nothing when a scroll starts on it; it
+  shows in `lv_indev_get_scroll_obj`. With the flag `PRESS_LOCK`, the default, a finger that slides off
+  a button still counts as on it, and lifting it there is a click.
 - Unsigned time differences: read the clock after the poll, not before.
 - A version bump touches three places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, and
   `CHANGELOG.md`. The image workflow tags the image with the version from `config.yaml`.

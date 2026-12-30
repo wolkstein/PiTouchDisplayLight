@@ -212,7 +212,7 @@ void ptdl_ui_entity_changed(const ptdl_entity_t * e)
 }
 
 /* Development: clicks the switch or button of an entity as a finger would, so the real handler runs.
- * Only switch widgets and footer buttons call a service. */
+ * Only switch widgets and footer buttons call a service. One with a hold time takes it as a completed hold. */
 bool ptdl_ui_press(const char * entity_id)
 {
     for(int i = 0; i < ptdl_info.nwidgets + ptdl_info.nfooter; i++) {

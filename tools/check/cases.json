@@ -5,5 +5,6 @@
    "trips": {"sensor.demo_energy_total|Trip": {"state": 1, "acc": 0, "base": 62.4, "since": 1781514671, "elapsed": 0, "from": 1781514671, "price": 0.35}}},
   {"name": "trip-paused", "layout": "english", "tab": 1,
    "trips": {"sensor.demo_energy_total|Trip": {"state": 2, "acc": 143.7, "base": 0, "since": 1781326800, "elapsed": 94320, "from": 1781420000, "price": 0.419}}},
-  {"name": "landscape", "layout": "english", "size": "800x480"}
+  {"name": "landscape", "layout": "english", "size": "800x480"},
+  {"name": "hold-half", "layout": "hold_en", "tab": 0, "env": {"PTDL_TEST_HOLD": "50"}}
 ]

@@ -126,6 +126,7 @@ static bool parse_widget(const cJSON * j, ptdl_widget_t * w, bool footer)
     get_num(j, "max", &w->max);
     if(w->max <= w->min) w->max = w->min + 1;
     double d;
+    if(get_num(j, "hold", &d)) w->hold_ms = (int)((d < 0 ? 0 : d > 5 ? 5 : d) * 1000 + 0.5);
     if(get_num(j, "decimals", &d) && d >= 0 && d <= 4) w->decimals = (int)d;
     buf[0] = 0;
     copy_str(j, "color", buf, sizeof buf);
