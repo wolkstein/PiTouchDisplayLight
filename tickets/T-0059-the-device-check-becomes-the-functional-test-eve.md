@@ -2,7 +2,7 @@
 id: T-0059
 title: The device check becomes the functional test, everywhere and in one commit
 type: chore
-state: draft
+state: ready
 tier: standard
 created: 2026-12-30
 updated: 2026-12-30
@@ -44,6 +44,8 @@ Not in scope: the template repository; any other renaming; changing what has to 
 _To be filled in after the work._
 
 ## Log
+
+- 2026-12-30 wolkstein: draft -> ready. Order confirmed by the maintainer: after T-0057, before the template
 
 ## Result
 
