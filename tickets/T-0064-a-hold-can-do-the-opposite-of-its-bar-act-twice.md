@@ -2,7 +2,7 @@
 id: T-0064
 title: A hold can do the opposite of its bar, act twice, or lose its time in the editor
 type: bug
-state: draft
+state: ready
 tier: complex
 review: independent
 created: 2026-12-30
@@ -59,6 +59,7 @@ _To be filled in after the work._
 ## Log
 
 - 2026-12-30 planner-fable: functional test none -> pending. Browser and real cover needed
+- 2026-12-30 wolkstein: draft -> ready. From the independent review of T-0057; T-0050 is in
 
 ## Result
 

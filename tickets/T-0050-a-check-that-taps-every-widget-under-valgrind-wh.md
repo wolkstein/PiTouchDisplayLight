@@ -2,13 +2,13 @@
 id: T-0050
 title: A scripted finger tests what a touch does, as a repeatable check
 type: chore
-state: review
+state: done
 tier: complex
 created: 2026-12-29
 updated: 2026-12-30
 depends: [T-0063]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/decisions.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/main.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/CMakeLists.txt, tools/check.py, tools/check/Dockerfile, tools/check/cases.json, tools/mock_ha.py, tools/test_app.py]
-commits: []
+commits: [70a9519]
 ---
 
 ## Goal
@@ -70,6 +70,8 @@ Not verified: the workflow on GitHub, where the step will take longer on fewer c
 - 2026-12-30 ticket-builder-complex: Found: on a tab a slide off a button is also a scroll, which cancels the hold by itself; the flag PRESS_LOCK only decides in the footer. The cases on the tab are named so, the ones in the footer find the fault
 - 2026-12-30 ticket-builder-complex: in_progress -> review. Scripted finger, 54 cases, step touch in check.py (about 53 s); release executable byte-identical
 - 2026-12-30 wolkstein: finished ticket/T-0050 at 177d1ec0a0a8c138d293aed6ff79bdfe7e88081b
+- 2026-12-30 planner-fable: review -> done. Reviewed by the planner: app changes read, full check and valgrind cases run
 
 ## Result
 
+Built by ticket-builder-complex, reviewed by the planner on 30 December 2026: the changes to the app read in full (one call in `main.c`, one prototype in `ptdl.h`, both under `#ifdef PTDL_FINGER`, and the CMake option), the finger's code and the cases read in part; `python3 tools/check.py` run in the working tree: all steps pass, `touch` with 54 of 54 cases in 54 s, executable 895 of 1010 KiB as before; `python3 tools/check.py touch --valgrind` run: 5 of 5 without errors. Not repeated by the planner: the comparison of the executable's hash and symbols, and the four provoked faults (each found by a case, one only under valgrind, one only by the count of timers). Not verified: how long the step takes on GitHub. Noted for other tickets: on a tab a slide off a button is also a scroll and cancels by that alone, so T-0060 mostly concerns footer buttons; `check.py` uses the same Docker image names in every working tree, so two builders at once can test each other's build.
