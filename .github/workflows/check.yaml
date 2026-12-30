@@ -3,9 +3,11 @@ name: Check app
 
 on:
   push:
-    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml"]
+    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml",
+            "docs/PROJECT.md", "docs/development/architecture.md"]
   pull_request:
-    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml"]
+    paths: ["pi_touch_display_light/**", "tools/**", ".github/workflows/check.yaml",
+            "docs/PROJECT.md", "docs/development/architecture.md"]
 
 permissions:
   contents: read

@@ -5,11 +5,12 @@
     python3 tools/check.py [--quick] render DIR
     python3 tools/check.py [--quick] pictures
 
-One PASS or FAIL line per step, exit code 0 only when all pass. `render` only writes the pictures
+One PASS, WARN or FAIL line per step, exit code 0 only when none fails. `render` only writes the pictures
 of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
 clock fixed, so that two runs of the same code give byte-identical files. `pictures` writes the
 pictures of the README to docs/images. The limits for program size and memory use are in
-tools/check/budgets.json; raising one is a decision of the planner (docs/development/workflow.md).
+tools/check/budgets.json, as are those for the length of files; raising one is a decision of the
+planner (docs/development/workflow.md).
 --quick uses the app image as it is, if there is one.
 
 Needs Docker on Linux. Standard library only.
@@ -46,6 +47,9 @@ README_PICTURES = (                                 # file there, picture of `re
     ("power-bank.png", "power_en-tab0.png", 344),   # just below the widget's card
 )
 BUDGETS = os.path.join(CHECK, "budgets.json")
+ARCHITECTURE = "docs/development/architecture.md"   # the map that has to name every source file
+LINE_DIRS = ("pi_touch_display_light/src", "pi_touch_display_light/web", "tools")
+LINE_SUFFIXES = (".c", ".h", ".html", ".py")        # the files whose length has a limit
 EXECUTABLE = "usr/bin/pi-touch-display-light"       # in the app image
 PEAKS = {}                                          # picture name: peak memory, filled by the render step
 
@@ -60,6 +64,10 @@ FAKE_ENV = ["-e", f"TZ={TIME_ZONE}", "-e", "LD_PRELOAD=/usr/lib/faketime/libfake
 
 class Failed(Exception):
     """A step did not pass; the message says why."""
+
+
+class Warned(list):
+    """What a step that passed returns when something needs attention: the lines to print."""
 
 
 def run(cmd, timeout=600):
@@ -373,6 +381,74 @@ def step_tickets():
     run([sys.executable, os.path.join(ROOT, "tools", "tickets.py"), "check"])
 
 
+def read_text(path):
+    """The content of a file of the repository, named from its root."""
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+        return f.read()
+
+
+def check_version():
+    """The problems with the version: it has to be the same in all the places that hold it."""
+    places = (("pi_touch_display_light/config.yaml", "version", r'^version: *"?([^"\s#]+)'),
+              ("pi_touch_display_light/src/ptdl.h", "PTDL_VERSION", r'^#define +PTDL_VERSION +"([^"]*)"'),
+              ("pi_touch_display_light/CHANGELOG.md", "first ## heading", r"^## +(.*?) *$"),
+              ("docs/PROJECT.md", "## State (version ...) heading", r"^## State \(version ([^,)]*)"))
+    found = []
+    for path, what, pattern in places:
+        match = re.search(pattern, read_text(path), re.M)
+        found.append((path, what, match.group(1) if match else None))
+    versions = {version for path, what, version in found}
+    if len(versions) == 1 and None not in versions:
+        return []
+    return (["the version does not agree; write the same one in all four places:"] +
+            [f"  {path}, {what}: {version or 'not found'}" for path, what, version in found])
+
+
+def check_map():
+    """The problems with the map: a source file of the app that it does not name."""
+    text = read_text(ARCHITECTURE)
+    problems = []
+    for path in sorted(glob.glob(os.path.join(APP, "src", "**", "*.c"), recursive=True)):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        # The file name with or without .c as a whole word: `ui_bar.c` or `ui_bar`, not `ui_bar.h`
+        if not re.search(rf"(?<![\w-]){re.escape(stem)}(\.c)?(?![\w-]|\.\w)", text):
+            problems.append(f"{os.path.relpath(path, ROOT)} is not named in {ARCHITECTURE}; add it to the map")
+    return problems
+
+
+def check_lengths():
+    """A warning for every file that is longer than its limit in BUDGETS."""
+    try:
+        with open(BUDGETS, encoding="utf-8") as f:
+            lines = json.load(f)["lines"]
+        default = int(lines["default"])
+        own = {path: int(entry["limit"]) for path, entry in lines["files"].items()}
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Failed(f"{BUDGETS}: cannot read the line limits: {e!r}")
+    warnings = []
+    for top in LINE_DIRS:
+        for path in sorted(glob.glob(os.path.join(ROOT, top, "**", "*"), recursive=True)):
+            if not path.endswith(LINE_SUFFIXES) or not os.path.isfile(path):
+                continue
+            name = os.path.relpath(path, ROOT)
+            with open(path, "rb") as f:
+                length = len(f.read().splitlines())
+            limit = own.get(name, default)
+            if length > limit:
+                warnings.append(f"{name}: {length} lines, the limit is {limit}; split the file, or raise its "
+                                f"limit in {os.path.relpath(BUDGETS, ROOT)} with a reason in the commit")
+    return warnings
+
+
+def step_rules():
+    """The rules of the documents that can be checked: see check_version, check_map, check_lengths."""
+    problems = check_version() + check_map()
+    warnings = check_lengths()
+    if problems:
+        raise Failed("\n".join(problems + [f"warning: {line}" for line in warnings]))
+    return Warned(warnings) if warnings else None
+
+
 def report(name, step):
     """Runs a step and prints its line; returns whether it passed."""
     try:
@@ -382,6 +458,11 @@ def report(name, step):
         for line in str(e).splitlines():
             print(f"      {line}")
         return False
+    if isinstance(note, Warned):
+        print(f"WARN  {name}")
+        for line in note:
+            print(f"      {line}")
+        return True
     print(f"PASS  {name}" + (f" ({note})" if note else ""), flush=True)
     return True
 
@@ -406,6 +487,7 @@ def main():
     for name, step, needs_image in (("render", step_render, True), ("budgets", step_budgets, True),
                                     ("mock test", step_mock, True),
                                     ("YAML files", step_yaml, False), ("editor script", step_editor, False),
+                                    ("rules", step_rules, False),
                                     ("tickets", step_tickets, False)):
         if needs_image and not built:
             print(f"FAIL  {name}\n      not run: the build failed")

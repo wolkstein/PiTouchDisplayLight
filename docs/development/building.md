@@ -11,8 +11,8 @@ released arm64 image is built by GitHub Actions.
 python3 tools/check.py
 ```
 
-The one command for builders, reviewers and CI. One `PASS` or `FAIL` line per step, the reason
-below a failed one, exit code 0 only when all pass:
+The one command for builders, reviewers and CI. One `PASS`, `WARN` or `FAIL` line per step, the
+reason below a failed or warning one, exit code 0 only when none fails:
 
 | Step | What it checks |
 |---|---|
@@ -22,12 +22,13 @@ below a failed one, exit code 0 only when all pass:
 | mock test | `tools/test_app.py`, see below |
 | YAML files | `*.yaml` in the root, in the app folder and among the workflows parse |
 | editor script | The script in `web/editor.html` is valid JavaScript |
+| rules | The version is the same in `config.yaml`, `ptdl.h`, the first heading of `CHANGELOG.md` and the "State" heading of [PROJECT.md](../PROJECT.md); every `src/**/*.c` is named in [architecture.md](architecture.md), with or without `.c`. `WARN`, not a failure: a `.c`, `.h`, `.html` or `.py` file under `src/`, `web/` or `tools/` has more lines than its limit in `tools/check/budgets.json` (`lines`); split it, or raise the limit with a reason in the commit |
 | tickets | `tools/tickets.py check` |
 
 `--quick` does not build the app images if there are any: it then checks them as they are, not
 your latest sources. Needs Docker on Linux and Python 3.8 or newer. The YAML step downloads `yq`
 each time, so it needs the network. `.github/workflows/check.yaml` runs the command on pushes and
-pull requests that touch the app or the tools.
+pull requests that touch the app, the tools, `docs/PROJECT.md` or `architecture.md`.
 
 A new widget type goes into one of the layouts in the same commit; the render step fails until it
 does. It reads the list of types from the `types[]` table in `config.c`.

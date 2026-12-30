@@ -1,7 +1,8 @@
 # Architecture
 
 A map of the code, for planners who choose the `context:` of a ticket and for builders who need
-to find their way. Update it in the same commit that changes what it describes.
+to find their way. Update it in the same commit that changes what it describes. A file near its
+limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits it.
 
 ## Layout of the repository
 
@@ -18,7 +19,7 @@ to find their way. Update it in the same commit that changes what it describes.
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, see [building.md](building.md) |
-| `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app or the tools |
+| `.github/workflows/check.yaml` | Runs `tools/check.py` on changes to the app, the tools, `PROJECT.md` or this file |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
 | `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |
@@ -101,7 +102,7 @@ rules are in `src/integrations/README.md`. They use the same record and the same
 
 | Folder | Lines | Widget type |
 |---|---|---|
-| `aferiy_p280` | 205 | `aferiy_p280`: a power bank connected through ESPHome. Reads twelve entities |
+| `aferiy_p280` | 205 | `aferiy_p280` (`ui_aferiy_p280`): a power bank connected through ESPHome. Reads twelve entities |
 
 To add one, follow the steps above with these differences:
 
@@ -137,8 +138,9 @@ To add one, follow the steps above with these differences:
   shows in `lv_indev_get_scroll_obj`. With the flag `PRESS_LOCK`, the default, a finger that slides off
   a button still counts as on it, and lifting it there is a click.
 - Unsigned time differences: read the clock after the poll, not before.
-- A version bump touches three places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, and
-  `CHANGELOG.md`. The image workflow tags the image with the version from `config.yaml`.
+- A version bump touches four places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, `CHANGELOG.md`
+  and the "State" heading of [PROJECT.md](../PROJECT.md); the `rules` step of `tools/check.py`
+  fails when they disagree. The image workflow tags the image with the version from `config.yaml`.
 
 ## Limits
 
