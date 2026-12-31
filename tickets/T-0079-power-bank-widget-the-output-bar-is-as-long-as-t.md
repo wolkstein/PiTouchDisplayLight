@@ -2,14 +2,14 @@
 id: T-0079
 title: Power bank widget: the output bar is as long as the input bars
 type: feature
-state: review
+state: done
 tier: small
 review: planner
 created: 2026-12-31
 updated: 2026-12-31
 depends: []
 context: [pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/development/building.md]
-commits: []
+commits: [f731a3a]
 functional_test: pending
 ---
 
@@ -85,5 +85,11 @@ PNG files outside the repository and name their full paths in the report.
 - 2026-12-31 builder: in_progress -> review. Output bar as long as the input bars (0.7.4); check.py passes, pictures in en and de
 - 2026-12-31 builder: functional test pending -> pending
 - 2026-12-31 wolkstein: finished ticket/T-0079 at d0c2045ecb15eb728b16662426b8a59d6624d507
+- 2026-12-31 planner-fable: review, accept. Read every changed line and looked at the German
+  demo picture: the three bars begin and end at the same places, the three numbers stand in one
+  column, the line below is as before. The full check passes on the squashed change.
+- 2026-12-31 planner-fable: review -> done
 
 ## Result
+
+The Out bar of the power bank widget is as long as the two input bars, and its number stands in the column of the other numbers. `out_track` is gone. Version 0.7.4.
