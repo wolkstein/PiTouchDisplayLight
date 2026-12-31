@@ -41,7 +41,7 @@ typedef struct {
     lv_obj_t * bar[NROWS], * value[NROWS];
     lv_obj_t * charge_bar, * charge;                /* AC in: the part that charges the battery */
     lv_obj_t * dc_bar, * part[2];                   /* output: the DC part of the bar, DC and AC in watts */
-    int track, out_track;                           /* length of a full input bar, of the full output bar */
+    int track;                                      /* length of a full bar, the same for the input and the output bars */
 } p280_ui_t;
 
 static bool p280_entity(const ptdl_widget_t * w, int i, char * id, size_t len)
@@ -91,12 +91,10 @@ static void p280_build(ptdl_widget_t * w, int width)
     u->net = label(card, f_l, COL_TEXT, "—");
     lv_obj_align(u->net, LV_ALIGN_TOP_RIGHT, 0, 38);
     u->track = inner - BAR_X - TEXT_W;
-    u->out_track = inner - BAR_X - VALUE_W - 6;     /* nothing stands right of its number */
     for(int r = 0; r < NROWS; r++) {
         int y = ROW_Y + r * ROW_H;
         lv_obj_set_pos(label(card, f_s, COL_TEXT, de ? rows[r].de : rows[r].en), 0, y + 2);
-        int full = r == OUT ? u->out_track : u->track;
-        lv_obj_t * track = box(card, full, BAR_H, COL_TRACK, 6);
+        lv_obj_t * track = box(card, u->track, BAR_H, COL_TRACK, 6);
         lv_obj_set_pos(track, BAR_X, y + 4);
         u->bar[r] = box(track, 0, BAR_H, rows[r].color, 6);
         if(r == AC_IN) u->charge_bar = box(track, 0, BAR_H, COL_IN, 6);
@@ -104,7 +102,7 @@ static void p280_build(ptdl_widget_t * w, int width)
         u->value[r] = label(card, f_m, COL_TEXT, "—");
         lv_obj_set_width(u->value[r], VALUE_W);
         lv_obj_set_style_text_align(u->value[r], LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_pos(u->value[r], BAR_X + full + 6, y - 2);
+        lv_obj_set_pos(u->value[r], BAR_X + u->track + 6, y - 2);
     }
     /* The line below the output bar names its two parts, each with a square in its colour */
     for(int k = 0; k < 2; k++) {
@@ -187,8 +185,7 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     const bool has[NROWS] = {[DC_IN] = has_dc, [AC_IN] = has_in && has_dc, [OUT] = has_out && has_ac};
     for(int r = 0; r < NROWS; r++) {
         double p = has[r] ? fmax(watts[r], 0) : 0;
-        int full = r == OUT ? u->out_track : u->track;
-        int len = (int)(sqrt(fmin(p / rows[r].full, 1)) * full + 0.5);      /* so that a few watts can be seen */
+        int len = (int)(sqrt(fmin(p / rows[r].full, 1)) * u->track + 0.5);      /* so that a few watts can be seen */
         set_watts(u->value[r], has[r], "", p);
         lv_obj_set_width(u->bar[r], len);
         if(r == OUT) {

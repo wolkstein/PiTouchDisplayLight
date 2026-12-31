@@ -210,8 +210,8 @@ The type `aferiy_p280` shows the power bank in one card of full width:
 The AC in bar has two parts: green is what charges the battery, also given as a number, grey is what is
 passed through to the AC loads. It tells how much of the shore power still reaches the battery.
 
-The Out bar uses the whole width of the card, and the number at its end is everything that goes out. It
-has two parts: blue on the left is the DC output, orange is the AC output. The line below gives both in
+The Out bar is as long as the two input bars. Its number, in the column of the other numbers, is everything
+that goes out. The bar has two parts: blue on the left is the DC output, orange is the AC output. The line below gives both in
 watts, each with a square in its colour: `DC 23 W`, `AC 808 W`. A part of a few watts next to a large one
 is only a sliver of the bar; the number says it.
 

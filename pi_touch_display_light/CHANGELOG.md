@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.4
+
+- AFERIY P280 power bank: the Out bar is as long as the two input bars, not the whole width of the card.
+  Its number stands in the column of the other numbers. The line below the bar is unchanged.
+
 ## 0.7.3
 
 - AFERIY P280 power bank: one bar "Out" instead of "DC out" and "AC out". It takes the whole width of the
