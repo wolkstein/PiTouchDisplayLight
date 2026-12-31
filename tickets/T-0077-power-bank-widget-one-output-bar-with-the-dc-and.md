@@ -10,7 +10,7 @@ updated: 2026-12-31
 depends: []
 context: [pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c, pi_touch_display_light/src/integrations/aferiy_p280/REQUIREMENTS.md, pi_touch_display_light/src/integrations/README.md, pi_touch_display_light/DOCS.md, docs/development/building.md]
 commits: [f7c9fed]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -107,8 +107,8 @@ Done by the builder on 31 December 2026, without the display:
 
 ## Functional test
 
-- [ ] On the display the Out row shows the sum, and the DC and AC parts can be told apart by their colours at a glance
-- [ ] The grey numbers of the two parts add up to the number of the row, with a DC and an AC load connected
+- [x] On the display the Out row shows the sum, and the DC and AC parts can be told apart by their colours at a glance
+- [x] The grey numbers of the two parts add up to the number of the row, with a DC and an AC load connected
 
 ## Log
 
@@ -130,6 +130,8 @@ Done by the builder on 31 December 2026, without the display:
   moment larger than the whole output, the parts do not add up to the number of the row, as the
   widget shows what arrives. A part of a few watts beside a large one is only a few pixels wide.
 - 2026-12-31 planner-fable: review -> done
+- 2026-12-31 maintainer: functional test, ticked item(s) 1, 2. Tried with 0.7.3 on the display: colours and legend can be told apart, the two values add up to the sum. The long bar spoils the look: T-0079.
+- 2026-12-31 maintainer: functional test pending -> confirmed
 
 ## Result
 
