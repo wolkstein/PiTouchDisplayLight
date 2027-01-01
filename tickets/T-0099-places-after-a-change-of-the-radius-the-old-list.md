@@ -1,6 +1,6 @@
 ---
 id: T-0099
-title: Places: after a change of the radius the old list stays for a long time; defaults off the steps
+title: "Places: after a change of the radius the old list stays; defaults off the steps"
 type: bug
 state: draft
 tier: standard
