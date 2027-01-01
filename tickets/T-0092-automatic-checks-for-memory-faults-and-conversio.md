@@ -39,8 +39,10 @@ Thought of by the maintainer on 2027-01-01. Candidates, from cheap to costly:
 
 ## Scope
 
-To be written with the plan: try each candidate once by hand, keep those that find something or
-cost little, and say for each dropped one why.
+Decided by the maintainer on 2027-01-01: all three are set up on GitHub, the sanitizer build, a
+static analyzer and a fuzzer. The repository is public, so the standard runners cost nothing for
+any of them. To be written with the plan: which analyzer, which inputs the fuzzer gets and for
+how long per run, and whether this is one ticket or three.
 
 ## Acceptance criteria
 
@@ -57,5 +59,6 @@ _None._
 ## Log
 
 - 2027-01-01 planner-fable: draft written from the maintainer's idea.
+- 2027-01-01 planner-fable: the maintainer decided that all three kinds are set up.
 
 ## Result
