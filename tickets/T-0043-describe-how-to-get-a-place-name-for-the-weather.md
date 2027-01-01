@@ -5,11 +5,11 @@ type: docs
 state: done
 tier: small
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/builder.md, README.md, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md]
 commits: [26560cd]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -203,7 +203,7 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 
 ## Functional test
 
-- [ ] After the vehicle has moved more than 500 m and stood for two minutes, the weather widget shows the name of the new place
+- [x] After the vehicle has moved more than 500 m and stood for two minutes, the weather widget shows the name of the new place
 
 ## Log
 
@@ -220,6 +220,8 @@ Not in scope: any change to C code, to the editor or to the configuration text i
 - 2026-12-29 ticket-builder-small: functional test pending -> pending
 - 2026-12-29 wolkstein: finished ticket/T-0043 at f6cb7518ec57049a50d8dd36a87e802932f2d6f6
 - 2026-12-29 planner-fable: review -> done. Reviewed by the planner, see Result
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. Not a drive: the location of Home Assistant was set to a city centre for a test; about two minutes later the weather widget showed that city's name
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 
