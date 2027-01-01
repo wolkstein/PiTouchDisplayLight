@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0098]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/DOCS.md]
 commits: [27a2ebb]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -272,7 +272,7 @@ radius, the status reads "Nothing found": the position still counts as the one t
 - [x] Tap on to 5 and 10 km: the list grows at once, without "Loading places ..."
 - [x] A category that starts at 5 km or 10 km: the button comes back to that value after going round all steps
 - [x] In Sights in a dense place the status reads "60 places, complete up to ..." or "60 places, there are more"
-- [ ] After a drive farther than the radius: a tap on the category searches at the new place, and without a tap the panel does so by itself within about ten minutes while the widget is shown
+- [x] After a drive farther than the radius: a tap on the category searches at the new place, and without a tap the panel does so by itself within about ten minutes while the widget is shown
 
 ## Log
 
@@ -308,6 +308,8 @@ radius, the status reads "Nothing found": the position still counts as the one t
 - 2027-01-01 maintainer: functional test, ticked item(s) 1, 2. 0.7.7 on the display, category Camping (52 places within 25 km): the list followed every radius at once; the log shows one request for 25 km and none for the smaller steps
 - 2027-01-01 maintainer: functional test, ticked item(s) 3. 0.7.7 on the display: the button goes 50, 2, 5, 10, 25, 50, so the start values 5 and 10 km come back
 - 2027-01-01 maintainer: functional test, ticked item(s) 4. 0.7.7 on the display: Sights within 10 km reads 60 places, complete up to 1.8 km
+- 2027-01-01 maintainer: functional test, ticked item(s) 5. Not a drive: the location of Home Assistant was set to one city centre, then to another. After the first a tap searched there (the list showed places of that city); after the second the widget was left shown and untouched, and the log has a search 8.5 minutes later, ten minutes after the search before
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Review
 
