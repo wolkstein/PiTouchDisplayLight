@@ -2,7 +2,7 @@
 id: T-0097
 title: Fuzzing on GitHub: the parsers that read input from outside
 type: feature
-state: ready
+state: in_progress
 tier: complex
 review: planner
 created: 2027-01-01
@@ -99,5 +99,6 @@ The jobs on GitHub are seen only after the push.
 - 2027-01-01 planner-fable: written as the third part of the maintainer's decision of 2027-01-01 (see T-0092).
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0097
 
 ## Result
