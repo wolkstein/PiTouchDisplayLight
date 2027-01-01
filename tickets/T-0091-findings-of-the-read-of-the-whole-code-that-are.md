@@ -55,6 +55,10 @@ Each with where it is and how sure the reader was. None was reproduced.
   browser engine is not seen by it. A check in real engines exists only outside the repository.
 - From T-0089: on the panel a long tab name is clipped at both ends of its button.
 
+- From T-0092: the sanitizer mode runs the renders and the touch cases, not the mock test and not
+  the editor's server: `web.c` and the parsing of real server answers in `places.c` never run with
+  the sanitizers (the second is for T-0097).
+
 **Trip meter**
 - The reading of the source is stored only at start, reset and a change of the price. If the
   source starts again from 0 while the app is down, what the running trip had counted is lost.

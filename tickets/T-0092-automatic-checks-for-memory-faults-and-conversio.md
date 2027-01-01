@@ -2,14 +2,14 @@
 id: T-0092
 title: The app is checked with a sanitizer build on GitHub (memory faults, undefined behaviour)
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, tools/check.py, tools/test_touch.py, tools/check/touch/Dockerfile, pi_touch_display_light/Dockerfile, pi_touch_display_light/CMakeLists.txt, .github/workflows/check.yaml]
-commits: []
+commits: [4baaab2]
 functional_test: pending
 ---
 
@@ -127,5 +127,19 @@ the clock and faults of logic are not found by this.
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0092
 - 2027-01-01 ticket-builder: in_progress -> review. sanitizer build and mode check.py sanitize; no report found
 - 2027-01-01 wolkstein: finished ticket/T-0092 at b075cf51289803872dfaa78d31cb6231060add05
+- 2027-01-01 planner-fable: reviewed. Read the change to `tools/check.py`, `tools/test_touch.py`, the
+  new Dockerfile and the workflow. In the working tree `python3 tools/check.py sanitize` passed
+  (build, 17 pictures, touch 70 of 70; 84 s with the images there) and the plain `python3
+  tools/check.py` passed in all nine steps. The builder's four faults put in on purpose were not
+  repeated by the planner. Accepted. Noted for later: the mode does not run the mock test or the
+  editor's server, so `web.c` is not exercised with the sanitizers (T-0091).
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+A second test image on Debian with gcc builds the app and LVGL with AddressSanitizer, leak
+detection and UndefinedBehaviorSanitizer; `python3 tools/check.py sanitize` runs every render and
+every touch case with it, and a second job of the check workflow runs that mode. The first run
+found nothing in the app. Faults put into scratch copies on purpose (a write past a buffer, a
+freed label, NaN to int, a leak) were each reported with file and line. Nothing under
+`pi_touch_display_light/` changed. Not seen yet: the job on GitHub.
