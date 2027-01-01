@@ -18,6 +18,7 @@
 #define MAX_BODY   (4u << 20)
 #define OUT_LIMIT  400
 #define NSERVERS   2            /* built-in map servers */
+#define WAIT_MS    500          /* after the last tap on the radius */
 
 static const char * default_servers[NSERVERS] = {
     "https://overpass.private.coffee/api/interpreter",
@@ -72,10 +73,12 @@ static struct {
     bool busy, done;
     job_t job;
     bool shown;                 /* a places widget is shown; set by the main loop, read by the worker */
+    bool stop;                  /* the request is no longer needed; set by the main loop, read by the worker */
     bool ok, skipped;           /* skipped: a further server was not asked, no places widget being shown */
+    bool stopped;               /* broken off because of `stop`; not a failure */
     ptdl_place_t * items;
     int n;
-    bool truncated;
+    float full_km;              /* as in ptdl_places_t */
     bool too_large;             /* the last server asked could not finish the search */
     char note[NSERVERS][200];   /* for the log: what each server that could not finish said */
     char country[4];
@@ -84,6 +87,8 @@ static struct {
     char server[64];
 } wk = {.mu = PTHREAD_MUTEX_INITIALIZER};
 static int latest;          /* the category asked for last */
+static bool waiting;        /* its request waits since wait_ms for further taps on the radius */
+static uint32_t wait_ms;
 
 /* ---------- geometry ---------- */
 
@@ -162,6 +167,21 @@ static size_t on_data(char * p, size_t size, size_t n, void * ud)
     return len;
 }
 
+static bool flag(const bool * f)        /* one of the flags the main loop sets for the worker */
+{
+    pthread_mutex_lock(&wk.mu);
+    bool v = *f;
+    pthread_mutex_unlock(&wk.mu);
+    return v;
+}
+
+/* Called by libcurl about once a second and whenever data moves; not 0 ends the transfer */
+static int on_progress(void * ud, curl_off_t dt, curl_off_t dn, curl_off_t ut, curl_off_t un)
+{
+    (void)ud; (void)dt; (void)dn; (void)ut; (void)un;
+    return flag(&wk.stop);
+}
+
 /* Returns the HTTP status, 0 when the request did not get that far */
 static long http(const char * url, const char * post, buf_t * out, char * err, size_t errlen)
 {
@@ -176,6 +196,8 @@ static long http(const char * url, const char * post, buf_t * out, char * err, s
     curl_easy_setopt(c, CURLOPT_MAXREDIRS, 3L);
     curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(c, CURLOPT_TIMEOUT, 45L);
+    curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
+    curl_easy_setopt(c, CURLOPT_XFERINFOFUNCTION, on_progress);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, on_data);
     curl_easy_setopt(c, CURLOPT_WRITEDATA, out);
     if(post) curl_easy_setopt(c, CURLOPT_POSTFIELDS, post);
@@ -187,14 +209,6 @@ static long http(const char * url, const char * post, buf_t * out, char * err, s
 }
 
 /* ---------- the map query ---------- */
-
-static bool places_shown(void)
-{
-    pthread_mutex_lock(&wk.mu);
-    bool shown = wk.shown;
-    pthread_mutex_unlock(&wk.mu);
-    return shown;
-}
 
 static int by_rank(const void * a, const void * b)
 {
@@ -240,7 +254,7 @@ static void fill_info(ptdl_place_t * p, const cJSON * tags, int cat, bool de)
 
 /* A query that ran into a limit of the server is answered with HTTP 200, no or only some elements and
  * a "remark" that says so. Such an answer is not taken; the remark goes to the caller. */
-static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated, char * country,
+static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, float * full_km, char * country,
                          char * remark, size_t remark_len)
 {
     cJSON * root = cJSON_Parse(body);
@@ -300,7 +314,10 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
     }
     cJSON_Delete(root);
     qsort(items, (size_t)n, sizeof *items, by_rank);
-    *truncated = total >= OUT_LIMIT || n > PTDL_PL_MAX;
+    /* Starred places are kept first, so the list is complete only up to the nearest place left out */
+    *full_km = (float)j->radius_km;
+    for(int i = PTDL_PL_MAX; i < n; i++) if(items[i].dist_km < *full_km) *full_km = items[i].dist_km;
+    if(total >= OUT_LIMIT) *full_km = 0;
     if(n > PTDL_PL_MAX) n = PTDL_PL_MAX;
     *out = items;
     *n_out = n;
@@ -321,11 +338,11 @@ static void fetch_places(const job_t * j)
     char * esc = curl_easy_escape(NULL, q, 0);
     size_t plen = strlen(esc ? esc : "") + 8;
     char * post = malloc(plen);
-    bool ok = false, skipped = false, too_large = false;
+    bool ok = false, skipped = false, stopped = false, too_large = false;
     char note[NSERVERS][200] = {""};
     ptdl_place_t * items = NULL;
     int n = 0;
-    bool truncated = false;
+    float full_km = 0;
     char country[4] = "";
     const char * used = "";
     if(esc && post) {
@@ -333,14 +350,14 @@ static void fetch_places(const job_t * j)
         const char * custom[1] = {ptdl_info.places_server};
         const char ** servers = ptdl_info.places_server[0] ? custom : default_servers;
         int ns = ptdl_info.places_server[0] ? 1 : NSERVERS;
-        for(int i = 0; i < ns && !ok; i++) {
+        for(int i = 0; i < ns && !ok && !stopped; i++) {
             /* the position must not go to another server once nothing of it is shown any more */
-            if(i && !places_shown()) { skipped = true; break; }
+            if(i && !flag(&wk.shown)) { skipped = true; break; }
             buf_t b = {0};
             char remark[140] = "";
             too_large = false;
             long status = http(servers[i], post, &b, err, sizeof err);
-            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated, country, remark, sizeof remark)) { ok = true; used = servers[i]; }
+            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &full_km, country, remark, sizeof remark)) { ok = true; used = servers[i]; }
             else if(remark[0]) {
                 /* Overpass says "Query timed out" or "Query run out of memory"; anything else is not about the search */
                 too_large = strstr(remark, "timed out") || strstr(remark, "out of memory");
@@ -351,6 +368,7 @@ static void fetch_places(const job_t * j)
             }
             else if(status) snprintf(err, sizeof err, status == 200 ? "unexpected answer" : "HTTP %ld", status);
             free(b.p);
+            stopped = !ok && flag(&wk.stop);
         }
     }
     else snprintf(err, sizeof err, "no memory");
@@ -359,9 +377,10 @@ static void fetch_places(const job_t * j)
     pthread_mutex_lock(&wk.mu);
     wk.ok = ok;
     wk.skipped = skipped;
+    wk.stopped = stopped;
     wk.items = items;
     wk.n = n;
-    wk.truncated = truncated;
+    wk.full_km = full_km;
     wk.too_large = too_large;
     memcpy(wk.note, note, sizeof wk.note);
     snprintf(wk.country, sizeof wk.country, "%s", country);
@@ -423,7 +442,8 @@ static void * worker(void * arg)
 /* One request at a time. What waits is not stored on the side: it is whatever is still loading, so
  * nothing can get lost. The article comes first, then the category asked for last, then the others.
  * Nothing is sent while no places widget is shown: what waits then goes back to "not asked yet", and
- * the widget asks again by itself when it is shown. An article also needs its detail still open. */
+ * the widget asks again by itself when it is shown. An article also needs its detail still open.
+ * After a tap on the radius the map server is left alone until WAIT_MS have passed without another. */
 static void start_next(void)
 {
     pthread_mutex_lock(&wk.mu);
@@ -431,6 +451,7 @@ static void start_next(void)
     pthread_mutex_unlock(&wk.mu);
     if(busy) return;
     if(!ptdl_ui_places_seen()) {
+        waiting = false;
         if(wiki.state == PTDL_PL_LOADING) wiki.state = PTDL_PL_NONE;
         for(int i = 0; i < PTDL_PL_CATS; i++) if(cats[i].state == PTDL_PL_LOADING) cats[i].state = PTDL_PL_NONE;
         return;
@@ -440,15 +461,17 @@ static void start_next(void)
     int cat = latest;
     for(int i = 0; i < PTDL_PL_CATS && cats[cat].state != PTDL_PL_LOADING; i++) cat = i;
     if(wiki.state == PTDL_PL_LOADING) { j.wiki = 1; put(j.tag, sizeof j.tag, wiki.tag); }
+    else if(waiting && ptdl_uptime_ms() - wait_ms < WAIT_MS) return;
     else if(cats[cat].state == PTDL_PL_LOADING) {
         const ptdl_places_t * c = &cats[cat];
         j.cat = cat; j.lat = c->lat; j.lon = c->lon; j.radius_km = c->radius_km;
+        waiting = false;
     }
-    else return;
+    else { waiting = false; return; }
     if(!curl_ready) { curl_global_init(CURL_GLOBAL_DEFAULT); curl_ready = true; }
     pthread_mutex_lock(&wk.mu);
     wk.busy = true;
-    wk.done = wk.skipped = wk.too_large = false;
+    wk.done = wk.skipped = wk.stop = wk.stopped = wk.too_large = false;
     memset(wk.note, 0, sizeof wk.note);
     wk.shown = true;
     wk.job = j;
@@ -507,7 +530,8 @@ static void demo_fill(int cat, double lat, double lon, int radius_km)
     if(c->items) qsort(c->items, (size_t)c->n, sizeof *c->items, by_rank);
     c->state = PTDL_PL_OK;
     snprintf(c->country, sizeof c->country, "DE");
-    c->truncated = false;
+    c->list_lat = lat; c->list_lon = lon;
+    c->full_km = (float)radius_km;
     c->t = time(NULL);
 }
 
@@ -520,16 +544,33 @@ const ptdl_places_t * ptdl_places_get(int cat)
     return &cats[cat < 0 || cat >= PTDL_PL_CATS ? 0 : cat];
 }
 
-void ptdl_places_request(int cat, double lat, double lon, int radius_km)
+void ptdl_places_request(int cat, double lat, double lon, int radius_km, bool wait)
 {
     if(cat < 0 || cat >= PTDL_PL_CATS) return;
     ptdl_places_t * c = &cats[cat];
     c->lat = lat; c->lon = lon; c->radius_km = radius_km;
     c->t_try = time(NULL);
     if(demo) { demo_fill(cat, lat, lon, radius_km); ptdl_ui_places_changed(cat); return; }
+    waiting = wait && c->state != PTDL_PL_NONE;         /* the first request of a category goes at once */
+    wait_ms = ptdl_uptime_ms();
     c->state = PTDL_PL_LOADING;
     latest = cat;
     start_next();
+}
+
+void ptdl_places_use(int cat, int radius_km)
+{
+    cats[cat].radius_km = radius_km;
+    cats[cat].state = PTDL_PL_OK;
+    cats[cat].t_try = time(NULL);       /* the waits count from here, as if it had been asked for */
+    ptdl_ui_places_changed(cat);
+}
+
+/* The category still waits for exactly this request */
+static bool needed(const job_t * j)
+{
+    const ptdl_places_t * c = &cats[j->cat];
+    return c->state == PTDL_PL_LOADING && c->lat == j->lat && c->lon == j->lon && c->radius_km == j->radius_km;
 }
 
 /* The introduction of the article a place names ("de:Title"); NULL while there is none (yet) */
@@ -555,13 +596,15 @@ const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
 
 void ptdl_places_poll(void)
 {
-    if(!curl_ready) return;
+    if(!curl_ready && !waiting) return;
     bool shown = ptdl_ui_places_seen();
     pthread_mutex_lock(&wk.mu);
     wk.shown = shown;
+    if(wk.busy && !wk.job.wiki && !needed(&wk.job)) wk.stop = true;
     bool done = wk.busy && wk.done;
     job_t j = wk.job;
-    bool ok = wk.ok, skipped = wk.skipped, truncated = wk.truncated, too_large = wk.too_large;
+    bool ok = wk.ok, skipped = wk.skipped, stopped = wk.stopped, too_large = wk.too_large;
+    float full_km = wk.full_km;
     ptdl_place_t * items = wk.items;
     int n = wk.n;
     char * text = wk.text;
@@ -572,7 +615,7 @@ void ptdl_places_poll(void)
     snprintf(server, sizeof server, "%s", wk.server);
     if(done) { wk.busy = wk.done = false; wk.items = NULL; wk.text = NULL; }
     pthread_mutex_unlock(&wk.mu);
-    if(!done) return;
+    if(!done) { if(waiting) start_next(); return; }
     if(j.wiki) {
         if(!strcmp(j.tag, wiki.tag)) {
             free(wiki.text);
@@ -585,14 +628,16 @@ void ptdl_places_poll(void)
     }
     else {
         ptdl_places_t * c = &cats[j.cat];
-        bool current = c->lat == j.lat && c->lon == j.lon && c->radius_km == j.radius_km;     /* not overtaken by a newer request */
+        bool current = needed(&j) && !stopped;      /* stopped and needed again: still loading, so start_next() asks anew */
         for(int i = 0; i < NSERVERS; i++) if(note[i][0]) ptdl_log("Places: no full answer from %s", note[i]);
+        if(stopped) ptdl_log("Places: request for category %d within %d km broken off, no longer needed", j.cat, j.radius_km);
         if(!current) free(items);
         else if(ok) {
             free(c->items);
             c->items = items;
             c->n = n;
-            c->truncated = truncated;
+            c->list_lat = j.lat; c->list_lon = j.lon;
+            c->full_km = full_km;
             snprintf(c->country, sizeof c->country, "%s", country);
             c->state = PTDL_PL_OK;
             c->t = time(NULL);

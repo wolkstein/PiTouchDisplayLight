@@ -5,6 +5,16 @@
 - Places: a search that was too large for the map service, above all with a large radius, no longer shows as
   "Nothing found" for a day. The panel says that the search was too large, the log names what the service
   answered, and a tap on the category asks again.
+- Places: after a change of the radius, only places within the chosen radius are listed, at once, also while
+  a new search runs. A smaller radius is answered from the list that is there when it holds every place
+  within it, without asking the map service; a search that is no longer needed is broken off.
+- Places: a radius chosen on the button is asked for half a second after the last tap on it.
+- Places: the status of a list cut to 60 says how far it is complete ("60 places, complete up to 1.6 km"),
+  or "60 places, there are more" when the map service itself had more than it sends.
+- Places: when the position has changed and nothing was searched there yet, an empty list says "Position
+  changed, tap to search" instead of "Nothing found".
+- Places: Food starts with a radius of 5 km instead of 3, Culture with 10 instead of 15, so that the
+  radius button comes back to these values.
 
 ## 0.7.6
 

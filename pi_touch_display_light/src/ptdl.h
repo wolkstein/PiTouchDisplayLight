@@ -127,15 +127,17 @@ typedef struct {
     ptdl_pl_state_t state;
     ptdl_place_t * items;
     int n;
-    bool truncated;             /* there were more than could be shown */
+    double list_lat, list_lon;  /* the position the list was fetched for */
+    float full_km;              /* up to this distance the list holds every place; 0: not known, the server's own limit was reached */
     double lat, lon;            /* position and radius of the last request */
-    int radius_km;
-    time_t t, t_try;            /* last answer, last request */
+    int radius_km;              /* ... or the radius answered from the list since */
+    time_t t, t_try;            /* last answer; last request or answer from the list */
     bool too_large;             /* state ERROR: the map server could not finish the search */
     char country[4];            /* medical help: ISO code of the country the position is in, as far as known */
     char err[80];
 } ptdl_places_t;
-void ptdl_places_request(int cat, double lat, double lon, int radius_km);
+void ptdl_places_request(int cat, double lat, double lon, int radius_km, bool wait);     /* wait: more taps may follow */
+void ptdl_places_use(int cat, int radius_km);        /* the list that is there answers this radius */
 const ptdl_places_t * ptdl_places_get(int cat);
 const char * ptdl_places_wiki(const char * tag, ptdl_pl_state_t * state);
 void ptdl_places_poll(void);

@@ -427,6 +427,12 @@ changes the radius. A tap on a place shows its details: address, opening hours, 
 and, where the map names one, the introduction of the Wikipedia article. Among the sights, the
 ones with a Wikipedia article are marked with a star and listed first.
 
+At most 60 places are listed: starred sights and hospitals before all others, then the nearest. When there
+are more, the status line says up to which distance the list is complete, or "there are more" when the
+map service had more places than it sends (400). A smaller radius then shows more of what is near.
+"Position changed, tap to search" means that the position is now elsewhere and nothing was searched there
+yet: tap the category. Without a tap the panel searches by itself, as described below.
+
 The position is taken from `zone.home`, the location of Home Assistant, or from another entity
 with `latitude` and `longitude` attributes (a device tracker, a person). On the road this is only
 useful if something keeps that location up to date, for example an automation that calls
@@ -441,12 +447,14 @@ useful if something keeps that location up to date, for example an automation th
 - A search over a large radius, above all for sights in a region with many of them, can be more than a
   public server manages. The panel then says that the search was too large for the map service: choose a
   smaller radius, or tap the category again later. The panel itself tries the same search again only once
-  an hour. A list that was there before stays.
+  an hour. The places of an earlier list that lie within the chosen radius stay.
 - Wikipedia is only asked for the article of a place you open; it never receives a position.
 - Requests are made only while the widget is visible and the display is on: when a category is
-  first shown, when the radius changes, when the position has moved noticeably, and then at most
-  every ten minutes. A request under way is not broken off when the display goes off or another tab
-  is opened, but a further map server is only asked while the widget is shown. What was left undone is
+  first shown, when a radius is chosen that the list at hand does not cover (half a second after the
+  last tap), when the position has moved noticeably, and then at most every ten minutes. A smaller
+  radius is mostly answered from the list that is there, without a request. A request under way is
+  broken off when another radius is chosen, not when the display goes off or another tab is opened, but
+  a further map server is only asked while the widget is shown. What was left undone is
   asked again when the widget is shown, without waiting ten minutes.
 - Opening hours are shown as written in OpenStreetMap. The data is maintained by volunteers and
   can be incomplete or out of date. There are no ratings and no events.

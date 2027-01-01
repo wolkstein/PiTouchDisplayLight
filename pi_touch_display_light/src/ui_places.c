@@ -9,11 +9,13 @@ typedef struct {
     lv_obj_t * chip[PTDL_PL_CATS], * status, * radius, * list;
     lv_obj_t * detail, * wiki, * wiki_by;       /* NULL while no details are open */
     int inner;                  /* width inside the padding */
+    int listed;                 /* places in the list, those within the chosen radius */
 } places_ui_t;
 
 /* Not part of a widget's own state on purpose: all places widgets share them, and they must survive a
  * reload of the layout, so the chosen category and radius stay when the layout is saved in the editor. */
-static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 3, 25, 5, 15, 10, 10};
+static const int steps[] = {2, 5, 10, 25, 50};       /* of the radius button, in km */
+static int pl_cat, pl_radius[PTDL_PL_CATS] = {10, 5, 25, 5, 10, 10, 10};       /* each one of the steps */
 static ptdl_place_t pl_item;            /* the place whose details are open */
 
 static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
@@ -27,6 +29,12 @@ static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
 static bool places_seen(const ptdl_widget_t * w)
 {
     return !ptdl_screen_off && w->tab == ptdl_ui_active_tab();
+}
+
+/* Farther apart than what counts as the same place for a search of this radius */
+static bool places_moved(double lat0, double lon0, double lat, double lon, int radius)
+{
+    return ptdl_geo_km(lat0, lon0, lat, lon) > (radius * 0.15 < 1 ? 1 : radius * 0.15);
 }
 
 static void fmt_dist(char * out, size_t len, double km)
@@ -50,7 +58,7 @@ static void places_status(ptdl_widget_t * w)
     const ptdl_places_t * p = ptdl_places_get(pl_cat);
     bool de = ptdl_info.german;
     double lat, lon;
-    char buf[160];
+    char buf[160], dist[24];
     uint32_t col = COL_DIM;
     if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, de ? "Kein Standort: %s liefert keine Koordinaten" : "No position: %s has no coordinates", w->entity); col = 0xf08c2e; }
     else if(p->state == PTDL_PL_LOADING) snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ...");
@@ -62,9 +70,13 @@ static void places_status(ptdl_widget_t * w)
     else if(p->state == PTDL_PL_OK) {
         struct tm tm;
         localtime_r(&p->t, &tm);
-        if(!p->n) snprintf(buf, sizeof buf, "%s", de ? "Nichts gefunden" : "Nothing found");
-        else if(p->truncated) snprintf(buf, sizeof buf, de ? "Die nächsten %d · %02d:%02d" : "Nearest %d · %02d:%02d", p->n, tm.tm_hour, tm.tm_min);
-        else snprintf(buf, sizeof buf, de ? "%d Orte · %02d:%02d" : "%d places · %02d:%02d", p->n, tm.tm_hour, tm.tm_min);
+        fmt_dist(dist, sizeof dist, p->full_km);
+        if(!u->listed && places_moved(p->list_lat, p->list_lon, lat, lon, pl_radius[pl_cat]))       /* nothing was searched here */
+            snprintf(buf, sizeof buf, "%s", de ? "Standort geändert, zum Suchen tippen" : "Position changed, tap to search");
+        else if(p->full_km <= 0) snprintf(buf, sizeof buf, de ? "%d Orte, es gibt weitere · %02d:%02d" : "%d places, there are more · %02d:%02d", u->listed, tm.tm_hour, tm.tm_min);
+        else if(p->full_km < p->radius_km) snprintf(buf, sizeof buf, de ? "%d Orte, vollständig bis %s · %02d:%02d" : "%d places, complete up to %s · %02d:%02d", u->listed, dist, tm.tm_hour, tm.tm_min);
+        else if(!u->listed) snprintf(buf, sizeof buf, "%s", de ? "Nichts gefunden" : "Nothing found");
+        else snprintf(buf, sizeof buf, de ? "%d Orte · %02d:%02d" : "%d places · %02d:%02d", u->listed, tm.tm_hour, tm.tm_min);
     }
     else buf[0] = 0;
     lv_label_set_text(u->status, buf);
@@ -85,7 +97,6 @@ static void places_render(ptdl_widget_t * w)
         lv_obj_set_style_text_color(lv_obj_get_child(u->chip[i], 0), lv_color_hex(i == pl_cat ? COL_DARK : COL_TEXT), 0);
     }
     lv_label_set_text_fmt(u->radius, ptdl_info.german ? "Umkreis\n%d km" : "Radius\n%d km", pl_radius[pl_cat]);
-    places_status(w);
     lv_obj_clean(u->list);
     lv_obj_scroll_to_y(u->list, 0, LV_ANIM_OFF);
     if(pl_cat == 5) {           /* always there, with or without internet */
@@ -108,9 +119,13 @@ static void places_render(ptdl_widget_t * w)
             lv_obj_set_pos(s, 0, 54);
         }
     }
+    u->listed = 0;
     for(int i = 0; i < p->n; i++) {
         const ptdl_place_t * it = &p->items[i];
         char buf[220], dist[24];
+        double km = pos ? ptdl_geo_km(lat, lon, it->lat, it->lon) : it->dist_km;
+        if(km > pl_radius[pl_cat]) continue;        /* the list may be one for a larger radius */
+        u->listed++;
         lv_obj_t * row = box(u->list, inner, 82, COL_CARD, 0);
         lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_style_bg_color(row, lv_color_hex(COL_TRACK), LV_STATE_PRESSED);
@@ -131,35 +146,42 @@ static void places_render(ptdl_widget_t * w)
         lv_label_set_long_mode(s, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_set_size(s, inner - 130, 26);
         lv_obj_set_pos(s, 0, 44);
-        fmt_dist(dist, sizeof dist, pos ? ptdl_geo_km(lat, lon, it->lat, it->lon) : it->dist_km);
+        fmt_dist(dist, sizeof dist, km);
         lv_obj_t * d = label(row, f_m, COL_TEXT, dist);
         lv_obj_align(d, LV_ALIGN_TOP_RIGHT, 0, 6);
         lv_obj_t * c = label(row, f_s, COL_DIM, pos ? dir_name(ptdl_geo_dir(lat, lon, it->lat, it->lon)) : "");
         lv_obj_align(c, LV_ALIGN_TOP_RIGHT, 0, 44);
     }
+    places_status(w);
 }
 
-/* Asks for the places of the chosen category when what is there no longer fits. Without a tap
- * this only happens while the widget can be seen, and at most every ten minutes; once an hour when
- * the same search, neither moved nor with another radius, was too large for the map service. */
-static void places_check(ptdl_widget_t * w, bool user)
+/* Takes the list that is there when it holds every place within the chosen radius, and otherwise asks for
+ * the places of the chosen category when what is there no longer fits. Without a tap this only happens
+ * while the widget can be seen, and at most every ten minutes; once an hour when the same search, neither
+ * moved nor with another radius, was too large for the map service. Until then an error stays, even if the
+ * list that is there would do: a position that wavers would clear it and search again too soon. A radius that
+ * could not be asked for when it was tapped, there being no position, is asked for without that wait. */
+static void places_check(ptdl_widget_t * w, bool user, bool wait)
 {
     const ptdl_places_t * p = ptdl_places_get(pl_cat);
     double lat, lon;
     time_t now = time(NULL);
     int radius = pl_radius[pl_cat];
-    /* While it loads, only another radius asks again: places.c sends that once the running request has ended */
-    if((p->state == PTDL_PL_LOADING && p->radius_km == radius) || !places_pos(w, &lat, &lon)) return;
-    double moved = p->state == PTDL_PL_NONE ? 0 : ptdl_geo_km(p->lat, p->lon, lat, lon), far = radius * 0.15 < 1 ? 1 : radius * 0.15;
-    bool stale = p->state != PTDL_PL_OK || p->radius_km != radius || moved > far || now - p->t > 86400;
-    if(!stale) return;
-    if(user) { if(p->state == PTDL_PL_ERROR && p->radius_km == radius && now - p->t_try < 5) return; }
-    else {
-        if(!places_seen(w)) return;
-        bool again = p->state == PTDL_PL_ERROR && p->too_large && p->radius_km == radius && moved <= far;
-        if(p->state != PTDL_PL_NONE && now - p->t_try < (again ? 3600 : 600)) return;
+    bool same = p->radius_km == radius, covered = false;
+    if(!user && !places_seen(w)) return;        /* the category belongs to the widget that is shown */
+    /* While it loads, only another radius asks again: places.c breaks off the running request */
+    if((p->state == PTDL_PL_LOADING && same) || !places_pos(w, &lat, &lon)) return;
+    if(p->t && now - p->t <= 86400 && !places_moved(p->list_lat, p->list_lon, lat, lon, radius)) {
+        if(p->state == PTDL_PL_OK && same) return;
+        covered = p->full_km >= radius;
     }
-    ptdl_places_request(pl_cat, lat, lon, radius);
+    if(user) { if(!covered && p->state == PTDL_PL_ERROR && same && now - p->t_try < 5) return; }
+    else {
+        bool again = p->state == PTDL_PL_ERROR && p->too_large && !places_moved(p->lat, p->lon, lat, lon, radius);
+        if(p->state != PTDL_PL_NONE && same && now - p->t_try < (again ? 3600 : 600)) return;
+    }
+    if(covered) { ptdl_places_use(pl_cat, radius); return; }
+    ptdl_places_request(pl_cat, lat, lon, radius, wait);
     if(ptdl_places_get(pl_cat)->state == PTDL_PL_LOADING) places_status(w);
 }
 
@@ -169,19 +191,18 @@ static void places_chip(lv_event_t * ev)
     if(ptdl_screen_off) return;
     pl_cat = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(ev));
     places_render(w);
-    places_check(w, true);
+    places_check(w, true, false);
 }
 
 static void places_radius(lv_event_t * ev)
 {
-    static const int steps[] = {2, 5, 10, 25, 50};
     ptdl_widget_t * w = lv_event_get_user_data(ev);
     if(ptdl_screen_off) return;
     int next = steps[0];
     for(int i = 0; i < 5; i++) if(steps[i] > pl_radius[pl_cat]) { next = steps[i]; break; }
     pl_radius[pl_cat] = next;
     places_render(w);
-    places_check(w, true);
+    places_check(w, true, true);
 }
 
 static void places_wiki_text(ptdl_widget_t * w)
@@ -318,14 +339,15 @@ static void places_build(ptdl_widget_t * w, int width)
 
 static void places_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
-    places_status(w);
-    places_check(w, false);
+    /* A list left empty by the position may have places again at the new one */
+    if(!((places_ui_t *)w->ui)->listed && ptdl_places_get(pl_cat)->n) places_render(w); else places_status(w);
+    places_check(w, false, false);
 }
 
 static void places_tick(ptdl_widget_t * w, const struct tm * tm)
 {
     places_ui_t * u = w->ui;
-    places_check(w, false);
+    places_check(w, false, false);
     /* The article of an open detail that waited while the widget was not shown is asked for again; otherwise this does nothing */
     ptdl_pl_state_t st;
     if(u->wiki && pl_item.wiki[0] && places_seen(w)) ptdl_places_wiki(pl_item.wiki, &st);
