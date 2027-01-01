@@ -31,6 +31,36 @@ points to the kernel's multi-generation reclaim (`lru_gen`, `min_ttl_ms` 4) toge
 Every change on the maintainer's device needs the maintainer's approval for that step, and a
 backup first. Nothing of the device's configuration goes into the repository.
 
+## System load monitoring
+
+The name under which the maintainer and the planner look at this over the coming days. In a
+session, "system load monitoring" means this short routine and one line in the table below,
+nothing more, so that it does not fill the session:
+
+1. On the device, reading only: the uptime of the host (a restart ends the trial), the value of
+   `/sys/kernel/mm/lru_gen/min_ttl_ms`, the times of the bursts in the kernel log since the last
+   look (`ha host logs --identifier kernel`, lines `Killed process`, counted per minute), and the
+   state of the app.
+2. From the app's log: the starts without a stop line before them, in its record of runs.
+3. One line in the table. A burst, or the app found stopped, is said to the maintainer at once;
+   everything else is one sentence.
+
+| Look | Host up since | `min_ttl_ms` | Bursts since the last look | App |
+|---|---|---|---|---|
+| 1 Jan 2027, 10:22 | 30 Dec 18:21 | 0 (set now, was 4) | start of the trial; before it: 31 Dec 00:40, 06:23, 12:29, 19:03, 1 Jan 00:57, 09:06 | running (started by the automation at 09:50) |
+
+If a burst comes although `min_ttl_ms` is 0: next is a finer record of the host's memory, every few
+seconds and for each of the four memory nodes, over some hours, to see what grows in the minute
+before a burst; and after that the trial with `numa=fake=1`.
+
+The maintainer's thought on what makes the bursts (1 January 2027): more sensors have been running
+for some days, and messages of different intervals may fall together at times, like waves that
+add up. What speaks against messages alone: the distances between the bursts vary by half an hour
+(5:43, 6:06, 6:34, 5:54 h), a state change is a few hundred bytes, and the app saw 305 MB
+available three minutes before a burst. What it may well explain: a higher base load of Home
+Assistant Core, so that an occasion that used to pass now ends in a burst. The Supervisor log is
+quiet in the five minutes before four of the six bursts. Not shown either way.
+
 ## Scope
 
 To be decided with the maintainer. Thinkable, from the least to the most invasive:
