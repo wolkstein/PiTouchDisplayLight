@@ -41,17 +41,17 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 
 | File | Lines | Responsibility |
 |---|---|---|
-| `ptdl.h` | 215 | All shared types and prototypes. Start here. |
+| `ptdl.h` | 218 | All shared types and prototypes. Start here. |
 | `main.c` | 500 | Start-up, logging, the record of runs, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode with its test aids `--press` and `--states` |
-| `config.c` | 300 | App options, panel layout (from `/data/panel.json` or the options), colours, zones, trip meter state in `/data/trips.json` |
-| `ha.c` | 565 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
+| `config.c` | 335 | App options, panel layout (from `/data/panel.json` or the options), colours, zones, trip meter state in `/data/trips.json` |
+| `ha.c` | 600 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |
 | `web.c` | 145 | Minimal HTTP server for the editor (ingress, port 8099) |
 | `ui.c` | 300 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
 | `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
 | `ui_<name>.c`, `ui_<name>.h` | 25 to 364 | One module per widget; see below |
 | `integrations/<name>/` | 205 | Widgets for one device, see below |
-| `places.c` | 659 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
+| `places.c` | 660 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |
@@ -81,8 +81,8 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 | `ui_value` | 25 | `value` |
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
 | `ui_switch` | 225 | `switch`, and every footer button; the hold time of both |
-| `ui_trip` | 210 | `trip` |
-| `ui_places` | 392 | `places`: what is on screen. The data comes from `places.c` |
+| `ui_trip` | 214 | `trip` |
+| `ui_places` | 400 | `places`: what is on screen. The data comes from `places.c` |
 | `ui_energy` | 130 | `energy` |
 
 - The record holds the size of the widget's state and its functions: `build` creates the LVGL objects

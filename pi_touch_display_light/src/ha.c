@@ -131,7 +131,7 @@ static void energy_source(const cJSON * obj, const char * key, ptdl_ekind_t kind
 static time_t local_midnight(time_t t, int add_days, bool first_of_month)
 {
     struct tm tm;
-    localtime_r(&t, &tm);
+    if(!localtime_r(&t, &tm)) return 0;
     tm.tm_hour = tm.tm_min = tm.tm_sec = 0;
     tm.tm_isdst = -1;
     if(first_of_month) tm.tm_mday = 1;
@@ -199,7 +199,8 @@ static void apply_energy_stats(const cJSON * res)
         cJSON_ArrayForEach(it, cJSON_GetObjectItem(res, esrc[i].stat)) {
             const cJSON * st = cJSON_GetObjectItem(it, "start"), * ch = cJSON_GetObjectItem(it, "change");
             if(!cJSON_IsNumber(ch)) continue;
-            time_t t = cJSON_IsNumber(st) ? (time_t)(st->valuedouble / 1000) : cJSON_IsString(st) ? parse_time(st->valuestring) : 0;
+            double s = cJSON_IsNumber(st) ? st->valuedouble / 1000 : 0;       /* milliseconds; or a text, in older versions */
+            time_t t = s > 0 && s < PTDL_TIME_END ? (time_t)s : cJSON_IsString(st) ? parse_time(st->valuestring) : 0;
             int d = (int)((local_midnight(t, 0, false) - ptdl_energy.day0 + 43200) / 86400);
             if(t && d >= 0 && d <= today) ptdl_energy.kwh[esrc[i].kind][d] += ch->valuedouble;
         }
@@ -227,17 +228,21 @@ static void subscribe_all(void)
     }
 }
 
-/* "2026-12-27T03:00:00+01:00" -> UTC seconds */
+/* "2026-12-27T03:00:00+01:00" -> UTC seconds; 0 when the text is no such time or a field is out of its range.
+ * The widths keep sscanf from overflowing an int. */
 static time_t parse_time(const char * s)
 {
     struct tm tm = {0};
     int off_h = 0, off_m = 0;
-    if(!s || sscanf(s, "%d-%d-%dT%d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 5) return 0;
+    if(!s || sscanf(s, "%9d-%9d-%9dT%9d:%9d:%9d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 5) return 0;
+    if(tm.tm_year < 1970 || tm.tm_year > 9999 || tm.tm_mon < 1 || tm.tm_mon > 12 || tm.tm_mday < 1 || tm.tm_mday > 31
+       || tm.tm_hour < 0 || tm.tm_hour > 23 || tm.tm_min < 0 || tm.tm_min > 59 || tm.tm_sec < 0 || tm.tm_sec > 60) return 0;
     tm.tm_year -= 1900;
     tm.tm_mon -= 1;
     time_t t = timegm(&tm);
     const char * z = strlen(s) > 19 ? strpbrk(s + 19, "+-") : NULL;
-    if(z && sscanf(z + 1, "%d:%d", &off_h, &off_m) >= 1) t -= (*z == '-' ? -1 : 1) * (off_h * 3600 + off_m * 60);
+    if(z && sscanf(z + 1, "%9d:%9d", &off_h, &off_m) >= 1 && (off_h < 0 || off_h > 23 || off_m < 0 || off_m > 59)) return 0;
+    if(z) t -= (*z == '-' ? -1 : 1) * (off_h * 3600 + off_m * 60);
     return t;
 }
 
@@ -252,6 +257,7 @@ static void apply_forecast(ptdl_entity_t * e, bool daily, const cJSON * ev)
         memset(f, 0, sizeof *f);
         const cJSON * v = cJSON_GetObjectItem(it, "datetime");
         f->t = parse_time(cJSON_IsString(v) ? v->valuestring : NULL);
+        if(!f->t) continue;                 /* without its time an entry would be shown on a made-up one */
         v = cJSON_GetObjectItem(it, "condition");
         if(cJSON_IsString(v)) snprintf(f->condition, sizeof f->condition, "%s", v->valuestring);
         v = cJSON_GetObjectItem(it, "temperature");
@@ -279,7 +285,14 @@ static void merge_attrs(ptdl_entity_t * e, const cJSON * add)
 static void apply_entities(const cJSON * ev)
 {
     const cJSON * it, * v;
-    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "a")) {          /* added: full state */
+    const cJSON * added = cJSON_GetObjectItem(ev, "a"), * changed = cJSON_GetObjectItem(ev, "c");
+    if((added && !cJSON_IsObject(added)) || (changed && !cJSON_IsObject(changed))) {     /* keyed by entity id */
+        static bool told;
+        if(!told) ptdl_log("Home Assistant: an entity update of an unexpected form is ignored (said once)");
+        told = true;
+        return;
+    }
+    cJSON_ArrayForEach(it, added) {         /* added: full state */
         ptdl_entity_t * e = ptdl_entity_get(it->string);
         if(!e) continue;
         if(cJSON_IsString(v = cJSON_GetObjectItem(it, "s"))) snprintf(e->state, sizeof e->state, "%s", v->valuestring);
@@ -289,7 +302,7 @@ static void apply_entities(const cJSON * ev)
         e->known = true;
         ptdl_ui_entity_changed(e);
     }
-    cJSON_ArrayForEach(it, cJSON_GetObjectItem(ev, "c")) {          /* changed: differences only */
+    cJSON_ArrayForEach(it, changed) {       /* changed: differences only */
         ptdl_entity_t * e = ptdl_entity_get(it->string);
         if(!e) continue;
         const cJSON * plus = cJSON_GetObjectItem(it, "+"), * minus = cJSON_GetObjectItem(it, "-"), * k;

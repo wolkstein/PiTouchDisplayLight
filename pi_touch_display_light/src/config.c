@@ -274,6 +274,16 @@ static void trip_key(const ptdl_widget_t * w, char * out, size_t len)
     snprintf(out, len, "%s|%s", w->entity, w->name);
 }
 
+/* A time or a number of seconds from the trip file; 0, as if it were missing, when it is none */
+static double trip_seconds(const cJSON * j, const char * key)
+{
+    double v;
+    if(!get_num(j, key, &v)) return 0;
+    if(v >= 0 && v < PTDL_TIME_END) return v;
+    ptdl_log("Trip meter: \"%s\" in %s is out of range, ignored", key, trip_file());
+    return 0;
+}
+
 void ptdl_trip_load(ptdl_widget_t * w)
 {
     if(!trips) {
@@ -291,9 +301,9 @@ void ptdl_trip_load(ptdl_widget_t * w)
     get_num(j, "acc", &w->trip.acc);
     get_num(j, "base", &w->trip.base);
     if(get_num(j, "last", &w->trip.last)) w->trip.has_last = true;
-    if(get_num(j, "since", &v)) w->trip.since = (time_t)v;
-    if(get_num(j, "elapsed", &v)) w->trip.elapsed = (long)v;
-    if(get_num(j, "from", &v)) w->trip.from = (time_t)v;
+    w->trip.since = (time_t)trip_seconds(j, "since");
+    w->trip.elapsed = (long)trip_seconds(j, "elapsed");
+    w->trip.from = (time_t)trip_seconds(j, "from");
     if(w->price > 0 && get_num(j, "price", &v) && v >= 0) w->trip.price = v;
 }
 

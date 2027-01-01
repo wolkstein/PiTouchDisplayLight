@@ -1,0 +1,3 @@
+{"id":1,"type":"result","success":true,"result":{"time_zone":"UTC"}}
+{"id":6,"type":"result","success":true,"result":{"energy_sources":[{"type":"solar","stat_energy_from":"sensor.mock_solar"}]}}
+{"id":7,"type":"result","success":true,"result":{"sensor.mock_solar":[{"start":9e18,"change":1}]}}

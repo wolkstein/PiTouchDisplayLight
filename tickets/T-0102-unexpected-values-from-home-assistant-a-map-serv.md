@@ -2,7 +2,7 @@
 id: T-0102
 title: Unexpected values from Home Assistant or a map server: a crash and undefined steps
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -62,15 +62,54 @@ eight are closed, and the three fuzz targets that were left out because of them 
 
 ## Acceptance criteria
 
-- [ ] Each of the inputs F1 to F8 is replayed (`python3 tools/fuzz.py --replay`) before and after: a report before, none after
-- [ ] The crash of F1 is shown with the normal app image against a mock before, and gone after
-- [ ] `python3 tools/check.py fuzz` runs all five targets for 60 s without a finding; ten minutes each for `ha`, `config` and `places` once, with the numbers of inputs
-- [ ] What happens to a value outside its range is said for each place, and no widget shows a made-up value for it
-- [ ] `python3 tools/check.py` and `python3 tools/check.py sanitize` pass
+- [x] Each of the inputs F1 to F8 is replayed (`python3 tools/fuzz.py --replay`) before and after: a report before, none after
+- [x] The crash of F1 is shown with the normal app image against a mock before, and gone after
+- [x] `python3 tools/check.py fuzz` runs all five targets for 60 s without a finding; ten minutes each for `ha`, `config` and `places` once, with the numbers of inputs
+- [x] What happens to a value outside its range is said for each place, and no widget shows a made-up value for it
+- [x] `python3 tools/check.py` and `python3 tools/check.py sanitize` pass
 
 ## Verification
 
-The replays, the mock run for F1, and the fuzz runs with their times.
+### What happens to a value outside its range
+
+| | Range taken | Outside it |
+|---|---|---|
+| F1 | `"a"` and `"c"` of an entity update are objects, or absent | The whole message is ignored; one log line per process |
+| F2 | `start` above 0 and below the year 10000 (`PTDL_TIME_END`) | The statistics row is not counted (as a row without a time was before) |
+| `local_midnight` | `localtime_r` gave a date | 0, which no row matches. With F2's range no input reaches this; by reading only |
+| F3 to F5 | Year 1970 to 9999, month 1 to 12, day 1 to 31, hour 0 to 23, minute 0 to 59, second 0 to 60, offset 0 to 23 h and 0 to 59 min; `sscanf` reads at most 9 digits a field | `parse_time` gives 0. A forecast entry is skipped (also one without a datetime, which was shown with a 1970 time before); a statistics row is not counted |
+| F6, F7 | `since`, `from`, `elapsed` from 0 to below `PTDL_TIME_END` | As if missing, with a log line. No "since" line; a running meter without `from` counts no time for that run (`ui_trip.c`, before it would have counted from 1970); with neither `from` nor `elapsed` the state is shown without a duration |
+| F8 | `lat` -90 to 90, `lon` -180 to 180 | The place is not listed |
+| F8, panel position | the same, in `places_pos` | "No position: ... has no coordinates"; nothing is asked for. `places_render` also drops a distance that is NaN |
+
+An offset written without a colon (`+0100`) was read as 100 hours and now makes the time invalid; Home Assistant writes
+`+01:00`. A trip record with only one of `elapsed` and `from` damaged shows the duration of the intact part.
+
+### What was run
+
+Scripts and outputs are in the builder's scratch folder, outside the repository. No request left the machine.
+
+- Before the fix, each input (now a seed) with `python3 tools/fuzz.py --replay`: F1 (`"a"` and `"c"`), F2, F3, F4, F5,
+  F6, F7 (`since`, `from`) and F8 gave their report. The `local_midnight` input (`start` 9e18) gave none.
+- After the fix all eleven inputs: `PASS  nothing was found`.
+- F1 with the normal app image against the mock: before, `FATAL: signal SIGSEGV`, exit 139, for `"a"` and for `"c"`;
+  after, exit 0, one log line for two bad messages, and the good message after them applied (`sensor.mock_level = 73`).
+- F8 in the app with sanitizers, against a local stand-in for the map server: before, `places.c:110` through
+  `places_render` for a place at `lat` 1e999 and for a panel position `49.41,inf`; after, exit 0, the place is not
+  listed, and with that position the panel says "No position". Pictures looked at.
+- "1 places" before, "1 place" and "1 Ort" after, in pictures. The forms with "complete up to" and "there are more" take
+  the same word and were not drawn.
+- Against the mock with a bad forecast entry, bad statistics rows and a damaged `trips.json`, under the sanitizers: the
+  entry and the rows are missing, the trip meter shows "Running" without a time; picture looked at.
+- `python3 tools/check.py fuzz`, exit 0, 60 s each: `config` 388202, `ha` 586171, `places` 496456, `web` 828070, `ws`
+  1047267 inputs. Then `ha`, `config`, `places` for 600 s each, exit 0: 3261139, 1898485 and 2730398 inputs, nothing
+  found. Both ran before the last change, which is in `ui_trip.c`, a file no target compiles.
+- `python3 tools/check.py render` of the tree before and after: 17 pictures, byte-identical.
+- `python3 tools/check.py sanitize`, exit 0 (17 pictures, touch 71 of 71). Its first run failed in one touch case,
+  which waited for "1 places"; the case now wants "1 place" and that "1 places" is gone.
+- `python3 tools/check.py`, with the ticket in `review`: exit 0, `WARN rules` for `places.c` (660 lines, 659 before).
+
+Not verified: the device, a real Home Assistant, the workflow on GitHub.
 
 ## Functional test
 
@@ -83,5 +122,8 @@ The replays, the mock run for F1, and the fuzz runs with their times.
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0102
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. F1 to F8, local_midnight and '1 place' fixed; seeds added, no fuzz target left out
+- 2027-01-01 wolkstein: finished ticket/T-0102 at 74cc71fc1c7cce80f9855822c3a0a7da45046d1a
 
 ## Result

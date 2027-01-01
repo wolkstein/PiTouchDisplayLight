@@ -1,5 +1,6 @@
 /* Places around the current position: categories, list and details. The data comes from places.c. */
 #include "ui_places.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,9 +22,11 @@ static ptdl_place_t pl_item;            /* the place whose details are open */
 static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
 {
     const char * t = getenv("PTDL_TEST_POSITION");          /* development: "lat,lon" */
-    if(t && sscanf(t, "%lf,%lf", lat, lon) == 2) return true;
-    const ptdl_entity_t * e = ptdl_entity_get(w->entity);
-    return e && e->known && ptdl_entity_attr_num(e, "latitude", lat) && ptdl_entity_attr_num(e, "longitude", lon);
+    if(!(t && sscanf(t, "%lf,%lf", lat, lon) == 2)) {
+        const ptdl_entity_t * e = ptdl_entity_get(w->entity);
+        if(!(e && e->known && ptdl_entity_attr_num(e, "latitude", lat) && ptdl_entity_attr_num(e, "longitude", lon))) return false;
+    }
+    return fabs(*lat) <= 90 && fabs(*lon) <= 180;       /* false for NaN too */
 }
 
 static bool places_seen(const ptdl_widget_t * w)
@@ -72,12 +75,13 @@ static void places_status(ptdl_widget_t * w)
         struct tm tm;
         localtime_r(&p->t, &tm);
         fmt_dist(dist, sizeof dist, p->full_km);
+        const char * noun = u->listed == 1 ? (de ? "Ort" : "place") : (de ? "Orte" : "places");
         if(!u->listed && places_moved(p->list_lat, p->list_lon, lat, lon, pl_radius[pl_cat]))       /* nothing was searched here */
             snprintf(buf, sizeof buf, "%s", de ? "Standort geändert, zum Suchen tippen" : "Position changed, tap to search");
-        else if(p->full_km <= 0) snprintf(buf, sizeof buf, de ? "%d Orte, es gibt weitere · %02d:%02d" : "%d places, there are more · %02d:%02d", u->listed, tm.tm_hour, tm.tm_min);
-        else if(p->full_km < p->radius_km) snprintf(buf, sizeof buf, de ? "%d Orte, vollständig bis %s · %02d:%02d" : "%d places, complete up to %s · %02d:%02d", u->listed, dist, tm.tm_hour, tm.tm_min);
+        else if(p->full_km <= 0) snprintf(buf, sizeof buf, de ? "%d %s, es gibt weitere · %02d:%02d" : "%d %s, there are more · %02d:%02d", u->listed, noun, tm.tm_hour, tm.tm_min);
+        else if(p->full_km < p->radius_km) snprintf(buf, sizeof buf, de ? "%d %s, vollständig bis %s · %02d:%02d" : "%d %s, complete up to %s · %02d:%02d", u->listed, noun, dist, tm.tm_hour, tm.tm_min);
         else if(!u->listed) snprintf(buf, sizeof buf, "%s", de ? "Nichts gefunden" : "Nothing found");
-        else snprintf(buf, sizeof buf, de ? "%d Orte · %02d:%02d" : "%d places · %02d:%02d", u->listed, tm.tm_hour, tm.tm_min);
+        else snprintf(buf, sizeof buf, "%d %s · %02d:%02d", u->listed, noun, tm.tm_hour, tm.tm_min);
     }
     else buf[0] = 0;
     lv_label_set_text(u->status, buf);
@@ -128,7 +132,7 @@ static void places_render(ptdl_widget_t * w)
         const ptdl_place_t * it = &p->items[i];
         char buf[220], dist[24];
         double km = pos ? ptdl_geo_km(lat, lon, it->lat, it->lon) : it->dist_km;
-        if(km > pl_radius[pl_cat]) continue;        /* the list may be one for a larger radius */
+        if(!(km <= pl_radius[pl_cat])) continue;    /* the list may be one for a larger radius; NaN is in none */
         u->listed++;
         lv_obj_t * row = box(u->list, inner, 82, COL_CARD, 0);
         lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);

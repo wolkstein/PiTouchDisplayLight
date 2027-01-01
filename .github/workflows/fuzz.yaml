@@ -1,8 +1,8 @@
 # Random and mutated input for the parsers that read from outside, under the sanitizers: a minute for each target on
 # a push, ten minutes once a week. See docs/development/building.md.
 #
-# Left out until their known findings (T-0097, one of them also T-0091) are fixed: the targets config, ha and places.
-# The list is tools/check/fuzz/left_out.json; who takes a target off it changes this comment too.
+# A target with a known finding is left out until it is fixed: tools/check/fuzz/left_out.json names it, and who
+# changes that list names it here too. None is left out now.
 name: Fuzzing
 
 on:

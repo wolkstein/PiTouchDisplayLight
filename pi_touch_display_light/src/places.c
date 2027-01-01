@@ -278,6 +278,7 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
         if(!cJSON_IsObject(pos)) pos = el;
         const cJSON * lat = cJSON_GetObjectItemCaseSensitive(pos, "lat"), * lon = cJSON_GetObjectItemCaseSensitive(pos, "lon");
         if(!cJSON_IsObject(tags) || !cJSON_IsNumber(lat) || !cJSON_IsNumber(lon)) continue;
+        if(!(fabs(lat->valuedouble) <= 90 && fabs(lon->valuedouble) <= 180)) continue;        /* not a position */
         ptdl_place_t * p = &items[n];
         memset(p, 0, sizeof *p);
         p->lat = lat->valuedouble;

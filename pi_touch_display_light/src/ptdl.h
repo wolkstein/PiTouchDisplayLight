@@ -79,6 +79,9 @@ typedef struct {
 extern ptdl_info_t ptdl_info;
 extern bool ptdl_screen_off;     /* display is switched off; touches only wake it */
 
+/* A time from outside, in seconds since 1970, must be below this (the year 10000) to be taken */
+#define PTDL_TIME_END 253402300800.0
+
 /* One Home Assistant entity as far as the panel needs it */
 typedef struct {
     time_t t;

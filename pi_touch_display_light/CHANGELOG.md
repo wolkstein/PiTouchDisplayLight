@@ -17,6 +17,12 @@
   changed, tap to search" instead of "Nothing found".
 - Places: Food starts with a radius of 5 km instead of 3, Culture with 10 instead of 15, so that the
   radius button comes back to these values.
+- The app could crash when Home Assistant sent an entity update in a form it does not expect. Such an update
+  is now ignored and named once in the log.
+- Numbers and times that make no sense, from Home Assistant, a map server or a damaged file of the trip
+  meters, are left out instead of being used: a forecast entry without a valid time, a place or a position
+  outside the globe, a stored time out of range.
+- Places: "1 place" instead of "1 places".
 
 ## 0.7.6
 

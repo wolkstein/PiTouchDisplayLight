@@ -58,11 +58,15 @@ static void trip_update(ptdl_widget_t * w, const ptdl_entity_t * e)
         lv_label_set_text(u->price, buf);
     }
     time_t now = time(NULL);
-    long run = t->elapsed + (t->state == PTDL_TRIP_RUNNING && now > t->from ? (long)(now - t->from) : 0);
+    long run = t->elapsed + (t->state == PTDL_TRIP_RUNNING && t->from && now > t->from ? (long)(now - t->from) : 0);
     fmt_duration(dur, sizeof dur, run);
     bool de = ptdl_info.german;
     if(t->state == PTDL_TRIP_STOPPED) snprintf(buf, sizeof buf, "%s", de ? "Bereit" : "Ready");
-    else snprintf(buf, sizeof buf, "%s  ·  %s", t->state == PTDL_TRIP_RUNNING ? (de ? "Läuft" : "Running") : (de ? "Pausiert" : "Paused"), dur);
+    else {
+        bool timed = t->from || t->elapsed;     /* neither: a damaged record, no time is known */
+        snprintf(buf, sizeof buf, "%s%s%s", t->state == PTDL_TRIP_RUNNING ? (de ? "Läuft" : "Running") : (de ? "Pausiert" : "Paused"),
+                 timed ? "  ·  " : "", timed ? dur : "");
+    }
     lv_label_set_text(u->state, buf);
     lv_obj_set_style_text_color(u->state, lv_color_hex(t->state == PTDL_TRIP_RUNNING ? w->color : COL_DIM), 0);
     if(t->since) {
@@ -94,7 +98,7 @@ static void trip_go(lv_event_t * ev)
     if(ptdl_screen_off) return;
     if(t->state == PTDL_TRIP_RUNNING) {                       /* pause */
         if(ok || t->has_last) t->acc += (ok ? cur : t->last) - t->base;
-        if(now > t->from) t->elapsed += (long)(now - t->from);
+        if(t->from && now > t->from) t->elapsed += (long)(now - t->from);     /* 0: the start of the run is not known */
         t->state = PTDL_TRIP_PAUSED;
     }
     else {                                                      /* start or resume: needs a reading to count from */
