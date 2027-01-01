@@ -2,13 +2,13 @@
 id: T-0101
 title: Split places.c: it is over the limit of 600 lines
 type: chore
-state: draft
+state: ready
 tier: standard
-review: planner
+review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0099]
-context: []
+context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ptdl.h, tools/check/fuzz/places.c]
 commits: []
 ---
 
@@ -32,18 +32,82 @@ makes both parts easier to read, with no change in behaviour.
 
 ## Scope
 
-To be written after T-0099, when the file has its shape.
+The state on 2027-01-01 after T-0099, T-0102 and T-0103: `places.c` has 660 lines, `ui_places.c`
+400 (far enough from the limit, it is not touched).
+
+The line of the split: **what talks to the servers and reads their answers** moves to a new file
+`places_fetch.c`; **what the app keeps and decides** stays in `places.c`.
+
+To `places_fetch.c` (in the order they have today):
+
+- `USER_AGENT`, `MAX_BODY`, `OUT_LIMIT`, `NSERVERS`, `default_servers`, the table `kinds` with
+  `ptdl_place_kind()`, the table `queries`
+- the helpers `put`, `add`, `tag`, `is`, the transfer (`buf_t`, `on_data`, `on_progress`, `http`)
+- `by_rank`, `fill_info`, `parse_places`
+- the part of `fetch_places()` that builds the query, asks the servers in turn and reads the
+  answer, and the part of `fetch_wiki()` that builds the address, asks and reads the text
+
+In `places.c` stay: the geometry, `job_t`'s use, `cats`, `wiki`, `wk` with its mutex, `worker`,
+`start_next`, `demo_fill`, and everything under "interface".
+
+The two files meet in a header `places_fetch.h` that only these two files include (as the
+`ui_*.h` headers are used; nothing of it goes into `ptdl.h`). It declares:
+
+- `job_t` (renamed if a name without prefix in a header bothers the rules check)
+- a result of a map search (what `fetch_places()` writes into `wk` today: ok, skipped, stopped,
+  items, n, full_km, too_large, note, country, err, server) and the function that fills it
+- the function for the article: job in, text or `err` out
+- two questions the fetch asks while it works, answered by `places.c` under its mutex as
+  `flag(&wk.stop)` and `flag(&wk.shown)` do today: is the request still needed, is a places widget
+  shown
+
+`places_fetch.c` must not touch `wk`, `cats` or `wiki`: the worker in `places.c` calls the fetch,
+then writes the result into `wk` under the mutex and sets `done`, exactly as today. `put` is also
+used by `start_next`; declare it in the header or replace that one use, whichever is smaller.
+
+Rules for this ticket:
+
+- No change in behaviour: the same requests, in the same order, under the same conditions, with
+  the same log lines and texts. Code is moved, not rewritten; a function body changes only where
+  the hand-over through the result needs it. No fault found on the way is fixed here: report it.
+- Above all these stay exactly as they are: the position goes to a second server only while a
+  places widget is shown; a request no longer needed is broken off; the position is rounded
+  before it is sent; Wikipedia gets only a title.
+- The build must pick up the new file wherever `places.c` is named or found (app image, test
+  builds of `check.py`, the sanitize build).
+- The fuzz target `tools/check/fuzz/places.c` includes `src/places.c`; it gets the one more
+  `#include` its comment foresees, and must still reach the parsers. Its stand-ins and seeds stay.
+- `docs/development/architecture.md`: the table of files with the new file and both line counts,
+  and the sentences that say where the worker's flags and the servers live.
+- No `CHANGELOG.md` line and no version bump: a user notices nothing.
 
 ## Acceptance criteria
 
-- [ ] _To be written with the plan_
+- [ ] `places.c` and `places_fetch.c` are each under 600 lines; `python3 tools/check.py` passes
+      without `WARN rules` for them
+- [ ] `places_fetch.c` names neither `wk` nor `cats` nor `wiki`
+- [ ] `git diff main...` shows moved code: no changed condition, format string or constant in the
+      moved functions (say in the Log where a body had to change and why)
+- [ ] `python3 tools/check.py sanitize` passes
+- [ ] `python3 tools/check.py fuzz 120 places` passes, and the number of inputs per second is in
+      the range of a run on `main` before the change (name both numbers)
+- [ ] The touch cases for places pass (part of `check.py`)
+- [ ] `architecture.md` matches the files
 
 ## Verification
 
-_To be written with the plan._
+`python3 tools/check.py`, `python3 tools/check.py sanitize`, `python3 tools/check.py fuzz 120 places`
+in the working tree. Write each run's whole output to a file and read the result lines and the exit
+code; never pipe a check through `tail` or `head`. No other check may run on this machine at the
+same time: they share docker image names (T-0107).
+
+Not verifiable without the device and real servers: nothing new; the behaviour is the one of 0.7.7.
 
 ## Log
 
+- 2027-01-01 planner-fable: planned. The maintainer wants the split before the search for the failed
+  searches goes on (T-0108).
 - 2027-01-01 planner-fable: draft written when T-0098 took the file over the limit.
+- 2027-01-01 planner-fable: draft -> ready
 
 ## Result
