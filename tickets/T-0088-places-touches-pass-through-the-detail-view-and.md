@@ -2,14 +2,14 @@
 id: T-0088
 title: Places: touches pass through the detail view, and a category can stay on Loading
 type: bug
-state: review
+state: done
 tier: standard
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0087]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_common.h, tools/check/touch/cases.json]
-commits: []
+commits: [8817641]
 functional_test: pending
 ---
 
@@ -174,6 +174,30 @@ first one's article is filled from the second one's place when an answer arrives
 - [ ] Tap the radius while a category says "Loading places ...": the list that appears is for the new radius
 - [ ] Tap two categories and change the tab at once, or let the display go off; come back: the shown category gets its list without a tap
 
+## Review
+
+Independent review by the `ticket-reviewer` agent on 2027-01-01, with the ticket and the change and
+without the planner's opinion. Verdict: accept. It ran `python3 tools/check.py` (all PASS, touch 70
+of 70) and the runs against the slow scratch server, old code against new: `queue`, `radius`,
+`scroll` and `replaced --valgrind` fail with the old and pass with the new; the three `away`
+runs pass with the new. It found no path on which something loads for ever, nothing new that
+blocks the main loop, and no data shared with the worker without the mutex.
+
+Its findings and what the planner decided:
+
+1. Low: an article that waits is still asked for after its detail was closed, because the close
+   leaves it on loading. One article title leaves the device unneeded. Not in this ticket: T-0091.
+2. Low, older than this ticket: the sentence in `DOCS.md` "only while the widget is visible and the
+   display is on" is not strictly true for a request under way: when the first map server does not
+   answer, the second one is asked even if the display went off meanwhile. T-0091; to be decided
+   there whether the second try is dropped or the sentence says it.
+3. Low, older: a radius tapped while the position is missing can show the list of the old radius.
+   T-0091.
+4. Two places widgets share the place of the open detail. T-0091.
+5. The Result was empty: written by the planner below.
+
+The planner read both commits and accepts the ticket.
+
 ## Log
 
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
@@ -186,5 +210,14 @@ first one's article is filled from the second one's place when an answer arrives
 - 2027-01-01 ticket-builder: decided by the planner: the promise in DOCS.md stays ("Requests are made only while the widget is visible and the display is on"). Privacy ranks above getting every tapped list without a second look, so a waiting category or article is started only while a places widget is looked at, and otherwise set back so that the next look asks again.
 - 2027-01-01 ticket-builder: in_progress -> review. waiting requests are sent only while a places widget is looked at
 - 2027-01-01 wolkstein: finished ticket/T-0088 at 51d0dee51bb14378cf1b14b8654a84d528e7ad7b
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+The open detail takes every touch and scrolls; replaced and closed details leave no pointer
+behind; what waits for the running request is whatever is still loading, so nothing is lost, and
+it is sent only while a places widget is looked at, else set back and asked again at the next
+look. Shown by two new touch cases, by valgrind, and by runs against a slow local server without
+network (harness outside the repository, a copy in `/home/wolke/ptdl-harness/places/`). No case in
+the repository covers the waiting rule, because the demo mode never waits. Not tried: the real
+servers and the real display.

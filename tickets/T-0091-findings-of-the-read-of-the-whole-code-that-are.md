@@ -58,6 +58,17 @@ Each with where it is and how sure the reader was. None was reproduced.
 **Places**
 - The list's distances are refreshed only with a new request, so after a drive of up to 7.5 km
   (radius 50) list and detail disagree.
+- From the review of T-0088: an article that waits is still asked for after its detail was closed.
+- From the review of T-0088, a point of privacy: `DOCS.md` says requests are made only while the
+  widget is visible and the display is on. A request under way runs on, and when the first map
+  server does not answer, the second is asked even if the display went off meanwhile. Either the
+  second try is dropped then, or the sentence says it.
+- From the review of T-0088: a radius tapped while the position is missing can show the list of
+  the old radius under the new one.
+- From T-0088: two places widgets share the place of the open detail (`pl_item`), so the first
+  one's detail can get the other one's article.
+- No check in the repository covers requests that wait (the demo mode never waits); the harness
+  with a slow server is outside the repository.
 - The results of a category keep the memory for all elements the server sent (up to about 265 kB),
   though 60 are used: up to 1.9 MB over seven categories.
 
