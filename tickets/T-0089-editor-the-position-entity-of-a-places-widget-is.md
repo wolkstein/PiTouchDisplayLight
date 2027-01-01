@@ -2,14 +2,14 @@
 id: T-0089
 title: Editor: the position entity of a places widget is lost on saving, and two more faults
 type: bug
-state: review
+state: done
 tier: standard
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0088]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/web/editor.html, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ptdl.h, tools/check/editor.js, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [7d34432]
 functional_test: pending
 ---
 
@@ -161,6 +161,35 @@ Behaviour to note:
 - [ ] In the editor: with the app stopped, "Discard" shows that the layout could not be loaded and "Save and show" cannot be pressed; with the app running again, "Discard" brings the form back
 - [ ] In the editor: a tab name longer than 31 bytes (31 letters, fewer with umlauts) is shown cut after leaving its field, and is saved so; on an iPhone or in Safari too, if one is at hand
 
+## Review
+
+Independent review by the `ticket-reviewer` agent on 2027-01-01 of the first commit, with the ticket
+and the change and without the planner's opinion. Verdict: return to the builder. It ran
+`python3 tools/check.py` (all PASS), the editor check against the old and the new editor, renders
+of five layouts with long tab names, and the editor in WebKit, Chromium and Firefox with real key
+events (Playwright).
+
+Its findings and what the planner decided:
+
+1. Medium, new with the change: in WebKit a tab name that was cut while typing was shown cut but
+   never renamed, and "Saved" was reported. Returned; the name is now cut when the field is left.
+2. Low: an answer that is JSON but no layout (`200 {}`, which the app sends when it cannot build
+   the layout) counted as loaded. Returned and fixed here, as part of the ticket's second fault.
+3. Low, older: Save stayed enabled while "Discard" was loading. Returned and fixed here. What is
+   typed during a load is still dropped when it ends: T-0091.
+4. Low: a widget changed to places kept its old entity as the source of the position. Decided: a
+   change of type to or from places clears the entity. Fixed here.
+5. Cosmetic: the cut while typing could skip a character. Gone with 1.
+
+The planner read the second commit and ran `python3 tools/check.py` on it (all nine steps PASS,
+touch 70 of 70). The builder showed each of the four points failing before and passing after, point
+1 in the three browser engines. The second commit was not given to the reviewer again: it does
+what the findings asked and no more. Accepted.
+
+Left open, older than this ticket and found by the builder: in WebKit the first click on Save is
+lost while a field with unsaved typing has the focus; the second click saves, and nothing is
+reported as saved that was not. T-0091.
+
 ## Log
 
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
@@ -172,5 +201,12 @@ Behaviour to note:
 - 2027-01-01 ticket-builder: four points from the independent review fixed: tab name cut on "change" only (WebKit), an answer without widgets is not loaded, no save while loading, a type change to or from places clears the entity. Open, older than this ticket: WebKit loses the first click on Save when a field with unsaved typing has focus.
 - 2027-01-01 ticket-builder: in_progress -> review. review points fixed
 - 2027-01-01 wolkstein: finished ticket/T-0089 at e71084624e0b59863b0f6ee362c232705c18375c
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+The three faults are fixed, and three more that the independent review found on the way. Shown
+by new cases of the editor check, each failing with the old editor; by renders of layouts with
+long tab names; and for the tab name by real key events in WebKit, Chromium and Firefox. The
+browser scripts are outside the repository (a copy in `/home/wolke/ptdl-harness/editor-browser/`).
+Not tried: Safari itself, the Home Assistant app on iOS, the editor inside Home Assistant.

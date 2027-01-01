@@ -46,6 +46,15 @@ Each with where it is and how sure the reader was. None was reproduced.
   outside 0 to 4; `max <= min`; a trip meter of size third or quarter; names, units and entity ids
   longer than their fields, cut possibly inside a character.
 
+- From T-0089: in WebKit (Safari, the Home Assistant app on iOS) the first click on Save is lost
+  while a field with unsaved typing has the focus, because `render()` sets the button's text again
+  between mouse-down and mouse-up; the second click saves. The builder's probe: set the text only
+  when it differs.
+- From T-0089: what is typed while "Discard" loads is dropped when the answer arrives.
+- From T-0089: the editor check uses a stand-in page that behaves like Chromium; a fault of one
+  browser engine is not seen by it. A check in real engines exists only outside the repository.
+- From T-0089: on the panel a long tab name is clipped at both ends of its button.
+
 **Trip meter**
 - The reading of the source is stored only at start, reset and a change of the price. If the
   source starts again from 0 while the app is down, what the running trip had counted is lost.
