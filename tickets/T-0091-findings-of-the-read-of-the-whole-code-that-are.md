@@ -59,6 +59,13 @@ Each with where it is and how sure the reader was. None was reproduced.
   the editor's server: `web.c` and the parsing of real server answers in `places.c` never run with
   the sanitizers (the second is for T-0097).
 
+- From T-0096: the build on Ubuntu (gcc 13) gives two `-Wformat-truncation` warnings the Alpine
+  build does not: `main.c:340` (`touch_used[160]`, a shown and logged text may be cut) and
+  `integrations/aferiy_p280/ui_aferiy_p280.c:123` (`"%s h"`). The five `gcc -fanalyzer` reports
+  (`ui.c:166/246/322`, `png_out.c:57`, `ha.c:546`) were judged false by the builder and not checked
+  by a second reader. Unchecked: whether `actions/checkout@v4` in the workflows is out of date
+  (see T-0100).
+
 **Trip meter**
 - The reading of the source is stored only at start, reset and a change of the price. If the
   source starts again from 0 while the app is down, what the running trip had counted is lost.

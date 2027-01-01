@@ -2,14 +2,14 @@
 id: T-0096
 title: Static analysis on GitHub: CodeQL for the C code, the editor's script and the tools
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0092]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, .github/workflows/check.yaml, pi_touch_display_light/Dockerfile, pi_touch_display_light/CMakeLists.txt]
-commits: []
+commits: [964194e]
 functional_test: pending
 ---
 
@@ -144,5 +144,21 @@ headers, which CodeQL therefore reads. They lie outside the checkout.
 - 2027-01-01 ticket-builder: functional test pending -> pending
 - 2027-01-01 ticket-builder: in_progress -> review. CodeQL workflow and docs; build shown on ubuntu:24.04; analyzer reports no fault
 - 2027-01-01 wolkstein: finished ticket/T-0096 at 0132f911bc9be5c5914d15c91cf5a074462398aa
+- 2027-01-01 planner-fable: reviewed. Read the workflow and the three documentation changes; the row in
+  `architecture.md` is outside the scope as written and is right to have. The file parses as YAML
+  with the three languages, nothing under `pi_touch_display_light/` changed, and `python3
+  tools/check.py` passed in the working tree in all nine steps (touch 70 of 70). Not repeated by
+  the planner: the build in a fresh ubuntu:24.04 and the analyzer run. The builder's reasons why
+  the five analyzer reports are false were read, not checked against the code. Accepted; `gcc
+  -fanalyzer` does not go into the check. Whether CodeQL sees the build shows only on GitHub.
+  Before the push the maintainer read out that code scanning is at "needs setup", so the default
+  setup is off.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+`.github/workflows/codeql.yaml` analyses the C code (built on the runner, LVGL before the analysis
+starts), the editor's script and the Python tools on pushes to `main`, pull requests and weekly;
+`building.md` says where the results are and that a finding becomes a ticket. `gcc -fanalyzer`
+gave five reports in three files, all judged false by the builder, and stays out of the check.
+Not seen yet: a run on GitHub.
