@@ -2,14 +2,14 @@
 id: T-0081
 title: Documentation: the app is found stopped with nothing in its log, and a net for it
 type: docs
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/PROJECT.md, docs/development/building.md]
-commits: []
+commits: [a724379]
 functional_test: pending
 ---
 
@@ -141,5 +141,8 @@ the net on the maintainer's device).
   states no cause for the kernel's kills, the YAML is the one that was tried on the device (with
   the English id of the sensor), and the README names the new case.
 - 2027-01-01 wolkstein: finished ticket/T-0081 at 56b9bc40b4802245bceb783d400670537f70cec0
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+`DOCS.md` has a third case under "When something does not work": the app is stopped and its log has no closing line, with the signs in the three logs, what happened, and an automation for Home Assistant that starts the app when it is not running. It states no cause for the kernel's kills. The README names the case, `docs/PROJECT.md` calls the restarts explained. Version 0.7.5, documentation only.
