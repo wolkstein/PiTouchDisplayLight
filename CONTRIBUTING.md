@@ -36,7 +36,8 @@ Before you start, please read:
   pull request contains the ticket, moved to `review`, with its verification written down honestly: what you ran, and what you could not
   check (for example anything that needs the display hardware).
 - For a bug fix, the ticket shows the evidence for the cause, not only the change.
-- CI runs `python3 tools/tickets.py check`.
+- CI runs `python3 tools/tickets.py check`, and CodeQL reads the code of a pull request; what it finds is
+  looked at in the review.
 - The public issue "Functional tests" lists what still has to be tried for real, so it shows what has
   been tried and what has not; it is generated from the tickets.
 - Everything in the repository is in English.

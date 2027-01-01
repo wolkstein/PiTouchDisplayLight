@@ -1,0 +1,55 @@
+# Static analysis with CodeQL: the C code of the app, the script of the editor and the Python of tools/.
+# Results: Security, Code scanning. See docs/development/building.md.
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 1"      # Mondays: new queries find things in code that did not change
+
+permissions:
+  contents: read
+  security-events: write      # upload the results
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: c-cpp
+            build-mode: manual
+          - language: javascript-typescript     # also reads the script in web/editor.html
+            build-mode: none
+          - language: python
+            build-mode: none
+    steps:
+      - uses: actions/checkout@v4
+
+      # CodeQL reads what is compiled between its init and analyze steps. LVGL is not ours, so it is built
+      # before init. The build is outside the checkout; the app is built here for the analysis only.
+      - name: Build LVGL
+        if: matrix.language == 'c-cpp'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libdrm-dev libcjson-dev libcurl4-openssl-dev
+          cmake -S pi_touch_display_light -B "$RUNNER_TEMP/build" -DCMAKE_BUILD_TYPE=MinSizeRel
+          cmake --build "$RUNNER_TEMP/build" --target lvgl -j"$(nproc)"
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Build the app
+        if: matrix.language == 'c-cpp'
+        run: cmake --build "$RUNNER_TEMP/build" -j"$(nproc)"
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

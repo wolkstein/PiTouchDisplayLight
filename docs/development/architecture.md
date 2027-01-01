@@ -20,6 +20,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/image.yaml` | Builds and publishes the image on pushes that touch the app |
 | `.github/workflows/tickets.yaml` | Runs `tools/tickets.py check` |
 | `.github/workflows/tests.yaml` | Writes the open functional tests into a GitHub issue with `tools/tickets.py testplan --github` (GitHub part: `tools/tickets_github.py`) |
+| `.github/workflows/codeql.yaml` | CodeQL on the C code, the editor's script and `tools/`, see [building.md](building.md) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, `editor.js`, which types into the editor without a browser, and `sanitize/`, the build with AddressSanitizer and UndefinedBehaviorSanitizer of `check.py sanitize`, see [building.md](building.md) |
 | `tools/test_touch.py`, `tools/check/touch/` | The scripted finger: the test that runs the cases (`cases.json`) on small panels (`switches.json`, `trip.json`, `places.json`), and the test build with `finger.c`, see below |

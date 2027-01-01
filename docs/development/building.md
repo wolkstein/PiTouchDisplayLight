@@ -131,6 +131,19 @@ layout and the `env` of the case.
 A fault in our code is fixed, not suppressed. A report inside LVGL, cJSON or libcurl that the app does not
 cause gets a suppression with the reason beside it.
 
+## Static analysis on GitHub (CodeQL)
+
+CodeQL reads the code without running it. `.github/workflows/codeql.yaml` runs it on every push to
+`main`, on pull requests and once a week: the C code of the app, the script of the editor and the Python
+of `tools/`. It is not part of `python3 tools/check.py` and there is nothing to run locally.
+
+The results are on GitHub under Security, Code scanning. A finding becomes a ticket like any other fault:
+its cause is looked at first, and it is fixed or, with the reason, dismissed there.
+
+For C, CodeQL reads only what is compiled while it watches. The workflow therefore builds the app on the
+Ubuntu runner, with LVGL built before the analysis starts, so that LVGL's sources are not analysed. This
+is not the release build (Alpine, `Dockerfile`).
+
 ## Build
 
 ```

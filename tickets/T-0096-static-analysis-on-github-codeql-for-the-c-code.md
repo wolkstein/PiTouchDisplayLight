@@ -2,7 +2,7 @@
 id: T-0096
 title: Static analysis on GitHub: CodeQL for the C code, the editor's script and the tools
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -69,20 +69,71 @@ scanning, of the repository.
 
 ## Acceptance criteria
 
-- [ ] The build commands of the workflow build the app in a fresh container of `ubuntu:24.04`, shown with the output
-- [ ] The workflow file is valid YAML and passes `python3 tools/check.py` (its YAML step)
-- [ ] The Verification says what `gcc -fanalyzer` reported on the app's own files
-- [ ] Nothing under `pi_touch_display_light/` is changed
+- [x] The build commands of the workflow build the app in a fresh container of `ubuntu:24.04`, shown with the output
+- [x] The workflow file is valid YAML and passes `python3 tools/check.py` (its YAML step)
+- [x] The Verification says what `gcc -fanalyzer` reported on the app's own files
+- [x] Nothing under `pi_touch_display_light/` is changed
 
 ## Verification
 
-The container build and the analyzer try with their output. The workflow itself runs only on
-GitHub: say what the maintainer has to look at after the push.
+**Documentation the workflow rests on** (read 2027-01-01):
+- `github/codeql-action`, README on `main` and `init/action.yml`: v4 is the latest major version (v3 still supported), runs on
+  node24; `security-events: write`, `contents: read` in addition only for private repositories (kept for the checkout,
+  as the other workflows have it); build modes `none`, `autobuild`, `manual`; with `manual` the build steps stand between
+  `init` and `analyze`. Latest bundle then: CodeQL 2.27.7.
+- docs.github.com, "Workflow configuration options for code scanning": `paths` and `paths-ignore` do not work for C that is
+  built; "For analysis where code is built, if you want to limit code scanning to specific directories in your project, you
+  must specify appropriate build steps in the workflow." Hence LVGL is built before `init`, and no configuration file.
+- docs.github.com, "CodeQL code scanning for compiled languages" and "CodeQL build options and steps for compiled
+  languages" (identifiers, manual build); codeql.github.com, "Supported languages and frameworks" (`.html` is read for
+  JavaScript).
+- `actions/checkout@v4` as in the other workflows (the latest release is v7.0.1; not changed here).
+
+**Build on Ubuntu**, in a fresh `ubuntu:24.04` container with the repository mounted read-only (gcc 13.3.0, cmake 3.28.3).
+The container first got `build-essential cmake git ca-certificates pkg-config`, which the runner has already, then the
+workflow's commands:
+
+```
+== lvgl step: ok, app objects built by it: 0
+[100%] Linking C executable pi-touch-display-light
+[100%] Built target pi-touch-display-light
+-rwxr-xr-x 1 root root 1098552 /tmp/runner/build/pi-touch-display-light
+== second step: app objects 19, other objects 0, warnings 28
+```
+
+So the step that CodeQL watches compiles the 19 files of the app and nothing of LVGL. The warnings are LVGL's `#warning`
+lines from its headers, and two `-Wformat-truncation` warnings in our files that the Alpine build does not give (below).
+
+**`python3 tools/check.py`**: every step PASS (build, render 17 pictures, budgets, mock test, touch 70 of 70, YAML files
+7 files, editor script, rules, tickets).
+
+**`gcc -fanalyzer`** (13.3.0), by hand, on every file under `src/` with the compile command of the build (MinSizeRel), and
+once more with `-O0`. Nothing was changed because of it.
+
+| File and line | Report | In which run | Assessment |
+|---|---|---|---|
+| `ui.c:166`, `:246`, `:322` | NULL dereference of `def_of(w)` | both (`-O0` also a second column in 246 and 322) | False: `w->ui` is set only by `widget_build`, after `def_of` gave an entry |
+| `png_out.c:57` (`-O0`: `:56`) | use of uninitialized `raw` | both, twice each | False: the loop above writes all `h * (1 + 3w)` bytes |
+| `ha.c:546` | NULL dereference of `l` in `ptdl_ha_demo` | `-O0` only | False: the same `ptdl_entity_get` call returned non-NULL in the line above and changes nothing |
+
+Also printed, by plain `-Wall -Wextra` on Ubuntu, not by the analyzer:
+- `main.c:340`: `"%s %s"` of touch path and name may be cut in `touch_used[160]`. Possible, harmless (a text for the log
+  and the test screen).
+- `integrations/aferiy_p280/ui_aferiy_p280.c:123`: `"%s h"` may be cut. Possible only for a number longer than any
+  duration of a battery, harmless.
+
+No report is a fault. Recommendation: do not add `-fanalyzer` to the check.
+
+**Not verified:** the workflow itself and CodeQL were not run (no GitHub, and the CodeQL CLI was not installed). So it is
+not shown that the extraction sees the build, or that no result points into an LVGL header: the app's files include LVGL's
+headers, which CodeQL therefore reads. They lie outside the checkout.
 
 ## Functional test
 
 - [ ] After the push: the workflow "CodeQL" ends green on GitHub
 - [ ] Under Security, Code scanning, the results are there; what it lists is told to the planner, who makes tickets from it
+- [ ] Under Settings, code security, CodeQL "default setup" is not enabled: with it, GitHub rejects the upload of this workflow
+- [ ] The run "Analyze (c-cpp)" names the files of the app as scanned, and no result lies in LVGL
 
 ## Log
 
@@ -90,5 +141,8 @@ GitHub: say what the maintainer has to look at after the push.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0096
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. CodeQL workflow and docs; build shown on ubuntu:24.04; analyzer reports no fault
+- 2027-01-01 wolkstein: finished ticket/T-0096 at 0132f911bc9be5c5914d15c91cf5a074462398aa
 
 ## Result
