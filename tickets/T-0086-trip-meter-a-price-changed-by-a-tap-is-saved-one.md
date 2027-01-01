@@ -2,7 +2,7 @@
 id: T-0086
 title: Trip meter: a price changed by a tap is saved one tap late
 type: bug
-state: ready
+state: in_progress
 tier: small
 review: planner
 created: 2027-01-01
@@ -56,5 +56,6 @@ The touch test with the new case, or the same try by hand with the scripted fing
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0086
 
 ## Result
