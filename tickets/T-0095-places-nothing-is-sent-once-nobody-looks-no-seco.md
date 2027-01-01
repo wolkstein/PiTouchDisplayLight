@@ -1,9 +1,9 @@
 ---
 id: T-0095
-title: "Places: nothing is sent once nobody looks (second map server, article of a closed detail)"
+title: Places: nothing is sent once nobody looks (second map server, article of a closed detail)
 type: bug
-state: draft
-tier: small
+state: ready
+tier: standard
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
@@ -76,5 +76,6 @@ _None: the paths need a map server that does not answer._
 
 - 2027-01-01 planner-fable: written from findings 1 and 2 of the independent review of T-0088, taken
   out of T-0091 because they touch a promise on privacy.
+- 2027-01-01 planner-fable: draft -> ready
 
 ## Result
