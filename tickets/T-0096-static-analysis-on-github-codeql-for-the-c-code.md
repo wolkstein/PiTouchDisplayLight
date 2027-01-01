@@ -130,9 +130,9 @@ headers, which CodeQL therefore reads. They lie outside the checkout.
 
 ## Functional test
 
-- [ ] After the push: the workflow "CodeQL" ends green on GitHub
+- [x] After the push: the workflow "CodeQL" ends green on GitHub
 - [ ] Under Security, Code scanning, the results are there; what it lists is told to the planner, who makes tickets from it
-- [ ] Under Settings, code security, CodeQL "default setup" is not enabled: with it, GitHub rejects the upload of this workflow
+- [x] Under Settings, code security, CodeQL "default setup" is not enabled: with it, GitHub rejects the upload of this workflow
 - [ ] The run "Analyze (c-cpp)" names the files of the app as scanned, and no result lies in LVGL
 
 ## Log
@@ -154,6 +154,8 @@ headers, which CodeQL therefore reads. They lie outside the checkout.
   Before the push the maintainer read out that code scanning is at "needs setup", so the default
   setup is off.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 planner-fable: functional test, ticked item(s) 1. read by the planner from the public API after the maintainer's push: CodeQL success; Analyze (c-cpp) 137 s, (javascript-typescript) 74 s, (python) 54 s
+- 2027-01-01 maintainer: functional test, ticked item(s) 3. the maintainer read out the security overview before the push: code scanning at 'needs setup'; the upload was not rejected (the run is green)
 
 ## Result
 
