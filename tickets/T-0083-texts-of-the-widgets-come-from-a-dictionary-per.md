@@ -2,7 +2,7 @@
 id: T-0083
 title: Texts of the widgets come from a dictionary per widget: the mechanism and a first widget
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -132,5 +132,6 @@ taking one German text out in a scratch copy.
 - 2027-01-01 planner-fable: 0.7.7 and 0.7.8 went to the places widget (T-0098 to T-0108); this ticket
   is version 0.7.9. Since it was written `places.c` was split (T-0101): `places_fetch.c` is one more
   file that must keep building (scope 4).
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0083
 
 ## Result
