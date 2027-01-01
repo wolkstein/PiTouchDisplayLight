@@ -1,5 +1,6 @@
 /* Trip meter: counts what a total has gained since it was started, with an adjustable price */
 #include "ui_trip.h"
+#include "ui_trip_text.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,9 +15,10 @@ typedef struct {
 static void fmt_duration(char * out, size_t len, long s)
 {
     long d = s / 86400, h = s / 3600 % 24, m = s / 60 % 60;
-    if(d) snprintf(out, len, "%ld d %ld h", d, h);
-    else if(h) snprintf(out, len, "%ld h %02ld min", h, m);
-    else snprintf(out, len, "%ld min", m);
+    const char * hours = ptdl_tr(trip_text[TRIP_HOURS]), * minutes = ptdl_tr(trip_text[TRIP_MINUTES]);
+    if(d) snprintf(out, len, "%ld %s %ld %s", d, ptdl_tr(trip_text[TRIP_DAYS]), h, hours);
+    else if(h) snprintf(out, len, "%ld %s %02ld %s", h, hours, m, minutes);
+    else snprintf(out, len, "%ld %s", m, minutes);
 }
 
 static void trip_update(ptdl_widget_t * w, const ptdl_entity_t * e)
@@ -49,22 +51,21 @@ static void trip_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     if(u->cost) {
         if(show) {
             snprintf(buf, sizeof buf, "%.2f %s", (v < 0 ? 0 : v) * t->price, w->currency);
-            if(ptdl_info.german) for(char * p = buf; *p; p++) if(*p == '.') *p = ',';
+            localize_decimal(buf);
             lv_label_set_text(u->cost, buf);
         }
         else lv_label_set_text(u->cost, "");
-        snprintf(buf, sizeof buf, u->wide ? "%.1f ct/%s" : "%.1f ct", t->price * 100, unit_of(w, e));
-        if(ptdl_info.german) for(char * p = buf; *p; p++) if(*p == '.') *p = ',';
+        snprintf(buf, sizeof buf, u->wide ? "%.1f %s/%s" : "%.1f %s", t->price * 100, ptdl_tr(trip_text[TRIP_CENT]), unit_of(w, e));
+        localize_decimal(buf);
         lv_label_set_text(u->price, buf);
     }
     time_t now = time(NULL);
     long run = t->elapsed + (t->state == PTDL_TRIP_RUNNING && t->from && now > t->from ? (long)(now - t->from) : 0);
     fmt_duration(dur, sizeof dur, run);
-    bool de = ptdl_info.german;
-    if(t->state == PTDL_TRIP_STOPPED) snprintf(buf, sizeof buf, "%s", de ? "Bereit" : "Ready");
+    if(t->state == PTDL_TRIP_STOPPED) snprintf(buf, sizeof buf, "%s", ptdl_tr(trip_text[TRIP_READY]));
     else {
         bool timed = t->from || t->elapsed;     /* neither: a damaged record, no time is known */
-        snprintf(buf, sizeof buf, "%s%s%s", t->state == PTDL_TRIP_RUNNING ? (de ? "Läuft" : "Running") : (de ? "Pausiert" : "Paused"),
+        snprintf(buf, sizeof buf, "%s%s%s", ptdl_tr(trip_text[t->state == PTDL_TRIP_RUNNING ? TRIP_RUNNING : TRIP_PAUSED]),
                  timed ? "  ·  " : "", timed ? dur : "");
     }
     lv_label_set_text(u->state, buf);
@@ -72,17 +73,18 @@ static void trip_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     if(t->since) {
         struct tm tm;
         localtime_r(&t->since, &tm);
-        lv_label_set_text_fmt(u->since, de ? "seit %d.%d. %02d:%02d" : "since %d/%d %02d:%02d", tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+        lv_label_set_text_fmt(u->since, ptdl_tr(trip_text[TRIP_SINCE]), tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
     }
-    else lv_label_set_text(u->since, ok || is_unavailable(e) == false ? "" : (de ? "Quelle nicht erreichbar" : "Source unavailable"));
+    else lv_label_set_text(u->since, ok || is_unavailable(e) == false ? "" : ptdl_tr(trip_text[TRIP_NO_SOURCE]));
     /* A momentary reading such as power in W is not something a trip meter can count */
     const char * sc = ptdl_entity_attr_str(e, "state_class");
     if(sc && !strcmp(sc, "measurement")) {
-        lv_label_set_text(u->since, de ? "Quelle ist ein Messwert, kein Zähler" : "Source is a reading, not a meter");
+        lv_label_set_text(u->since, ptdl_tr(trip_text[TRIP_NOT_A_METER]));
         lv_obj_set_style_text_color(u->since, lv_color_hex(0xf0913a), 0);
     }
     else lv_obj_set_style_text_color(u->since, lv_color_hex(COL_DIM), 0);
-    lv_label_set_text(u->go_lbl, t->state == PTDL_TRIP_RUNNING ? (de ? "Pause" : "Pause") : t->state == PTDL_TRIP_PAUSED ? (de ? "Weiter" : "Resume") : "Start");
+    int go = t->state == PTDL_TRIP_RUNNING ? TRIP_PAUSE : t->state == PTDL_TRIP_PAUSED ? TRIP_RESUME : TRIP_START;
+    lv_label_set_text(u->go_lbl, ptdl_tr(trip_text[go]));
     lv_obj_set_style_bg_color(u->go, lv_color_hex(t->state == PTDL_TRIP_RUNNING ? COL_TRACK : w->color), 0);
     lv_obj_set_style_text_color(u->go_lbl, lv_color_hex(t->state == PTDL_TRIP_RUNNING ? COL_TEXT : COL_DARK), 0);
 }
@@ -129,7 +131,7 @@ static void trip_reset_hint(lv_event_t * ev)
     ptdl_widget_t * w = lv_event_get_user_data(ev);
     trip_ui_t * u = w->ui;
     if(ptdl_screen_off) return;
-    lv_label_set_text(u->since, ptdl_info.german ? "Zum Nullen gedrückt halten" : "Hold to set to zero");
+    lv_label_set_text(u->since, ptdl_tr(trip_text[TRIP_HOLD_HINT]));
 }
 
 static lv_obj_t * trip_button(lv_obj_t * parent, int x, int y, int bw, uint32_t color, const char * text, lv_obj_t ** lbl)
@@ -196,10 +198,10 @@ static void trip_build(ptdl_widget_t * w, int width)
         u->cost = label(u->base.card, wide ? f_l : f_m, COL_TEXT, "");
         lv_obj_align(u->cost, LV_ALIGN_TOP_RIGHT, 0, wide ? 184 : 190);
     }
-    u->go = trip_button(u->base.card, 0, by, bw, w->color, "Start", &u->go_lbl);
+    u->go = trip_button(u->base.card, 0, by, bw, w->color, ptdl_tr(trip_text[TRIP_START]), &u->go_lbl);
     lv_obj_add_event_cb(u->go, trip_go, LV_EVENT_CLICKED, w);
     /* Reset needs a long press, so a stray touch cannot wipe the count */
-    const char * txt = ptdl_info.german ? (inner > 400 ? "Null (halten)" : "Null") : (inner > 400 ? "Zero (hold)" : "Zero");
+    const char * txt = ptdl_tr(trip_text[inner > 400 ? TRIP_ZERO_HOLD : TRIP_ZERO]);
     lv_obj_t * r = trip_button(u->base.card, bw + 10, by, inner - bw - 10, COL_TRACK, txt, NULL);
     lv_obj_add_event_cb(r, trip_reset, LV_EVENT_LONG_PRESSED, w);
     lv_obj_add_event_cb(r, trip_reset_hint, LV_EVENT_SHORT_CLICKED, w);

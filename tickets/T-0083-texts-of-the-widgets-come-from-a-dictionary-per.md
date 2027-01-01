@@ -2,7 +2,7 @@
 id: T-0083
 title: Texts of the widgets come from a dictionary per widget: the mechanism and a first widget
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -101,18 +101,43 @@ Not in scope: a third language, the editor, the log, `DOCS.md`.
 
 ## Acceptance criteria
 
-- [ ] `ptdl_info.german` no longer exists; the language is `ptdl_info.lang`
-- [ ] `ui.c` and `ui_trip.c` contain no text in two languages and no `german` or `de ?`
-- [ ] A row without a German text shows the English one (tried, and said how)
-- [ ] All rendered pictures are identical to those before the change, pixel for pixel
-- [ ] D-028 is recorded; the architecture document and the README of the integrations describe the dictionaries
-- [ ] `python3 tools/check.py` passes
+- [x] `ptdl_info.german` no longer exists; the language is `ptdl_info.lang`
+- [x] `ui.c` and `ui_trip.c` contain no text in two languages and no `german` or `de ?`
+- [x] A row without a German text shows the English one (tried, and said how)
+- [x] All rendered pictures are identical to those before the change, pixel for pixel
+- [x] D-028 is recorded; the architecture document and the README of the integrations describe the dictionaries
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
 Render all pictures before the change and after it (`python3 tools/check.py render`, see
 `docs/development/building.md`) and compare them file by file; say how. Try the fallback once by
 taking one German text out in a scratch copy.
+
+Done by the builder (ticket-builder):
+
+- `python3 tools/check.py render` before and after the change: `diff -r` of the two folders reports nothing,
+  all 17 pictures are byte-identical.
+- Those renders show the German trip widget in one state only. A script outside the repository
+  (`compare.py`, in the builder's scratch folder) drew 18 more German pictures with an image of the
+  unchanged HEAD and with the new one: trip meters stopped, running and paused, narrow and full width,
+  with and without price, without data, and 12 dates that cover every month and every weekday. All
+  identical; `running`, `nodata`, `nodata-paused` and `date-03` were looked at.
+- Not drawn: the hold hint, "Quelle ist ein Messwert, kein Zähler" and the connection states other than
+  "no token". For `ui.c` and `ui_trip.c` every string literal of the old file is in the new file or in
+  its dictionary, except the five duration and price formats, which now take the unit as `%s`.
+- Fallback: in a scratch copy the German text was taken out of the rows Monday, Ready and Zero (hold),
+  the image built and a German panel drawn: it shows "Monday, 15. Juni", "Ready" and "Zero (hold)",
+  the rest stays German.
+- `python3 tools/check.py sanitize`: exit 0, sanitizer build, 17 pictures and 71 of 71 touch cases pass.
+- `python3 tools/check.py fuzz 20`: exit 0, config, ha, places, web and ws pass.
+- Warnings: the build step reports none with the project's flags (`-Wall -Wextra`, which do not include
+  `-Wformat-nonliteral`).
+- `python3 tools/check.py`, with the ticket in `review`: exit 0, every step `PASS`.
+- Not verified: anything on the device.
+
+Note: the ticket names two places in `config.c` that set the language. There is one (`apply_panel`); the
+app options reach it through the layout they are copied into.
 
 ## Functional test
 
@@ -133,5 +158,8 @@ taking one German text out in a scratch copy.
   is version 0.7.9. Since it was written `places.c` was split (T-0101): `places_fetch.c` is one more
   file that must keep building (scope 4).
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0083
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. dictionaries in ui_text.h and ui_trip_text.h, ptdl_tr and the table of languages in config.c, D-028, 0.7.9; pictures unchanged
+- 2027-01-01 wolkstein: finished ticket/T-0083 at fd395d76f0544987fc983b5cb0139dc65cae63df
 
 ## Result

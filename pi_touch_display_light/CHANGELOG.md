@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.9
+
+- The texts of the panel come from dictionaries, one for each widget as they are moved there, which
+  prepares further languages. Nothing on the panel changes.
+
 ## 0.7.8
 
 - Places: when a search fails, the log says why: one line for each map server that gave no list, with its name and

@@ -227,7 +227,7 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
     int total = cJSON_GetArraySize(els), n = 0;
     ptdl_place_t * items = calloc((size_t)(total ? total : 1), sizeof *items);
     if(!items) { cJSON_Delete(root); return false; }
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     cJSON_ArrayForEach(el, els) {
         const cJSON * tags = cJSON_GetObjectItemCaseSensitive(el, "tags"), * pos = cJSON_GetObjectItemCaseSensitive(el, "center");
         const char * cc = cJSON_IsObject(tags) ? tag(tags, "ISO3166-1") : NULL;

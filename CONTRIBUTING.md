@@ -16,6 +16,9 @@ Before you start, please read:
 4. [docs/development/building.md](docs/development/building.md): what you need to install, and how
    to build and check.
 
+Translations of a widget into a further language are a welcome contribution, also for one widget alone:
+see [To add a language](docs/development/architecture.md#to-add-a-language).
+
 ## How a contribution gets in
 
 - A pull request for a typo or a single sentence needs no ticket from you. The maintainer writes a

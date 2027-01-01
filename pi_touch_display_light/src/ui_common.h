@@ -45,6 +45,7 @@ lv_obj_t * label(lv_obj_t * parent, const lv_font_t * font, uint32_t color, cons
 bool is_unavailable(const ptdl_entity_t * e);
 bool state_number(const ptdl_entity_t * e, double * out);
 void fmt_number(char * out, size_t len, double v, int decimals);
+void localize_decimal(char * s);     /* points become commas where the language writes a decimal comma */
 const char * unit_of(const ptdl_widget_t * w, const ptdl_entity_t * e);
 const char * name_of(const ptdl_widget_t * w);
 const char * weekday(int wday, bool full);

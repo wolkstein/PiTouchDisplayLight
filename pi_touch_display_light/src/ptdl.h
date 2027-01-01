@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.7.8"
+#define PTDL_VERSION "0.7.9"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -15,6 +15,11 @@
 #define PTDL_MAX_ENTITIES 64
 #define PTDL_FC_HOURLY    6
 #define PTDL_FC_DAILY     5
+
+/* Languages of the panel. The texts of the widgets are in their dictionaries, *_text.h; what belongs
+ * to a language as such is in the table in config.c */
+enum { PTDL_LANG_EN, PTDL_LANG_DE, PTDL_LANG_N };
+typedef const char * const ptdl_text_t[PTDL_LANG_N];     /* one text, in the order of the languages */
 
 typedef enum { PTDL_W_WEATHER, PTDL_W_GAUGE, PTDL_W_BAR, PTDL_W_VALUE, PTDL_W_SWITCH, PTDL_W_WEATHER_COMPACT, PTDL_W_ENERGY, PTDL_W_TRIP, PTDL_W_PLACES,
                PTDL_W_AFERIY_P280 } ptdl_wtype_t;
@@ -64,7 +69,7 @@ typedef struct {
     bool ha_token;              /* SUPERVISOR_TOKEN is set */
     bool snapshot;
     bool hardware_test;
-    bool german;
+    int lang;                   /* PTDL_LANG_* */
     int screen_off_minutes;     /* 0 = display stays on */
     char tabs[PTDL_MAX_TABS][32];
     int ntabs;
@@ -164,6 +169,8 @@ int ptdl_config_panel_save(const char * json, size_t len);
 void ptdl_trip_load(ptdl_widget_t * w);
 void ptdl_trip_save(const ptdl_widget_t * w);
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
+const char * ptdl_tr(const ptdl_text_t t);     /* in the current language; English where the row has none */
+bool ptdl_decimal_comma(void);                 /* the current language writes one */
 
 /* ha.c */
 void ptdl_ha_init(void);

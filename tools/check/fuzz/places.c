@@ -140,7 +140,7 @@ static void check_list(const ptdl_places_t * r)
     fuzz_read_str(r->country);
     for(int i = 0; i < r->n; i++) {
         const ptdl_place_t * p = &r->items[i];
-        fuzz_require(ptdl_place_kind(p->kind, ptdl_info.german)[0], "a place of no kind");
+        fuzz_require(ptdl_place_kind(p->kind, ptdl_info.lang == PTDL_LANG_DE)[0], "a place of no kind");
         fuzz_read_str(p->name); fuzz_read_str(p->info); fuzz_read_str(p->addr); fuzz_read_str(p->hours);
         fuzz_read_str(p->web); fuzz_read_str(p->phone);
         ptdl_geo_km(LAT, LON, p->lat, p->lon);
@@ -153,7 +153,7 @@ int LLVMFuzzerTestOneInput(const uint8_t * data, size_t size)
 {
     if(!size) return 0;
     int cat = (data[0] & 7) % PTDL_PL_CATS;
-    ptdl_info.german = data[0] & 8;
+    ptdl_info.lang = data[0] & 8 ? PTDL_LANG_DE : PTDL_LANG_EN;
     pieces = data[0] & 64;
     answers = data + 1;
     answers_len = size - 1;

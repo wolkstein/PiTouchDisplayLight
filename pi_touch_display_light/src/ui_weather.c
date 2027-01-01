@@ -170,7 +170,7 @@ static void weather_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     const char * unit = ptdl_entity_attr_str(e, "temperature_unit");
     if(!unit) unit = "°C";
     if(is_unavailable(e)) {
-        lv_label_set_text(u->value, ptdl_info.german ? "Keine Wetterdaten" : "No weather data");
+        lv_label_set_text(u->value, ptdl_info.lang == PTDL_LANG_DE ? "Keine Wetterdaten" : "No weather data");
         lv_label_set_text(u->icon, "");
         if(u->sub) lv_label_set_text(u->sub, w->entity);
     }
@@ -179,10 +179,10 @@ static void weather_update(ptdl_widget_t * w, const ptdl_entity_t * e)
         double v;
         set_icon(u->icon, e->state);
         if(ptdl_entity_attr_num(e, "temperature", &v)) fmt_temp(t, sizeof t, v, unit); else t[0] = 0;
-        snprintf(buf, sizeof buf, "%s   %s", t, c ? (ptdl_info.german ? c->de : c->en) : e->state);
+        snprintf(buf, sizeof buf, "%s   %s", t, c ? (ptdl_info.lang == PTDL_LANG_DE ? c->de : c->en) : e->state);
         lv_label_set_text(u->value, buf);
         buf[0] = 0;
-        if(ptdl_entity_attr_num(e, "humidity", &v)) snprintf(buf, sizeof buf, "%s %.0f %%", ptdl_info.german ? "Feuchte" : "Humidity", v);
+        if(ptdl_entity_attr_num(e, "humidity", &v)) snprintf(buf, sizeof buf, "%s %.0f %%", ptdl_info.lang == PTDL_LANG_DE ? "Feuchte" : "Humidity", v);
         if(ptdl_entity_attr_num(e, "wind_speed", &v)) {
             const char * wu = ptdl_entity_attr_str(e, "wind_speed_unit");
             snprintf(buf + strlen(buf), sizeof buf - strlen(buf), "%sWind %.0f %s", buf[0] ? "   " : "", v, wu ? wu : "");

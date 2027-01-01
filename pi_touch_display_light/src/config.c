@@ -8,6 +8,30 @@
 #include <string.h>
 #include <strings.h>
 
+/* What belongs to a language as such */
+static const struct { const char * code; bool decimal_comma; } langs[] = {
+    [PTDL_LANG_EN] = {"en", false},
+    [PTDL_LANG_DE] = {"de", true},
+};
+_Static_assert(sizeof langs / sizeof langs[0] == PTDL_LANG_N, "a language without an entry in langs[]");
+
+/* An unknown code is English */
+static int lang_of(const char * code)
+{
+    for(int i = 0; i < PTDL_LANG_N; i++) if(!strcmp(code, langs[i].code)) return i;
+    return PTDL_LANG_EN;
+}
+
+const char * ptdl_tr(const ptdl_text_t t)
+{
+    return t[ptdl_info.lang] ? t[ptdl_info.lang] : t[PTDL_LANG_EN];
+}
+
+bool ptdl_decimal_comma(void)
+{
+    return langs[ptdl_info.lang].decimal_comma;
+}
+
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback)
 {
     static const struct { const char * name; uint32_t rgb; } names[] = {
@@ -184,7 +208,7 @@ static void apply_panel(const cJSON * j)
     ptdl_info.ntabs = ptdl_info.nwidgets = ptdl_info.nfooter = ptdl_info.footer_columns = ptdl_info.screen_off_minutes = 0;
     char lang[8] = "";
     copy_str(j, "language", lang, sizeof lang);
-    ptdl_info.german = !strcmp(lang, "de");
+    ptdl_info.lang = lang_of(lang);
     const cJSON * it;
     cJSON_ArrayForEach(it, cJSON_GetObjectItem(j, "tabs"))
         if(cJSON_IsString(it) && it->valuestring[0]) tab_index(it->valuestring);

@@ -41,15 +41,16 @@ for the places widget (`places.c`, whose thread makes the requests with `places_
 
 | File | Lines | Responsibility |
 |---|---|---|
-| `ptdl.h` | 218 | All shared types and prototypes. Start here. |
+| `ptdl.h` | 225 | All shared types and prototypes. Start here. |
 | `main.c` | 500 | Start-up, logging, the record of runs, signal handling, DRM and touch set-up, display power (DPMS), main loop, panel reload, `--snapshot` mode with its test aids `--press` and `--states` |
-| `config.c` | 335 | App options, panel layout (from `/data/panel.json` or the options), colours, zones, trip meter state in `/data/trips.json` |
+| `config.c` | 358 | App options, panel layout (from `/data/panel.json` or the options), the table of languages and `ptdl_tr`, colours, zones, trip meter state in `/data/trips.json` |
 | `ha.c` | 600 | Home Assistant WebSocket API: auth, entity subscription, forecasts, energy statistics, service calls, entity list for the editor, demo data |
 | `ws.c` | 185 | Minimal WebSocket client (RFC 6455, plain TCP) |
 | `web.c` | 145 | Minimal HTTP server for the editor (ingress, port 8099) |
-| `ui.c` | 300 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
-| `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
-| `ui_<name>.c`, `ui_<name>.h` | 25 to 364 | One module per widget; see below |
+| `ui.c` | 323 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
+| `ui_common.h` | 54 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
+| `ui_<name>.c`, `ui_<name>.h` | 25 to 400 | One module per widget; see below |
+| `ui_text.h`, `ui_<name>_text.h` | 34 to 53 | Dictionaries: the texts of the common part and of a widget in every language |
 | `integrations/<name>/` | 205 | Widgets for one device, see below |
 | `places.c` | 338 | Places: the lists of the categories and the article, the worker thread and what it hands to the main loop, the requests that wait, the geometry, the demo data |
 | `places_fetch.c`, `places_fetch.h` | 395, 38 | The requests to OpenStreetMap (Overpass, the built-in servers are named here) and Wikipedia via libcurl, and the reading of the answers. The header is private to the two files |
@@ -82,7 +83,7 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 | `ui_value` | 25 | `value` |
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
 | `ui_switch` | 225 | `switch`, and every footer button; the hold time of both |
-| `ui_trip` | 214 | `trip` |
+| `ui_trip` | 216 | `trip` |
 | `ui_places` | 400 | `places`: what is on screen. The data comes from `places.c` |
 | `ui_energy` | 130 | `energy` |
 
@@ -102,16 +103,42 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
   category and radius in file-level statics for this reason.
 - A widget module never includes the header of another widget. What two of them need becomes a
   helper in `ui.c`, declared in `ui_common.h`.
+- A text a widget shows that does not come from the configuration or from Home Assistant stands in
+  its dictionary, `ui_<name>_text.h` beside it, which only that widget includes: an enum of the ids and
+  a `static const ptdl_text_t <name>_text[]` with designated indexes, one row per text, the languages in
+  the order of the enum in `ptdl.h`. `ptdl_tr` gives the text in the current language, and the English
+  one where the row has none. The texts of the common part (weekdays, months, date, state of the
+  connection) are in `ui_text.h`, included only by `ui.c`; a widget reaches the date through `weekday`
+  and `fmt_date`. A row may be a `printf` format: then every language takes the same arguments in the
+  same order and of the same types, and a comment at the row says so. The compiler cannot check such a
+  format, so keep these rows few, and use two texts where a language needs another order of words.
+  The log stays English (D-028). `ui_trip_text.h` is the model; the other widgets still hold their texts
+  in the code until T-0084.
 - A ticket for one widget usually needs `ptdl.h`, `ui_common.h` and the two files of the widget.
 
 To add a widget:
 
 1. `ui_<name>.c` with the state and the functions, and `ui_<name>.h` with the record. What the widget
    owns besides LVGL objects (a timer) is released in its `destroy`.
+   With it `ui_<name>_text.h`, its dictionary, with every text it shows that does not come from the
+   configuration; English is always filled in and is what a language without an entry shows.
 2. `ui.c`: include the header, one line in the table `defs`.
 3. The file in `CMakeLists.txt`, the type in `ptdl.h` and in `types[]` of `config.c` (same order).
 4. The editor (`web/editor.html`), `DOCS.md`, the list of types in the schema of `config.yaml`, and a
    layout in `tools/check/layouts/`.
+
+### To add a language
+
+Further languages are welcome.
+
+1. `ptdl.h`: one entry in the enum, before `PTDL_LANG_N`.
+2. `config.c`: one entry in the table `langs`: its code, and whether it writes a decimal comma. The
+   build fails when it is missing.
+3. The code in the schema of `language` in `config.yaml`, and in the editor (`web/editor.html`), which
+   has dictionaries of its own.
+4. The texts, widget by widget: one more column in a `*_text.h`. A language may be given for one widget
+   only, or for some of its rows; what is missing shows in English. Nobody has to translate all widgets
+   at once. A row that is a `printf` format keeps the arguments its comment names.
 
 ### Integration widgets
 
@@ -124,7 +151,7 @@ rules are in `src/integrations/README.md`. They use the same record and the same
 
 To add one, follow the steps above with these differences:
 
-1. The two files go into `src/integrations/<name>/`, with a `REQUIREMENTS.md` as the README there asks.
+1. The files, the dictionary included, go into `src/integrations/<name>/`, with a `REQUIREMENTS.md` as the README there asks.
    Fill in `entity` when the widget reads more than one entity, and `demo` so that the pictures show
    something. No branch for the type in `ha.c`.
 2. In the editor, one entry in `INTEGRATIONS` instead of `types` and `FIELDS`.

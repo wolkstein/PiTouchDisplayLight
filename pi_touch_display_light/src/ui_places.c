@@ -45,21 +45,21 @@ static void fmt_dist(char * out, size_t len, double km)
     if(km < 1) snprintf(out, len, "%d m", (int)(km * 100 + 0.5) * 10);
     else {
         snprintf(out, len, "%.*f km", km < 20 ? 1 : 0, km);
-        if(ptdl_info.german) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
+        if(ptdl_info.lang == PTDL_LANG_DE) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
     }
 }
 
 static const char * dir_name(int d)
 {
     static const char * en[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}, * de[] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
-    return (ptdl_info.german ? de : en)[d & 7];
+    return (ptdl_info.lang == PTDL_LANG_DE ? de : en)[d & 7];
 }
 
 static void places_status(ptdl_widget_t * w)
 {
     places_ui_t * u = w->ui;
     const ptdl_places_t * p = ptdl_places_get(pl_cat);
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     double lat, lon;
     char buf[160], dist[24];
     uint32_t col = COL_DIM;
@@ -104,11 +104,11 @@ static void places_render(ptdl_widget_t * w)
         lv_obj_set_style_bg_color(u->chip[i], lv_color_hex(i == pl_cat ? w->color : COL_TRACK), 0);
         lv_obj_set_style_text_color(lv_obj_get_child(u->chip[i], 0), lv_color_hex(i == pl_cat ? COL_DARK : COL_TEXT), 0);
     }
-    lv_label_set_text_fmt(u->radius, ptdl_info.german ? "Umkreis\n%d km" : "Radius\n%d km", pl_radius[pl_cat]);
+    lv_label_set_text_fmt(u->radius, ptdl_info.lang == PTDL_LANG_DE ? "Umkreis\n%d km" : "Radius\n%d km", pl_radius[pl_cat]);
     lv_obj_clean(u->list);
     lv_obj_scroll_to_y(u->list, 0, LV_ANIM_OFF);
     if(pl_cat == 5) {           /* always there, with or without internet */
-        bool de = ptdl_info.german;
+        bool de = ptdl_info.lang == PTDL_LANG_DE;
         lv_obj_t * row = box(u->list, inner, 92, 0x5a1d22, 12);
         lv_obj_set_style_pad_hor(row, 16, 0);
         lv_obj_t * n = label(row, f_l, 0xffffff, de ? "Notruf 112" : "Emergency 112");
@@ -143,7 +143,7 @@ static void places_render(ptdl_widget_t * w)
         lv_obj_set_style_border_opa(row, LV_OPA_COVER, 0);
         lv_obj_set_user_data(row, (void *)(intptr_t)i);
         lv_obj_add_event_cb(row, places_row_clicked, LV_EVENT_CLICKED, w);
-        const char * kind = ptdl_place_kind(it->kind, ptdl_info.german);
+        const char * kind = ptdl_place_kind(it->kind, ptdl_info.lang == PTDL_LANG_DE);
         snprintf(buf, sizeof buf, "%s%s", it->notable ? "\xE2\x98\x85 " : "", it->name[0] ? it->name : kind);
         lv_obj_t * n = label(row, f_m, COL_TEXT, buf);
         lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_DOTS);
@@ -219,7 +219,7 @@ static void places_wiki_text(ptdl_widget_t * w)
     if(!u->detail || !u->wiki) return;
     ptdl_pl_state_t st;
     const char * txt = ptdl_places_wiki(pl_item.wiki, &st);
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     lv_label_set_text(u->wiki, st == PTDL_PL_LOADING || st == PTDL_PL_NONE ? (de ? "Lade Wikipedia ..." : "Loading Wikipedia ...") : txt ? txt : (de ? "Kein Wikipedia-Text verfügbar." : "No Wikipedia text available."));
     lv_label_set_text(u->wiki_by, txt ? (de ? "Text: Wikipedia, Lizenz CC BY-SA" : "Text: Wikipedia, licence CC BY-SA") : "");
 }
@@ -246,7 +246,7 @@ static void places_open(ptdl_widget_t * w)
 {
     places_ui_t * u = w->ui;
     int inner = u->inner;
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     char buf[160], dist[24];
     double lat, lon;
     if(u->detail) lv_obj_delete(u->detail);
@@ -316,7 +316,7 @@ static void places_build(ptdl_widget_t * w, int width)
         lv_obj_set_style_bg_opa(c, LV_OPA_70, LV_STATE_PRESSED);
         lv_obj_set_user_data(c, (void *)(intptr_t)i);
         lv_obj_add_event_cb(c, places_chip, LV_EVENT_CLICKED, w);
-        lv_obj_center(label(c, f_s, COL_TEXT, (ptdl_info.german ? de : en)[i]));
+        lv_obj_center(label(c, f_s, COL_TEXT, (ptdl_info.lang == PTDL_LANG_DE ? de : en)[i]));
     }
     u->status = label(u->base.card, f_s, COL_DIM, "");
     lv_label_set_long_mode(u->status, LV_LABEL_LONG_MODE_DOTS);
@@ -340,7 +340,7 @@ static void places_build(ptdl_widget_t * w, int width)
     lv_obj_add_flag(u->list, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(u->list, LV_DIR_VER);
     lv_obj_set_flex_flow(u->list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_t * by = label(u->base.card, f_s, COL_DIM, ptdl_info.german ? "Daten © OpenStreetMap-Mitwirkende" : "Data © OpenStreetMap contributors");
+    lv_obj_t * by = label(u->base.card, f_s, COL_DIM, ptdl_info.lang == PTDL_LANG_DE ? "Daten © OpenStreetMap-Mitwirkende" : "Data © OpenStreetMap contributors");
     lv_obj_set_pos(by, 0, 166 + list_h + 8);
     places_render(w);
 }

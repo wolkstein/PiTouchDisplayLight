@@ -5,6 +5,7 @@
 #include "ui_gauge.h"
 #include "ui_places.h"
 #include "ui_switch.h"
+#include "ui_text.h"
 #include "ui_trip.h"
 #include "ui_value.h"
 #include "ui_weather.h"
@@ -107,12 +108,17 @@ bool state_number(const ptdl_entity_t * e, double * out)
     return true;
 }
 
+void localize_decimal(char * s)
+{
+    if(ptdl_decimal_comma()) for(; *s; s++) if(*s == '.') *s = ',';
+}
+
 void fmt_number(char * out, size_t len, double v, int decimals)
 {
     if(decimals < 0) decimals = fabs(v - round(v)) < 0.05 || fabs(v) >= 1000 ? 0 : 1;
     snprintf(out, len, "%.*f", decimals, v);
     if(!strcmp(out, "-0")) snprintf(out, len, "0");
-    if(ptdl_info.german) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
+    localize_decimal(out);
 }
 
 const char * unit_of(const ptdl_widget_t * w, const ptdl_entity_t * e)
@@ -129,19 +135,12 @@ const char * name_of(const ptdl_widget_t * w)
 
 const char * weekday(int wday, bool full)
 {
-    static const char * en[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    static const char * de[] = {"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"};
-    static const char * en_f[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-    static const char * de_f[] = {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"};
-    return (ptdl_info.german ? (full ? de_f : de) : (full ? en_f : en))[wday % 7];
+    return ptdl_tr(ui_text[(full ? UI_SUNDAY : UI_SUN) + wday % 7]);
 }
 
 void fmt_date(char * out, size_t len, const struct tm * tm)
 {
-    static const char * en[] = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
-    static const char * de[] = {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"};
-    if(ptdl_info.german) snprintf(out, len, "%s, %d. %s", weekday(tm->tm_wday, true), tm->tm_mday, de[tm->tm_mon % 12]);
-    else snprintf(out, len, "%s, %d %s", weekday(tm->tm_wday, true), tm->tm_mday, en[tm->tm_mon % 12]);
+    snprintf(out, len, ptdl_tr(ui_text[UI_DATE]), weekday(tm->tm_wday, true), tm->tm_mday, ptdl_tr(ui_text[UI_JANUARY + tm->tm_mon % 12]));
 }
 
 /* ---------- common ---------- */
@@ -228,9 +227,7 @@ bool ptdl_ui_press(const char * entity_id)
 void ptdl_ui_ha_state(ptdl_ha_state_t s)
 {
     if(!lbl_ha) return;
-    static const char * en[] = {"Home Assistant offline", "Connecting ...", "", "No Home Assistant token", "Home Assistant refused login"};
-    static const char * de[] = {"Home Assistant offline", "Verbinde ...", "", "Kein Home-Assistant-Token", "Home Assistant lehnt Anmeldung ab"};
-    lv_label_set_text(lbl_ha, (ptdl_info.german ? de : en)[s]);
+    lv_label_set_text(lbl_ha, ptdl_tr(ui_text[UI_HA_OFFLINE + s]));
 }
 
 static void clock_timer(lv_timer_t * t)

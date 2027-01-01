@@ -12,6 +12,10 @@ repository. That is why these widgets live apart from the standard ones (decisio
   helper in `ui.c`, declared in `ui_common.h`.
 - The user chooses one entity; the widget names the others it reads through the `entity` function of
   its record.
+- Its texts are in a dictionary of its own, `ui_<name>_text.h` in its folder, which no other widget
+  includes. English is always filled in and is what a language without an entry shows. A language may
+  be given for this widget alone; how, is under "To add a language" in
+  `docs/development/architecture.md`.
 - A value that is missing is shown as a dash. The widget does arithmetic only where the integration
   leaves it to the user, and `REQUIREMENTS.md` says how.
 

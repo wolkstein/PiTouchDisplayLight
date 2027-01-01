@@ -69,7 +69,7 @@ static void p280_build(ptdl_widget_t * w, int width)
     p280_ui_t * u = w->ui;
     lv_obj_t * card = u->base.card;
     int inner = width - 40;
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     lv_obj_t * name = label(card, f_s, COL_DIM, w->name[0] ? w->name : de ? "Powerbank" : "Power bank");
     char id[sizeof w->entity];
     if(!p280_entity(w, 0, id, sizeof id)) {
@@ -121,7 +121,7 @@ static void fmt_time(char * out, size_t len, double min)
     char n[24];
     if(min < 60) snprintf(out, len, "%.0f min", min);
     else if(min < 48 * 60) { fmt_number(n, sizeof n, min / 60, 1); snprintf(out, len, "%s h", n); }
-    else snprintf(out, len, "%.0f %s", min / 1440, ptdl_info.german ? "T" : "d");
+    else snprintf(out, len, "%.0f %s", min / 1440, ptdl_info.lang == PTDL_LANG_DE ? "T" : "d");
 }
 
 /* Whole watts, or a dash */
@@ -138,7 +138,7 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
     p280_ui_t * u = w->ui;
     if(!u->level) return;
-    bool de = ptdl_info.german;
+    bool de = ptdl_info.lang == PTDL_LANG_DE;
     char n[24], buf[64];
     double v;
 

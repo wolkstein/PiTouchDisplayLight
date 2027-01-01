@@ -23,7 +23,8 @@ findings and what was decided about each finding.
      or objects that outlive their widget; arithmetic on unsigned times; anything drawn, sent
      or switched while the display is off; data shared with a helper thread without the mutex.
    - **Project rules,** in their order: simplicity and low memory, robustness and little CPU
-     time, Home Assistant security rating; and the privacy rule.
+     time, Home Assistant security rating; and the privacy rule. A text in two languages outside a
+     `*_text.h` header, or a widget without its dictionary, is a finding (D-028).
    - **Evidence.** For a bug fix: does the ticket show the cause, or is the fix a guess? A
      guess is a finding unless the ticket says so and stays open.
    - **Verification.** Is it honest and sufficient? Run `python3 tools/check.py` (for a change to

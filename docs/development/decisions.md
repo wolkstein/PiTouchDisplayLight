@@ -140,6 +140,21 @@ project, so they must not blur what the standard widgets promise; in return they
 collecting a dozen sensors with misleading names. One image serves all users, a widget costs
 little (the first one and the structure for it: 12 KiB), and the size limit of `tools/check.py` guards that. Revisit: when that limit is reached.
 
+## Languages
+
+**D-028 The texts of the widgets come from a dictionary per widget, a header with a table.**
+A language is a number (`PTDL_LANG_EN`, `PTDL_LANG_DE`), and one table in `config.c` holds what belongs
+to a language as such: its code and whether it writes a decimal comma. An unknown code is English. A
+text is one row with a column per language, and a language without an entry in a row shows the English
+one. Each widget has its dictionary in `ui_<name>_text.h` beside it and uses no other; the common part
+has `ui_text.h`. Names and units from the layout, states and place names from Home Assistant, and the
+log, which stays English, are not part of it. Why: a further language is then a column and no change to
+the code of a widget, and whoever writes a widget brings its languages without having to supply them for
+all the others. A header per widget instead of one file for all keeps this independence with a table and
+nothing else (rule 1); `gettext` or files read at run time would add a dependency and memory for a few
+columns of text. Revisit: if a language needs plural forms or an order of words that two texts cannot
+give.
+
 ## The project itself
 
 **D-022 Releases are images built by GitHub Actions from `main`; pushing `main` publishes the
