@@ -81,16 +81,20 @@ static long proc_kb(const char * file, const char * key)
     return v;
 }
 
-/* Milliseconds since the app started. Not lv_tick_get(): the LVGL DRM driver installs its own
+/* Time since the app started. Not lv_tick_get(): the LVGL DRM driver installs its own
  * tick source, which counts from host boot. */
-uint32_t ptdl_uptime_ms(void)
+static int64_t uptime_ms64(void)
 {
     static struct timespec t0;
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     if(!t0.tv_sec && !t0.tv_nsec) t0 = ts;
-    return (uint32_t)((ts.tv_sec - t0.tv_sec) * 1000 + (ts.tv_nsec - t0.tv_nsec) / 1000000);
+    return (int64_t)(ts.tv_sec - t0.tv_sec) * 1000 + (ts.tv_nsec - t0.tv_nsec) / 1000000;
 }
+/* Starts again at 0 after 49.7 days: only ever compare a difference of two of these with a duration */
+uint32_t ptdl_uptime_ms(void) { return (uint32_t)uptime_ms64(); }
+/* For showing how long the app has run: does not start again */
+uint32_t ptdl_uptime_s(void) { return (uint32_t)(uptime_ms64() / 1000); }
 static uint32_t tick_cb(void) { return ptdl_uptime_ms(); }
 
 /* Local time; TZ may only be set once Home Assistant has answered, so a date is printed with its zone */
@@ -186,7 +190,7 @@ static void runs_start(const char * path)
 static void runs_stop(void)
 {
     char event[64];
-    snprintf(event, sizeof event, "stop signal %d after %u s", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
+    snprintf(event, sizeof event, "stop signal %d after %u s", (int)stop_flag, (unsigned)ptdl_uptime_s());
     runs_append(event);
 }
 
@@ -332,7 +336,7 @@ static int run_drm(void)
     if(ptdl_info.hardware_test) { ptdl_log("Showing the hardware test screen"); ptdl_test_create(); }
     else { ptdl_ha_init(); ptdl_ui_create(0); ptdl_web_init(); }
     ptdl_log("Panel is running");
-    uint32_t next_beat = 5000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
+    uint32_t beat_ms = 0, beat_wait = 5000, off_after = (uint32_t)ptdl_info.screen_off_minutes * 60000;
     unsigned long loops = 0;
     if(!ptdl_info.hardware_test) power_init(disp);
     while(!stop_flag) {
@@ -356,19 +360,22 @@ static int run_drm(void)
         usleep(t * 1000);
         loops++;
         uint32_t now = ptdl_uptime_ms();
-        if(now >= next_beat) {
+        if(now - beat_ms >= beat_wait) {
             char sys[40] = "";     /* left out when /proc/meminfo cannot be read */
             long avail = proc_kb("/proc/meminfo", "MemAvailable");
             if(avail >= 0) snprintf(sys, sizeof sys, ", system %ld MB free", avail / 1024);
             double rss = proc_kb("/proc/self/status", "VmRSS") / 1024.0;
-            if(next_beat < 60000) ptdl_log("Alive: uptime %u s, RSS %.1f MB%s, %lu loops", (unsigned)(now / 1000), rss, sys, loops);
-            else ptdl_log("Alive: uptime %u min, RSS %.1f MB%s, %lu loops", (unsigned)(now / 60000), rss, sys, loops);
-            if(next_beat < 60000) next_beat = next_beat < 20000 ? 20000 : 60000;    /* early beats at 5 s and 20 s */
-            else next_beat += now < 600000 ? 60000 : 600000;
+            uint32_t s = ptdl_uptime_s();
+            if(beat_wait < 40000) ptdl_log("Alive: uptime %u s, RSS %.1f MB%s, %lu loops", (unsigned)s, rss, sys, loops);
+            else ptdl_log("Alive: uptime %u min, RSS %.1f MB%s, %lu loops", (unsigned)(s / 60), rss, sys, loops);
+            beat_ms = now;
+            if(beat_wait == 5000) beat_wait = 15000;        /* early beats at 5 s and 20 s, then at 60 s */
+            else if(beat_wait == 15000) beat_wait = 40000;
+            else if(beat_wait < 600000) beat_wait = s < 600 ? 60000 : 600000;   /* once at 600 s it stays */
         }
     }
     if(ptdl_screen_off) screen_power(disp, true);
-    ptdl_log("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)(ptdl_uptime_ms() / 1000));
+    ptdl_log("Stopped by signal %d after %u s.", (int)stop_flag, (unsigned)ptdl_uptime_s());
     runs_stop();
     return 0;
 }
@@ -427,7 +434,7 @@ static int run_snapshot(const char * out, int w, int h, bool demo, int tab, int 
         if(!ptdl_finger_run(demo, reload_panel)) return 1;
 #endif
         if(run_s) ptdl_web_init();
-        for(uint32_t end = ptdl_uptime_ms() + (uint32_t)run_s * 1000; ptdl_uptime_ms() < end && !stop_flag;) {   /* development: serve the editor */
+        for(uint32_t start = ptdl_uptime_ms(); (int32_t)(ptdl_uptime_ms() - start) < run_s * 1000 && !stop_flag;) {   /* development: serve the editor */
             if(!demo) ptdl_ha_poll();
             ptdl_web_poll();
             ptdl_places_poll();

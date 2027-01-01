@@ -40,7 +40,7 @@ Further rules that follow from what the app is for:
 - **Usable with a finger, readable at a glance**, in a vehicle: large targets, no hidden
   gestures, destructive actions need a long press.
 
-## State (version 0.7.5, 1 January 2027)
+## State (version 0.7.6, 1 January 2027)
 
 Working and confirmed on the device: DRM output and touch, connection to Home Assistant with
 live entity updates, weather with forecast, gauge, bar, value, switch and push buttons, footer

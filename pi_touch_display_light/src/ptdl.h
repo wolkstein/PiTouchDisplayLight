@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.7.5"
+#define PTDL_VERSION "0.7.6"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -147,6 +147,7 @@ typedef enum { PTDL_HA_OFFLINE, PTDL_HA_CONNECTING, PTDL_HA_ONLINE, PTDL_HA_NO_T
 
 void ptdl_log(const char * fmt, ...) __attribute__((format(printf, 1, 2)));
 uint32_t ptdl_uptime_ms(void);
+uint32_t ptdl_uptime_s(void);
 int ptdl_write_png(const char * path, const uint8_t * px, int w, int h, int stride);
 
 /* config.c */

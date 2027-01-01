@@ -13,7 +13,8 @@ static int nentities;
 static ptdl_ws_t ws = {.fd = -1};
 static ptdl_ha_state_t state = PTDL_HA_OFFLINE;
 static const char * token;
-static uint32_t next_try_ms, last_rx_ms, last_ping_ms;
+static uint32_t try_ms, try_wait_ms;        /* last connection attempt or refused login, and the pause after it */
+static uint32_t last_rx_ms, last_ping_ms;
 static int next_id, id_config, id_entities;
 static int id_fc[PTDL_MAX_ENTITIES][2];     /* forecast subscriptions: hourly, daily */
 static bool drop;                           /* close the connection after the current message */
@@ -45,7 +46,7 @@ static bool want_energy;
 static int id_prefs, id_stats, id_states;
 static char * ent_json;                     /* entity list for the editor */
 static bool ent_pending;
-static uint32_t energy_next_ms;
+static uint32_t energy_ms;                  /* when the statistics were last asked for */
 static struct { char stat[128]; ptdl_ekind_t kind; } esrc[16];
 static int nesrc;
 
@@ -140,7 +141,7 @@ static time_t local_midnight(time_t t, int add_days, bool first_of_month)
 
 static void request_energy(void)
 {
-    energy_next_ms = ptdl_uptime_ms() + 300000;
+    energy_ms = ptdl_uptime_ms();
     if(!nesrc) return;
     time_t now = time(NULL), month = local_midnight(now, 0, true), week = local_midnight(now, -6, false);
     time_t start = month < week ? month : week;
@@ -331,7 +332,8 @@ static void on_message(const char * text, size_t len)
         const cJSON * v = cJSON_GetObjectItem(j, "message");
         ptdl_log("Home Assistant: login refused (%s)", cJSON_IsString(v) ? v->valuestring : "?");
         set_state(PTDL_HA_AUTH_FAILED);
-        next_try_ms = ptdl_uptime_ms() + 60000;
+        try_ms = ptdl_uptime_ms();
+        try_wait_ms = 60000;
         drop = true;
     }
     else if(!strcmp(type, "result")) {
@@ -429,7 +431,7 @@ void ptdl_ha_reset(void)
         drop = ent_pending = false;
         if(state == PTDL_HA_ONLINE || state == PTDL_HA_CONNECTING) set_state(PTDL_HA_OFFLINE);
     }
-    next_try_ms = 0;
+    try_wait_ms = 0;
 }
 
 void ptdl_ha_init(void)
@@ -454,7 +456,8 @@ void ptdl_ha_poll(void)
             if(done) { conn.running = false; if(ok) ws = conn.ws; }
             pthread_mutex_unlock(&conn.mu);
             if(!done) return;
-            next_try_ms = now + 5000;
+            try_ms = now;
+            try_wait_ms = 5000;
             if(!ok) {
                 if(!told) ptdl_log("Home Assistant: cannot connect yet, retrying every 5 s");
                 told = true;
@@ -467,7 +470,7 @@ void ptdl_ha_poll(void)
             return;
         }
         pthread_mutex_unlock(&conn.mu);
-        if(now < next_try_ms) return;
+        if(now - try_ms < try_wait_ms) return;
         const char * host = getenv("PTDL_HA_HOST"), * port = getenv("PTDL_HA_PORT"), * path = getenv("PTDL_HA_PATH");
         snprintf(conn.host, sizeof conn.host, "%s", host ? host : "supervisor");
         snprintf(conn.port, sizeof conn.port, "%s", port ? port : "80");
@@ -475,7 +478,7 @@ void ptdl_ha_poll(void)
         conn.running = true;
         conn.done = false;
         pthread_t th;
-        if(pthread_create(&th, NULL, connect_thread, NULL) != 0) { conn.running = false; next_try_ms = now + 5000; }
+        if(pthread_create(&th, NULL, connect_thread, NULL) != 0) { conn.running = false; try_ms = now; try_wait_ms = 5000; }
         else pthread_detach(th);
         return;
     }
@@ -486,7 +489,7 @@ void ptdl_ha_poll(void)
         last_ping_ms = now;
         send_json(command("ping", NULL));
     }
-    if(state == PTDL_HA_ONLINE && nesrc && now > energy_next_ms) request_energy();
+    if(state == PTDL_HA_ONLINE && nesrc && now - energy_ms > 300000) request_energy();
     if(now - last_rx_ms > (state == PTDL_HA_ONLINE ? 75000u : 20000u)) disconnect(state == PTDL_HA_ONLINE ? "no answer" : "no login prompt, Home Assistant is probably still starting");
 }
 

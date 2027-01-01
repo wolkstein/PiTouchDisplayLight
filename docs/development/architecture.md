@@ -158,6 +158,9 @@ To add one, follow the steps above with these differences:
 - What the user typed into a number field that the browser cannot parse reaches the editor's script as an
   empty value. Where losing it matters, use a text field and check it, as `hold` does (`holdTime`).
 - Unsigned time differences: read the clock after the poll, not before.
+- `ptdl_uptime_ms()` starts again at 0 after 49.7 days, and the panel is meant to run longer. Keep the time
+  of the last event and compare `now - then` with a duration; never keep a time in the future and compare
+  `now` with it. To show how long the app has run, use `ptdl_uptime_s()`.
 - A version bump touches four places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, `CHANGELOG.md`
   and the "State" heading of [PROJECT.md](../PROJECT.md); the `rules` step of `tools/check.py`
   fails when they disagree. The image workflow tags the image with the version from `config.yaml`.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.6
+
+- A panel that had run for 49.7 days without a restart went wrong at that moment: after a lost connection
+  it did not connect again, and it could flood Home Assistant with requests and its log with `Alive:` lines.
+  The uptime it reports stays right too.
+
 ## 0.7.5
 
 - The documentation describes what to do when the app is found stopped without a closing line in its

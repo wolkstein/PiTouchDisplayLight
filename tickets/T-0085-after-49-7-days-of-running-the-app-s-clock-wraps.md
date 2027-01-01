@@ -2,7 +2,7 @@
 id: T-0085
 title: After 49.7 days the app's clock wraps: no reconnect, floods of requests and log lines
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -51,15 +51,57 @@ Found by a read of the code (T-0082) and traced, not reproduced:
 
 ## Acceptance criteria
 
-- [ ] With the clock set shortly before the wrap, the app crosses it: one `Alive:` line per interval, one statistics request per five minutes, and a connection lost after the wrap is opened again within seconds
-- [ ] The way the clock was set for the test is not in the release, or is one of the small aids the architecture document allows, and is named there
-- [ ] Every use of `ptdl_uptime_ms()` is listed in the Verification with why it is safe
-- [ ] `python3 tools/check.py` passes
+- [x] With the clock set shortly before the wrap, the app crosses it: one `Alive:` line per interval, one statistics request per five minutes, and a connection lost after the wrap is opened again within seconds
+- [x] The way the clock was set for the test is not in the release, or is one of the small aids the architecture document allows, and is named there
+- [x] Every use of `ptdl_uptime_ms()` is listed in the Verification with why it is safe
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-Run the app against the mock Home Assistant with the clock starting a minute before the wrap; say
-what the log shows across it, and what happens when the mock closes the connection afterwards.
+The three comparisons now keep the time of the last event and compare `now - then` with a duration, as the
+ping and receive timeouts do: a difference of two unsigned times is right across the wrap, and a wrong
+guess can delay an action by no more than its own interval. The connection attempt keeps the time and the
+pause (`try_ms`, `try_wait_ms`: 5 s, or 60 s after a refused login). The heartbeat keeps the time of the
+last beat and the next interval; the interval no longer depends on `now < 600000` once it is 600 s, which
+would have been true again after the wrap. Two more places of the same kind were changed: the `--run` loop
+of the snapshot mode compared with an end time, and the uptime in `Alive:` lines and on the hardware test
+screen wrapped like the run's length. All of these now use `ptdl_uptime_s()`, which does not wrap.
+
+The release has no test clock. The test harness (outside the repository) links the unchanged `main.c` and
+`ha.c` with a fake display and a wrapped `clock_gettime`, so the real main loop runs against `mock_ha.py`.
+
+Before the fix (0.7.5), clock started 60 s before the wrap: 1851 `Alive:` lines, 1847 statistics requests,
+no new connection in the 60 s after the mock dropped it (90 s), and `stop signal 15 after 89 s`.
+The flood of `Alive:` lines at the start is partly made by the test clock, which starts late.
+
+After the fix:
+
+- Start 60 s before the wrap, dropped 30 s after it: `connection lost (closed by server), retrying` at
+  90.0 s, `connected` at 90.2 s; 3 `Alive:` lines (the early ones); `stop signal 15 after 4295050 s`.
+- Clock moved at 660 s to 400 s before the wrap (a panel that has its 600 s interval): `Alive:` lines
+  600 s apart across the wrap (`uptime 71576 min` at 667.7, `uptime 71586 min` at 1267.7). The connection
+  opened before the wrap and dropped 32 s after it was open again within 0.2 s. The jump itself gave one
+  `connection lost (no answer)`, one extra `Alive:` line and one extra request: effects of the test clock.
+- Start 100 s before the wrap, not dropped until 330 s: statistics requests at 0.5 and 300.5 s (200 s
+  after the wrap), and one more at 330.2 s with the reconnect.
+- `--snapshot --demo --run 5` with the wrap 2 s in ran its 5 s; `--run 0` ended at once.
+
+Every use of `ptdl_uptime_ms()` in `src/`:
+
+| Where | Why it is safe |
+|---|---|
+| `ha.c` `request_energy`, `energy_ms` | read as `now - energy_ms > 300000` |
+| `ha.c` `on_message`, `last_rx_ms` | read as `now - last_rx_ms` |
+| `ha.c` `on_message`, `try_ms` (login refused) | read as `now - try_ms < try_wait_ms` |
+| `ha.c` `ptdl_ha_poll`, both readings of `now` | only differences, or stored as `try_ms`, `last_rx_ms`, `last_ping_ms` |
+| `main.c` `tick_cb` | LVGL subtracts ticks unsigned (`lv_tick_diff`); on the device the DRM driver replaces this tick anyway |
+| `main.c` main loop | `now - beat_ms >= beat_wait` |
+| `main.c` `run_snapshot` | `(int32_t)(ptdl_uptime_ms() - start) < run_s * 1000` |
+| `main.c` `main` | only sets the starting point |
+| `ui_switch.c` `hold_begin`, `switch_hold` | `now - u->seen`, capped at 100 ms |
+
+`python3 tools/check.py`: every step PASS (17 pictures, executable 895 of 1010 KiB, mock test, touch
+66 of 66, rules, tickets). Not verified: anything on the device.
 
 ## Functional test
 
@@ -71,5 +113,8 @@ what the log shows across it, and what happens when the mock closes the connecti
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0085
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. the app's times are compared as differences; version 0.7.6
+- 2027-01-01 wolkstein: finished ticket/T-0085 at 21cbff564d7380b3092521c04c48937e20c84517
 
 ## Result

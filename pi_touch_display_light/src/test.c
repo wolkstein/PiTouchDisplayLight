@@ -23,7 +23,7 @@ static long rss_kb(void)
 
 static void status_timer(lv_timer_t * t)
 {
-    uint32_t s = ptdl_uptime_ms() / 1000;
+    uint32_t s = ptdl_uptime_s();
     lv_label_set_text_fmt(lbl_status,
                           "Display: %dx%d  (%s)\nTouch: %s\nHome Assistant: %s\nMemory (RSS): %.1f MB\nUptime: %u:%02u:%02u",
                           (int)lv_display_get_horizontal_resolution(lv_display_get_default()), (int)lv_display_get_vertical_resolution(lv_display_get_default()),
