@@ -66,6 +66,11 @@ Each with where it is and how sure the reader was. None was reproduced.
   by a second reader. Unchecked: whether `actions/checkout@v4` in the workflows is out of date
   (see T-0100).
 
+- From the device test of 0.7.7 (2027-01-01): the log line "Places: the map server did not answer
+  (...)" names neither the category nor the radius, and it gives only what the last server said:
+  the reason of a server asked before it is lost unless it sent a remark (`err` is overwritten in
+  the loop in `places.c`). Seen: one line "(unexpected answer)" that could not be matched to a
+  tap, and a too-large search where only the second server's remark is in the log.
 - From T-0099: taps on the radius more than half a second apart can start and break off about one
   request a second, where before a new radius waited for the running one; whether a public server
   minds is not known. After a move the rows of a list keep their old distances until the list is

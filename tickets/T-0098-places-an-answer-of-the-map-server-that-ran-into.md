@@ -179,7 +179,7 @@ a server that sends a partial list.
 
 ## Functional test
 
-- [ ] On the display: sights with a radius of 50 km show a list or a message that the service could not answer, not an empty list
+- [x] On the display: sights with a radius of 50 km show a list or a message that the service could not answer, not an empty list
 - [ ] If the message appears: a tap on Sights shows "Loading places ..." again
 
 ## Log
@@ -202,6 +202,7 @@ a server that sends a partial list.
   real servers were not repeated by the planner. Left for T-0099: an earlier list stays under the
   label of the new radius. Accepted.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. 0.7.7 on the display: Camping within 50 km shows the text that the search is too large; the log has the server's remark 'Query timed out' at that time
 
 ## Result
 
