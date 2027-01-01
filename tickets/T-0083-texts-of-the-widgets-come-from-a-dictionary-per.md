@@ -1,0 +1,113 @@
+---
+id: T-0083
+title: Texts of the widgets come from a dictionary per widget: the mechanism and a first widget
+type: feature
+state: ready
+tier: standard
+review: planner
+created: 2027-01-01
+updated: 2027-01-01
+depends: []
+context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md]
+commits: []
+functional_test: pending
+---
+
+## Goal
+
+The app knows two languages, and it knows them in about 75 places of the code as a case
+distinction: `ptdl_info.german ? "Bereit" : "Ready"`, or `bool de = ptdl_info.german;` and then
+`de ? ... : ...`. The maintainer, 1 January 2027: that is too explicit. The texts a widget shows
+that do not come from the layout move into a dictionary, one per widget, so that a third language
+is a column in the dictionaries and no change to the code of a widget, and so that whoever writes
+a widget brings its languages without having to supply them for all the others. Nothing complex:
+a header with a table.
+
+This ticket builds the mechanism and converts the common part (`ui.c`) and one widget (`trip`)
+as the model. T-0084 converts the rest.
+
+## Context
+
+- Today: `ptdl_info.german` (a `bool` in `ptdl.h`), set in `config.c` (`apply_panel` and the place
+  that reads the app options) from the layout's `language`, which is `en` or `de`
+  (`config.yaml`: `language: list(en|de)`). The editor has its own dictionaries (`T.en`, `T.de`
+  in `web/editor.html`) and is not touched here.
+- Besides texts, the language decides two things in the common part: the decimal comma
+  (`fmt_number` in `ui.c`, and the same loop copied in `ui_trip.c` and `ui_places.c`), and the
+  form of the date (`fmt_date`: "Thursday, 31 December" and "Donnerstag, 31. Dezember"), with
+  the names of weekdays and months.
+- Decided by the planner, to be recorded as decision D-028 in `docs/development/decisions.md`
+  (next free number; check it):
+  - A language is a number: `enum { PTDL_LANG_EN, PTDL_LANG_DE, PTDL_LANG_N }` in `ptdl.h`, and
+    `ptdl_info.lang` takes the place of `ptdl_info.german`. One table in `config.c` holds what
+    belongs to a language as such: its code (`"en"`, `"de"`) and whether it writes a decimal
+    comma. An unknown code is English.
+  - A text is one row: `typedef const char * const ptdl_text_t[PTDL_LANG_N];`, the languages in
+    the order of the enum. `const char * ptdl_tr(const ptdl_text_t t)` gives the text in the
+    current language, and the English one where the row has none (`NULL`) for it. So a
+    dictionary may lack a language and the widget still works.
+  - Each widget has its dictionary in a header of its own beside it, `ui_<name>_text.h`: an enum
+    of the text ids and a `static const ptdl_text_t <name>_text[]` with designated indexes
+    (`[TRIP_READY] = {"Ready", "Bereit"}`), included only by that widget. The common part has
+    `ui_text.h` (weekdays, months, the date format). A widget never uses another widget's
+    dictionary; what two of them need is in `ui_text.h` and reached through a helper of `ui.c`.
+    An integration widget keeps its dictionary in its own folder.
+  - A text may be a `printf` format. Then every language's row takes the same arguments in the
+    same order and of the same types, and the header says so in a comment at that row. The
+    compiler cannot check a format that is not a literal: keep such rows few, and where the
+    languages need another order of words, use two texts instead of one format.
+  - Not a matter of the dictionary: what comes from the layout (names, units), from Home
+    Assistant (states, place names), and the log, which stays English.
+- Why a header per widget and not one file for all: rule 1 (no framework, a table), and the
+  independence the maintainer asks for. Why not `gettext` or files read at run time: a
+  dependency and memory for two columns of text.
+- The build treats warnings as the project has it; `-Wformat-nonliteral` must not become a
+  reason to drop the warning flags. If it fires, stop and report.
+
+## Scope
+
+1. `ptdl.h`: the enum, `ptdl_text_t`, `ptdl_tr`, `ptdl_info.lang` in place of `german`; a function
+   that says whether the current language writes a decimal comma. `config.c`: the table of
+   languages, and both places that set the language.
+2. `ui_text.h` and `ui.c`: weekdays, months and the date take their texts from the dictionary;
+   `fmt_number` asks for the decimal comma. `weekday` and `fmt_date` keep their prototypes.
+3. `ui_trip_text.h` and `ui_trip.c`: every text of the trip widget from its dictionary; its copy
+   of the decimal-comma loop uses the common helper.
+4. Until T-0084 the other files must build: give them what they need to compile with the least
+   change (for example `bool de = ptdl_info.lang == PTDL_LANG_DE;` in place of the old line),
+   and nothing more.
+5. `docs/development/decisions.md`: D-028. `docs/development/architecture.md`: the files, "The
+   widgets" (a rule on texts, and the step in "To add a widget"), the line counts.
+   `src/integrations/README.md`: one rule on the dictionary.
+6. Version 0.7.6 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
+   dictionaries, which prepares further languages; nothing on the panel changes.
+
+Not in scope: a third language, the editor, the log, `DOCS.md`.
+
+## Acceptance criteria
+
+- [ ] `ptdl_info.german` no longer exists; the language is `ptdl_info.lang`
+- [ ] `ui.c` and `ui_trip.c` contain no text in two languages and no `german` or `de ?`
+- [ ] A row without a German text shows the English one (tried, and said how)
+- [ ] All rendered pictures are identical to those before the change, pixel for pixel
+- [ ] D-028 is recorded; the architecture document and the README of the integrations describe the dictionaries
+- [ ] `python3 tools/check.py` passes
+
+## Verification
+
+Render all pictures before the change and after it (`python3 tools/check.py render`, see
+`docs/development/building.md`) and compare them file by file; say how. Try the fallback once by
+taking one German text out in a scratch copy.
+
+## Functional test
+
+- [ ] With 0.7.6 the panel shows the same texts as before, in German: date, weekdays, the trip meter
+
+## Log
+
+- 2027-01-01 planner-fable: written on the maintainer's wish. Not started before the read of the
+  whole code (T-0082) is in, because its findings may touch the same files.
+- 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: functional test none -> pending
+
+## Result

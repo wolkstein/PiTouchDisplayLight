@@ -1,0 +1,70 @@
+---
+id: T-0084
+title: The remaining widgets take their texts from their dictionaries
+type: feature
+state: ready
+tier: standard
+review: planner
+created: 2027-01-01
+updated: 2027-01-01
+depends: [T-0083]
+context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c]
+commits: []
+functional_test: pending
+---
+
+## Goal
+
+T-0083 made the dictionaries: one header of texts per widget, `ptdl_tr` to read a text in the
+current language, and `ui_trip` as the model. This ticket converts everything else, so that no
+case distinction between the two languages is left in the code.
+
+## Context
+
+- Read decision D-028 in `docs/development/decisions.md` and the rule on texts in
+  `docs/development/architecture.md` first, and `ui_trip.c` with `ui_trip_text.h` as the model.
+- What is left, counted on 1 January 2027 (lines that name `german` or `de ?`): `ui_places.c` 27,
+  `places.c` 13, `ui_aferiy_p280.c` 10, `ui_energy.c` 5, `ui_weather.c` 3, `ui_switch.c` 1.
+- `places.c` is not a widget: it makes texts for the places widget (the kinds of places in
+  `ptdl_place_kind`, what a place offers, such as "water" or "fee") and chooses the name of a
+  place by language (`name:de`, `name:en` of OpenStreetMap). Its texts go into a dictionary of
+  its own, `places_text.h`. The tag suffix comes from the language's code in the table of
+  `config.c`, not from a case distinction. `ptdl_place_kind(int kind, bool german)` loses its
+  second argument.
+- `ui_places.c` has its own copy of the decimal-comma loop; it uses the common helper.
+- The weather widget's condition table holds a text per condition in both languages; it becomes
+  rows of the dictionary.
+
+## Scope
+
+1. A dictionary and the conversion for: `ui_weather`, `ui_energy`, `ui_switch`, `ui_places`,
+   `places.c`, and `integrations/aferiy_p280` (its header in its own folder).
+2. Remove what T-0083 left in these files only to keep them building.
+3. `docs/development/architecture.md`: the new files and line counts.
+4. No new version: this goes out with 0.7.6 of T-0083 if that is not pushed yet; otherwise 0.7.7
+   with a changelog line like that of 0.7.6. Say in the report which it was.
+
+## Acceptance criteria
+
+- [ ] `grep -rn "german\|de ?" pi_touch_display_light/src` finds nothing
+- [ ] No text in two languages stands outside a `*_text.h` header
+- [ ] All rendered pictures are identical to those before the change, pixel for pixel
+- [ ] `python3 tools/check.py` passes
+
+## Verification
+
+As in T-0083: pictures before and after, compared file by file. The places widget and the power
+bank widget are in the pictures in both languages; say which texts no picture shows, so that the
+maintainer can look at them on the device.
+
+## Functional test
+
+- [ ] On the display, in German: the places widget (categories, radius, details of a place), the weather, the energy widget and the power bank widget show the same texts as before
+
+## Log
+
+- 2027-01-01 planner-fable: written with T-0083.
+- 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: functional test none -> pending
+
+## Result
