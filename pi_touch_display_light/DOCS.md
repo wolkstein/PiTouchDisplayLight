@@ -438,6 +438,10 @@ useful if something keeps that location up to date, for example an automation th
   ovp.dresel.systems). The position in the request is rounded to about one kilometre; distances
   are worked out on the device. The app option `places_server` names a different Overpass
   server.
+- A search over a large radius, above all for sights in a region with many of them, can be more than a
+  public server manages. The panel then says that the search was too large for the map service: choose a
+  smaller radius, or tap the category again later. The panel itself tries the same search again only once
+  an hour. A list that was there before stays.
 - Wikipedia is only asked for the article of a place you open; it never receives a position.
 - Requests are made only while the widget is visible and the display is on: when a category is
   first shown, when the radius changes, when the position has moved noticeably, and then at most

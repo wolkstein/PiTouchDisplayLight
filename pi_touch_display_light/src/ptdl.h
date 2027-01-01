@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#define PTDL_VERSION "0.7.6"
+#define PTDL_VERSION "0.7.7"
 
 #define PTDL_MAX_TABS     8
 #define PTDL_MAX_WIDGETS  48
@@ -131,6 +131,7 @@ typedef struct {
     double lat, lon;            /* position and radius of the last request */
     int radius_km;
     time_t t, t_try;            /* last answer, last request */
+    bool too_large;             /* state ERROR: the map server could not finish the search */
     char country[4];            /* medical help: ISO code of the country the position is in, as far as known */
     char err[80];
 } ptdl_places_t;

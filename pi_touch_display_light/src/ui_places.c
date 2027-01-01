@@ -54,7 +54,11 @@ static void places_status(ptdl_widget_t * w)
     uint32_t col = COL_DIM;
     if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, de ? "Kein Standort: %s liefert keine Koordinaten" : "No position: %s has no coordinates", w->entity); col = 0xf08c2e; }
     else if(p->state == PTDL_PL_LOADING) snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ...");
-    else if(p->state == PTDL_PL_ERROR) { snprintf(buf, sizeof buf, "%s", de ? "Kartendienst nicht erreichbar" : "Map service not reachable"); col = 0xf08c2e; }
+    else if(p->state == PTDL_PL_ERROR) {
+        snprintf(buf, sizeof buf, "%s", p->too_large ? (de ? "Suche zu groß für den Kartendienst" : "Search too large for the map service")
+                                                     : (de ? "Kartendienst nicht erreichbar" : "Map service not reachable"));
+        col = 0xf08c2e;
+    }
     else if(p->state == PTDL_PL_OK) {
         struct tm tm;
         localtime_r(&p->t, &tm);
@@ -136,7 +140,8 @@ static void places_render(ptdl_widget_t * w)
 }
 
 /* Asks for the places of the chosen category when what is there no longer fits. Without a tap
- * this only happens while the widget can be seen, and at most every ten minutes. */
+ * this only happens while the widget can be seen, and at most every ten minutes; once an hour when
+ * the same search, neither moved nor with another radius, was too large for the map service. */
 static void places_check(ptdl_widget_t * w, bool user)
 {
     const ptdl_places_t * p = ptdl_places_get(pl_cat);
@@ -151,7 +156,8 @@ static void places_check(ptdl_widget_t * w, bool user)
     if(user) { if(p->state == PTDL_PL_ERROR && p->radius_km == radius && now - p->t_try < 5) return; }
     else {
         if(!places_seen(w)) return;
-        if(p->state != PTDL_PL_NONE && now - p->t_try < 600) return;
+        bool again = p->state == PTDL_PL_ERROR && p->too_large && p->radius_km == radius && moved <= far;
+        if(p->state != PTDL_PL_NONE && now - p->t_try < (again ? 3600 : 600)) return;
     }
     ptdl_places_request(pl_cat, lat, lon, radius);
     if(ptdl_places_get(pl_cat)->state == PTDL_PL_LOADING) places_status(w);

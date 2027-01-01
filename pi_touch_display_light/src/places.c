@@ -17,8 +17,9 @@
 #define USER_AGENT "PiTouchDisplayLight/" PTDL_VERSION " (https://github.com/wolkstein/PiTouchDisplayLight)"
 #define MAX_BODY   (4u << 20)
 #define OUT_LIMIT  400
+#define NSERVERS   2            /* built-in map servers */
 
-static const char * default_servers[] = {
+static const char * default_servers[NSERVERS] = {
     "https://overpass.private.coffee/api/interpreter",
     "https://ovp.dresel.systems/api/interpreter",
 };
@@ -75,6 +76,8 @@ static struct {
     ptdl_place_t * items;
     int n;
     bool truncated;
+    bool too_large;             /* the last server asked could not finish the search */
+    char note[NSERVERS][200];   /* for the log: what each server that could not finish said */
     char country[4];
     char * text;
     char err[80];
@@ -235,10 +238,20 @@ static void fill_info(ptdl_place_t * p, const cJSON * tags, int cat, bool de)
     }
 }
 
-static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated, char * country)
+/* A query that ran into a limit of the server is answered with HTTP 200, no or only some elements and
+ * a "remark" that says so. Such an answer is not taken; the remark goes to the caller. */
+static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out, int * n_out, bool * truncated, char * country,
+                         char * remark, size_t remark_len)
 {
     cJSON * root = cJSON_Parse(body);
     const cJSON * els = cJSON_GetObjectItemCaseSensitive(root, "elements"), * el;
+    const cJSON * rem = cJSON_GetObjectItemCaseSensitive(root, "remark");
+    if(cJSON_IsString(rem) && !strncmp(rem->valuestring, "runtime error", 13)) {
+        put(remark, remark_len, rem->valuestring);
+        for(char * c = remark; *c; c++) if((unsigned char)*c < ' ') *c = ' ';       /* one line in the log */
+        cJSON_Delete(root);
+        return false;
+    }
     if(!cJSON_IsArray(els)) { cJSON_Delete(root); return false; }
     int total = cJSON_GetArraySize(els), n = 0;
     ptdl_place_t * items = calloc((size_t)(total ? total : 1), sizeof *items);
@@ -308,7 +321,8 @@ static void fetch_places(const job_t * j)
     char * esc = curl_easy_escape(NULL, q, 0);
     size_t plen = strlen(esc ? esc : "") + 8;
     char * post = malloc(plen);
-    bool ok = false, skipped = false;
+    bool ok = false, skipped = false, too_large = false;
+    char note[NSERVERS][200] = {""};
     ptdl_place_t * items = NULL;
     int n = 0;
     bool truncated = false;
@@ -318,13 +332,23 @@ static void fetch_places(const job_t * j)
         snprintf(post, plen, "data=%s", esc);
         const char * custom[1] = {ptdl_info.places_server};
         const char ** servers = ptdl_info.places_server[0] ? custom : default_servers;
-        int ns = ptdl_info.places_server[0] ? 1 : (int)(sizeof default_servers / sizeof default_servers[0]);
+        int ns = ptdl_info.places_server[0] ? 1 : NSERVERS;
         for(int i = 0; i < ns && !ok; i++) {
             /* the position must not go to another server once nothing of it is shown any more */
             if(i && !places_shown()) { skipped = true; break; }
             buf_t b = {0};
+            char remark[140] = "";
+            too_large = false;
             long status = http(servers[i], post, &b, err, sizeof err);
-            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated, country)) { ok = true; used = servers[i]; }
+            if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated, country, remark, sizeof remark)) { ok = true; used = servers[i]; }
+            else if(remark[0]) {
+                /* Overpass says "Query timed out" or "Query run out of memory"; anything else is not about the search */
+                too_large = strstr(remark, "timed out") || strstr(remark, "out of memory");
+                const char * host = strstr(servers[i], "://");
+                host = host ? host + 3 : servers[i];
+                snprintf(note[i], sizeof note[i], "%.*s: %s", (int)strcspn(host, "/"), host, remark);
+                snprintf(err, sizeof err, "no full answer");
+            }
             else if(status) snprintf(err, sizeof err, status == 200 ? "unexpected answer" : "HTTP %ld", status);
             free(b.p);
         }
@@ -338,6 +362,8 @@ static void fetch_places(const job_t * j)
     wk.items = items;
     wk.n = n;
     wk.truncated = truncated;
+    wk.too_large = too_large;
+    memcpy(wk.note, note, sizeof wk.note);
     snprintf(wk.country, sizeof wk.country, "%s", country);
     snprintf(wk.err, sizeof wk.err, "%s", err);
     const char * host = strstr(used, "://");
@@ -422,7 +448,8 @@ static void start_next(void)
     if(!curl_ready) { curl_global_init(CURL_GLOBAL_DEFAULT); curl_ready = true; }
     pthread_mutex_lock(&wk.mu);
     wk.busy = true;
-    wk.done = wk.skipped = false;
+    wk.done = wk.skipped = wk.too_large = false;
+    memset(wk.note, 0, sizeof wk.note);
     wk.shown = true;
     wk.job = j;
     pthread_mutex_unlock(&wk.mu);
@@ -534,11 +561,12 @@ void ptdl_places_poll(void)
     wk.shown = shown;
     bool done = wk.busy && wk.done;
     job_t j = wk.job;
-    bool ok = wk.ok, skipped = wk.skipped, truncated = wk.truncated;
+    bool ok = wk.ok, skipped = wk.skipped, truncated = wk.truncated, too_large = wk.too_large;
     ptdl_place_t * items = wk.items;
     int n = wk.n;
     char * text = wk.text;
-    char err[80], server[64], country[4];
+    char err[80], server[64], country[4], note[NSERVERS][200];
+    memcpy(note, wk.note, sizeof note);
     snprintf(country, sizeof country, "%s", wk.country);
     snprintf(err, sizeof err, "%s", wk.err);
     snprintf(server, sizeof server, "%s", wk.server);
@@ -558,6 +586,7 @@ void ptdl_places_poll(void)
     else {
         ptdl_places_t * c = &cats[j.cat];
         bool current = c->lat == j.lat && c->lon == j.lon && c->radius_km == j.radius_km;     /* not overtaken by a newer request */
+        for(int i = 0; i < NSERVERS; i++) if(note[i][0]) ptdl_log("Places: no full answer from %s", note[i]);
         if(!current) free(items);
         else if(ok) {
             free(c->items);
@@ -575,6 +604,7 @@ void ptdl_places_poll(void)
         }
         else {
             c->state = PTDL_PL_ERROR;
+            c->too_large = too_large;
             snprintf(c->err, sizeof c->err, "%s", err);
             ptdl_log("Places: the map server did not answer (%s)", err);
         }

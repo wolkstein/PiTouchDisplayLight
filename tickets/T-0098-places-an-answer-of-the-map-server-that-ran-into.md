@@ -2,7 +2,7 @@
 id: T-0098
 title: Places: an answer of the map server that ran into its limit is shown as an empty list
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -57,19 +57,130 @@ The list must say that the map service could not answer, and a later tap must as
 
 ## Acceptance criteria
 
-- [ ] The cause is shown with an answer of a real server to the neutral test position, or the ticket stopped as the Context says
-- [ ] A local server that answers with `elements` empty and a `remark` gives an error on the panel and in the log, not an empty list; shown before and after the change
-- [ ] After such an answer a tap on the category asks again
-- [ ] `python3 tools/check.py` passes
+- [x] The cause is shown with an answer of a real server to the neutral test position, or the ticket stopped as the Context says
+- [x] A local server that answers with `elements` empty and a `remark` gives an error on the panel and in the log, not an empty list; shown before and after the change
+- [x] After such an answer a tap on the category asks again
+- [x] `python3 tools/check.py` passes
+- [x] After a "search too large" failure the app asks again by itself at most once an hour (added by the planner at review); a tap or another radius asks at once; any other error keeps its ten minutes
 
 ## Verification
 
 The real answer (its `remark`, not its places), and runs against a local server: the harness of
 T-0088 is in `/home/wolke/ptdl-harness/places/`, outside the repository; work on a copy.
 
+Done by the builder (ticket-builder). All commands from the working tree.
+
+**Cause, with real servers** (2027-01-01, two requests in all). The query as `fetch_places` builds it
+for sights over 50 km (`[out:json][timeout:25]`, `around:51000,49.41,8.69`, `out tags center 400`),
+POSTed with curl and a generic client name:
+
+| Server | Answer |
+|---|---|
+| overpass.private.coffee | HTTP 504 after 0.1 s, an HTML error page ("too busy"): a failure for the app already |
+| ovp.dresel.systems | HTTP 200 after 28.1 s, `elements` empty (0), `remark`: `runtime error: Query timed out in "query" at line 1 after 27 seconds.` |
+
+The second is the suspected case: the code before this change counts it as "0 results".
+
+**What was chosen**
+
+- A text of its own, "Search too large for the map service" / "Suche zu groß für den Kartendienst",
+  when the remark says `timed out` or `out of memory`: the service was reached, so "not reachable"
+  would be untrue, and it tells the user that a smaller radius helps. A busy server can also run into
+  the time limit on a smaller search; the text is then less apt. Any other `runtime error` is a failed
+  try too and shows "Map service not reachable".
+- With two servers the last one asked decides the text, as it decides the logged error.
+- Every remark is logged with the server's name, also when the next server then answers. The worker
+  hands it to the main loop, which alone writes the log. The remark is cut to 139 bytes, and
+  control characters become spaces.
+- A `remark` that does not start with `runtime error` changes nothing.
+
+**Against a local server, before and after.** Harness: a copy of `places-t0095/` with the scenarios
+below, in `/tmp/claude-1000/s/536907438815/scratchpad/t0098/harness/` (outside the repository, lost
+at a cleanup of the scratchpad); `run.py` and `srv/server.py`, plan key `answers` = remark and number
+of places per request. Containers with `--network none`, position `49.41,8.69`.
+
+```
+H=/tmp/claude-1000/s/536907438815/scratchpad/t0098/harness; O=$(mktemp -d)
+git archive 4fd22f4 pi_touch_display_light tools | tar -x -C $O
+docker build -q --target build -t pi-touch-display-light:build $O/pi_touch_display_light
+docker build -q -t ptdl-t0098:old $O/tools/check/touch
+docker build -q --target build -t pi-touch-display-light:build pi_touch_display_light
+docker build -q -t ptdl-t0098:new tools/check/touch
+for v in old new; do for s in before empty memory partial keep busy notice second-good second-both german; do
+  echo "== $v $s"; python3 -B $H/run.py $PWD ptdl-t0098:$v $s; done; done
+```
+
+| Scenario (answer of the server) | Old code | New code |
+|---|---|---|
+| `before` (empty, timed out; a tap 6 s later): expects "Nothing found" twice | exit 0: "Nothing found", `0 result(s)`, one request | exit 1 at `see Nothing found` |
+| `empty` (the same): expects the error, then a list after the tap | exit 1 at `see Search too large` | exit 0: error on panel and in the log, the tap at 6 s sends a second request, its list is shown |
+| `memory` (empty, out of memory) | exit 1, "0 result(s)" | exit 0, error |
+| `partial` (1 place and a remark) | exit 1, "1 result(s)" | exit 0, error, the part is not shown |
+| `keep` (a good list, then a failure at 25 km) | exit 1, `0 result(s) ... within 25 km` | exit 0, error, the list from before stays |
+| `busy` (another runtime error, longer than the cut) | exit 1, "0 result(s)" | exit 0, "Map service not reachable", log line cut |
+| `notice` (`runtime remark:`, 1 place) | exit 0, list | exit 0, list |
+| `second-good` (built-in servers; first fails, second good) | exit 1, second not asked | exit 0, list from the second, the first's remark logged |
+| `second-both` (both fail) | exit 1, second not asked | exit 0, both remarks logged, error |
+| `german` | exit 1 | exit 0, the German text |
+
+The log of the new code for `second-both`:
+
+```
+Places: no full answer from overpass.private.coffee: runtime error: Query timed out in "query" at line 1 after 27 seconds.
+Places: no full answer from ovp.dresel.systems: runtime error: Query timed out in "query" at line 1 after 27 seconds.
+Places: the map server did not answer (no full answer)
+```
+
+- `empty`, `second-both` and `keep` also with `--valgrind` on the new code: exit 0.
+- Pictures looked at: `out/old/before/panel.png` ("Nothing found"), `out/new/german/panel.png`,
+  `out/new/keep/panel.png`.
+- Scenarios of T-0088 and T-0095 on the new code (`second-visible`, `second-tab`, `queue`, `radius`,
+  `away-tab`, `wiki-closed`): exit 0, requests as recorded there. The others were not repeated.
+
+**Repository checks**
+
+- `python3 tools/check.py`: no step fails (render 17 pictures, touch 70 of 70). One `WARN  rules`:
+  `places.c` has 614 lines, the limit is 600 (584 before). The limit was not raised and the file not
+  split: for the planner to decide.
+- `python3 tools/check.py sanitize`: build, render and touch (70 of 70) PASS. The failure path is not
+  among them; it was run under valgrind as above.
+
+**Once an hour after "search too large"** (added at the planner's review). `places_check`, on its own
+path only: the wait is 3600 s instead of 600 s while the category has failed with `too_large`, the
+radius is the same and the position has not moved far. A tap does not go through that test.
+
+Shown with the clock moved by `libfaketime` (as `tools/check.py` adds it), monotonic time left real.
+`run.py` rewrites the timestamp file when the finger reaches a `shot jN` step, which puts the wall
+clock N seconds ahead; real seconds add to that. Old is the first commit of this ticket, 795562d.
+
+```
+H=/tmp/claude-1000/s/536907438815/scratchpad/t0098/harness; O=$(mktemp -d)
+git archive 795562d pi_touch_display_light tools | tar -x -C $O
+for v in old new; do src=.; [ $v = old ] && src=$O
+  docker build -q --target build -t pi-touch-display-light:build $src/pi_touch_display_light
+  docker build -q -t ptdl-t0098:$v $src/tools/check/touch
+  printf 'FROM ptdl-t0098:%s\nRUN apk add --no-cache libfaketime\n' $v | docker build -q -t ptdl-t0098:$v-clock -
+done
+for s in hour hour-other hour-tap; do for v in old new; do python3 -B $H/run.py $PWD ptdl-t0098:$v-clock $s; done; done
+```
+
+| Scenario | Old (795562d) | New |
+|---|---|---|
+| `hour` (always timed out; clock to +300, +700, +1800, +3500, +3610, +4300, +7300 s) | 6 requests: at the start, +700, +1800, +3500, +4300, +7300 | 3 requests: at the start, +3610, +7300 |
+| `hour-other` (another runtime error; +599, +601) | second request at about 600 s | the same |
+| `hour-tap` (timed out; +100, then a tap on Sights, then the radius) | 3 requests, both touches ask at once | the same |
+
+Not shown by a run: that a position that has moved far, or another radius without a tap, still asks
+after ten minutes. The harness has a fixed position; both follow from the condition as read.
+
+**Not verified:** the real display; the new app against a real server (the real answer was fetched
+with curl); the out-of-memory remark from a real server (its wording is from knowledge of Overpass);
+a server that sends a partial list.
+
 ## Functional test
 
 - [ ] On the display: sights with a radius of 50 km show a list or a message that the service could not answer, not an empty list
+- [ ] If the message appears: a tap on Sights shows "Loading places ..." again
 
 ## Log
 
@@ -78,5 +189,9 @@ T-0088 is in `/home/wolke/ptdl-harness/places/`, outside the repository; work on
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0098
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. a runtime-error remark is a failed try, logged and shown; version 0.7.7; places.c is 614 lines, over the 600 warning limit
+- 2027-01-01 ticket-builder: planner's review: after "search too large" the app asks again by itself only once an hour; any other error keeps ten minutes. State stays review.
+- 2027-01-01 wolkstein: finished ticket/T-0098 at b2873bb390c3c1e0955e35bfeb9d27291fbfe7e4
 
 ## Result

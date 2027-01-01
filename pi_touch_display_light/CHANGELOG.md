@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.7
+
+- Places: a search that was too large for the map service, above all with a large radius, no longer shows as
+  "Nothing found" for a day. The panel says that the search was too large, the log names what the service
+  answered, and a tap on the category asks again.
+
 ## 0.7.6
 
 - A panel that had run for 49.7 days without a restart went wrong at that moment: after a lost connection
