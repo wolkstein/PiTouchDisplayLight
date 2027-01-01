@@ -2,14 +2,14 @@
 id: T-0082
 title: A read of the whole code for faults
 type: investigation
-state: review
+state: done
 tier: complex
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/reviewer.md]
-commits: []
+commits: [98fe5f3]
 ---
 
 ## Goal
@@ -89,5 +89,17 @@ _None._
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 planner-fable: ready -> in_progress
 - 2027-01-01 planner-fable: in_progress -> review
+- 2027-01-01 wolkstein: review -> done
+
+## Review
+
+By the maintainer on 2027-01-01, since the planner led the read: he went through the ticket and
+found a ticket for each of the six findings of the table (T-0085 to T-0090, the last one still a
+draft). He did not read the code. The look from outside that this read does not replace stays
+open in T-0078.
 
 ## Result
+
+Six findings with a ticket each: T-0085 to T-0089 are built, reviewed and released with 0.7.6;
+T-0090 is a draft. 25 doubts and points of hardening are in T-0091. What was found sound is listed
+under Verification.
