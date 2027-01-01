@@ -72,6 +72,7 @@ CURLcode curl_easy_getinfo(CURL * c, CURLINFO info, ...)
     va_list ap;
     va_start(ap, info);
     if(info == CURLINFO_RESPONSE_CODE) *va_arg(ap, long *) = transfer.status;
+    else if(info == CURLINFO_CONTENT_TYPE) { static char type[] = "text/html; charset=utf-8"; *va_arg(ap, char **) = type; }
     va_end(ap);
     return CURLE_OK;
 }

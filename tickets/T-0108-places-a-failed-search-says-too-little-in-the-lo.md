@@ -2,7 +2,7 @@
 id: T-0108
 title: Places: a failed search says too little in the log to find its cause
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -88,15 +88,15 @@ both files must stay under 600 lines.
 
 ## Acceptance criteria
 
-- [ ] A failed search logs one line per server that failed, with the host and the reason
-- [ ] For status 200 without list and remark the line has length, content type and the cleaned
+- [x] A failed search logs one line per server that failed, with the host and the reason
+- [x] For status 200 without list and remark the line has length, content type and the cleaned
       first 80 characters of the body
-- [ ] No digit of a body reaches the log; shown with a test body that contains a coordinate
-- [ ] The closing line names category and radius
-- [ ] The fuzz target for places still builds and runs (`python3 tools/check.py fuzz 20 places`)
-- [ ] `CHANGELOG.md` line and version 0.7.8 (`config.yaml`, `ptdl.h`, and where else
+- [x] No digit of a body reaches the log; shown with a test body that contains a coordinate
+- [x] The closing line names category and radius
+- [x] The fuzz target for places still builds and runs (`python3 tools/check.py fuzz 20 places`)
+- [x] `CHANGELOG.md` line and version 0.7.8 (`config.yaml`, `ptdl.h`, and where else
       `architecture.md` says a bump goes), since a user reads the log
-- [ ] `python3 tools/check.py` passes
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
@@ -104,6 +104,23 @@ With a local stand-in server, named to the app by its option for a map server of
 (`ptdl_info.places_server` in the code; `DOCS.md` names the option), that
 answers 200 with an HTML page containing "49.41,8.69", then with one answering 503, then with one
 that closes the connection: the log lines are as described and contain no digit of the body.
+
+Run on 2027-01-01 by the builder, on amd64, with a local stand-in server only (no public server asked):
+
+- Snapshot runs of a places panel at 49.41,8.69 with `places_server` on the stand-in: 200 with an HTML page
+  containing the position, 200 with a NUL byte and no content type, 200 with an empty body, 503, connection
+  closed, an Overpass remark that contains the position, and a good answer. Log lines as described; every
+  digit of body and content type shows as `#`.
+- Failed first server, then success: a copy of the app outside the repository whose two built-in servers
+  point to the stand-in. One "no full answer" line for the first, then the result line of the second.
+- `python3 tools/fuzz.py --replay` of the seeds `broken-off` and `second-server` with `places`: a request
+  broken off by the app gives no server line; an HTTP 504 of the first server does.
+- `python3 tools/check.py fuzz 20 places`: PASS. `python3 tools/check.py sanitize`: PASS.
+- The closing line for a skipped second server was not produced in a run; it was only compiled.
+- Not checked: the real servers, and the device.
+
+Also done: the digits of an Overpass remark are masked too (it is part of the body), so its times and sizes
+read as `##` in the log.
 
 ## Functional test
 
@@ -114,5 +131,7 @@ that closes the connection: the log lines are as described and contain no digit 
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0108
+- 2027-01-01 ticket-builder: in_progress -> review. Log names category, radius, and host and reason of every failed server; digits of answers masked; 0.7.8
+- 2027-01-01 wolkstein: finished ticket/T-0108 at 82ee9ef51ee45ad125596f2150516dcc7d019b4b
 
 ## Result

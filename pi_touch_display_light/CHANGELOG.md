@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.8
+
+- Places: when a search fails, the log says why: one line for each map server that gave no list, with its name and
+  what it answered (digits from the answer are masked, so no position gets there), and one line with the category
+  and radius of the search.
+
 ## 0.7.7
 
 - Places: a search that was too large for the map service, above all with a large radius, no longer shows as

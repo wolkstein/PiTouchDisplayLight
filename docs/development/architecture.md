@@ -51,8 +51,8 @@ for the places widget (`places.c`, whose thread makes the requests with `places_
 | `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
 | `ui_<name>.c`, `ui_<name>.h` | 25 to 364 | One module per widget; see below |
 | `integrations/<name>/` | 205 | Widgets for one device, see below |
-| `places.c` | 337 | Places: the lists of the categories and the article, the worker thread and what it hands to the main loop, the requests that wait, the geometry, the demo data |
-| `places_fetch.c`, `places_fetch.h` | 358, 38 | The requests to OpenStreetMap (Overpass, the built-in servers are named here) and Wikipedia via libcurl, and the reading of the answers. The header is private to the two files |
+| `places.c` | 338 | Places: the lists of the categories and the article, the worker thread and what it hands to the main loop, the requests that wait, the geometry, the demo data |
+| `places_fetch.c`, `places_fetch.h` | 395, 38 | The requests to OpenStreetMap (Overpass, the built-in servers are named here) and Wikipedia via libcurl, and the reading of the answers. The header is private to the two files |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |

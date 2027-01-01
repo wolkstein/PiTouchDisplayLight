@@ -17,7 +17,7 @@ typedef struct {
     int n;
     float full_km;              /* as in ptdl_places_t */
     bool too_large;             /* the last server asked could not finish the search */
-    char note[NSERVERS][200];   /* for the log: what each server that could not finish said */
+    char note[NSERVERS][320];   /* for the log: host and reason of each server that gave no list */
     char country[4];
     char err[80];
     char server[64];

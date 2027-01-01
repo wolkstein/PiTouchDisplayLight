@@ -1,5 +1,9 @@
 /* The requests of places.c: the map query to OpenStreetMap (Overpass API) and the introduction of a
- * Wikipedia article, and the reading of the answers. */
+ * Wikipedia article, and the reading of the answers.
+ *
+ * This file sends what leaves the device. The privacy rules it follows are in the head of places.c: requests
+ * only for a places widget, the position rounded, a further server only while one is shown, and Wikipedia gets
+ * a title only. */
 #include "places_fetch.h"
 #include <cjson/cJSON.h>
 #include <curl/curl.h>
@@ -95,7 +99,19 @@ static bool is(const cJSON * tags, const char * key, const char * value)
     return v && !strcmp(v, value);
 }
 
-typedef struct { char * p; size_t len; } buf_t;
+typedef struct { char * p; size_t len; char type[48]; } buf_t;  /* type: the content type, for the log */
+
+/* For the log: what a server sent may repeat the request, and with it the position. So no digit of it goes
+ * there, and nothing that is not printable ASCII. */
+static void for_log(char * dst, size_t size, const char * src, size_t len)
+{
+    size_t n = 0;
+    for(; n < len && n + 1 < size; n++) {
+        unsigned char c = (unsigned char)src[n];
+        dst[n] = c >= '0' && c <= '9' ? '#' : c >= ' ' && c <= '~' ? (char)c : ' ';
+    }
+    dst[n] = 0;
+}
 
 static size_t on_data(char * p, size_t size, size_t n, void * ud)
 {
@@ -138,7 +154,12 @@ static long http(const char * url, const char * post, buf_t * out, char * err, s
     curl_easy_setopt(c, CURLOPT_WRITEDATA, out);
     if(post) curl_easy_setopt(c, CURLOPT_POSTFIELDS, post);
     CURLcode rc = curl_easy_perform(c);
-    if(rc == CURLE_OK) curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
+    if(rc == CURLE_OK) {
+        char * type = NULL;                     /* belongs to the handle */
+        curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
+        curl_easy_getinfo(c, CURLINFO_CONTENT_TYPE, &type);
+        if(type) for_log(out->type, sizeof out->type, type, strlen(type));
+    }
     else snprintf(err, errlen, "%s", curl_easy_strerror(rc));
     curl_easy_cleanup(c);
     return status;
@@ -198,7 +219,7 @@ static bool parse_places(const char * body, const job_t * j, ptdl_place_t ** out
     const cJSON * rem = cJSON_GetObjectItemCaseSensitive(root, "remark");
     if(cJSON_IsString(rem) && !strncmp(rem->valuestring, "runtime error", 13)) {
         put(remark, remark_len, rem->valuestring);
-        for(char * c = remark; *c; c++) if((unsigned char)*c < ' ') *c = ' ';       /* one line in the log */
+        for_log(remark, remark_len, remark, strlen(remark));
         cJSON_Delete(root);
         return false;
     }
@@ -276,7 +297,7 @@ void places_fetch_map(const job_t * j, places_result_t * r)
     size_t plen = strlen(esc ? esc : "") + 8;
     char * post = malloc(plen);
     bool ok = false, skipped = false, stopped = false, too_large = false;
-    char note[NSERVERS][200] = {""};
+    char note[NSERVERS][320] = {""};
     ptdl_place_t * items = NULL;
     int n = 0;
     float full_km = 0;
@@ -295,15 +316,31 @@ void places_fetch_map(const job_t * j, places_result_t * r)
             too_large = false;
             long status = http(servers[i], post, &b, err, sizeof err);
             if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &full_km, country, remark, sizeof remark)) { ok = true; used = servers[i]; }
-            else if(remark[0]) {
-                /* Overpass says "Query timed out" or "Query run out of memory"; anything else is not about the search */
-                too_large = strstr(remark, "timed out") || strstr(remark, "out of memory");
-                const char * host = strstr(servers[i], "://");
-                host = host ? host + 3 : servers[i];
-                snprintf(note[i], sizeof note[i], "%.*s: %s", (int)strcspn(host, "/"), host, remark);
-                snprintf(err, sizeof err, "no full answer");
+            else {
+                char why[240];                          /* for the log: why this server gave no list */
+                if(remark[0]) {
+                    /* Overpass says "Query timed out" or "Query run out of memory"; anything else is not about the search */
+                    too_large = strstr(remark, "timed out") || strstr(remark, "out of memory");
+                    snprintf(why, sizeof why, "%s", remark);
+                    snprintf(err, sizeof err, "no full answer");
+                }
+                else if(status == 200) {
+                    char start[81];
+                    for_log(start, sizeof start, b.p ? b.p : "", b.len);
+                    snprintf(why, sizeof why, "HTTP 200, %zu bytes, type %s, begins \"%s\"", b.len, b.type[0] ? b.type : "not named", start);
+                    snprintf(err, sizeof err, "unexpected answer");
+                }
+                else {
+                    if(status) snprintf(err, sizeof err, "HTTP %ld", status);
+                    snprintf(why, sizeof why, "%s", err);
+                }
+                /* a request broken off by us is not the server's failure */
+                if(status || !places_stop()) {
+                    const char * host = strstr(servers[i], "://");
+                    host = host ? host + 3 : servers[i];
+                    snprintf(note[i], sizeof note[i], "%.*s: %s", (int)strcspn(host, "/"), host, why);
+                }
             }
-            else if(status) snprintf(err, sizeof err, status == 200 ? "unexpected answer" : "HTTP %ld", status);
             free(b.p);
             stopped = !ok && places_stop();
         }

@@ -31,7 +31,7 @@ static struct {
     int n;
     float full_km;              /* as in ptdl_places_t */
     bool too_large;             /* the last server asked could not finish the search */
-    char note[NSERVERS][200];   /* for the log: what each server that could not finish said */
+    char note[NSERVERS][320];   /* for the log: host and reason of each server that gave no list */
     char country[4];
     char * text;
     char err[80];
@@ -286,7 +286,7 @@ void ptdl_places_poll(void)
     ptdl_place_t * items = wk.items;
     int n = wk.n;
     char * text = wk.text;
-    char err[80], server[64], country[4], note[NSERVERS][200];
+    char err[80], server[64], country[4], note[NSERVERS][320];
     memcpy(note, wk.note, sizeof note);
     snprintf(country, sizeof country, "%s", wk.country);
     snprintf(err, sizeof err, "%s", wk.err);
@@ -323,13 +323,14 @@ void ptdl_places_poll(void)
         }
         else if(skipped) {      /* not done rather than failed: asked again as soon as the widget is shown */
             c->state = PTDL_PL_NONE;
-            ptdl_log("Places: the map server did not answer (%s); the next one is not asked, no places widget is shown", err);
+            ptdl_log("Places: no list for category %d within %d km (%s); the next one is not asked, no places widget is shown",
+                     j.cat, j.radius_km, err);
         }
         else {
             c->state = PTDL_PL_ERROR;
             c->too_large = too_large;
             snprintf(c->err, sizeof c->err, "%s", err);
-            ptdl_log("Places: the map server did not answer (%s)", err);
+            ptdl_log("Places: no list for category %d within %d km (%s)", j.cat, j.radius_km, err);
         }
         if(current) ptdl_ui_places_changed(j.cat);
     }
