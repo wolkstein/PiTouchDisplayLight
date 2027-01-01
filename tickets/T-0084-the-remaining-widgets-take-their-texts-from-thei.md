@@ -2,7 +2,7 @@
 id: T-0084
 title: The remaining widgets take their texts from their dictionaries
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -77,5 +77,6 @@ maintainer can look at them on the device.
 - 2027-01-01 planner-fable: written with T-0083.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0084
 
 ## Result
