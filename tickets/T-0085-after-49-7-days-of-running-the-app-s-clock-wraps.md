@@ -2,14 +2,14 @@
 id: T-0085
 title: After 49.7 days the app's clock wraps: no reconnect, floods of requests and log lines
 type: bug
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/ptdl.h]
-commits: []
+commits: [356b1f6]
 functional_test: pending
 ---
 
@@ -116,5 +116,20 @@ Every use of `ptdl_uptime_ms()` in `src/`:
 - 2027-01-01 ticket-builder: functional test pending -> pending
 - 2027-01-01 ticket-builder: in_progress -> review. the app's times are compared as differences; version 0.7.6
 - 2027-01-01 wolkstein: finished ticket/T-0085 at 21cbff564d7380b3092521c04c48937e20c84517
+- 2027-01-01 planner-fable: reviewed. Read the change to `ha.c`, `main.c`, `ptdl.h` and `test.c` line by
+  line: every comparison is a difference of two times against a duration; the beats come at 5 s,
+  20 s, 60 s, every 60 s up to 600 s and every 600 s after, as before; the first attempt to connect
+  and the one after a saved layout come at once, as before. `python3 tools/check.py` in the working
+  tree: all nine steps PASS, touch 66 of 66. Accepted. The builder's runs across the wrap were not
+  repeated by the planner. The builder's side finding (the idle time of LVGL wraps too) went to
+  T-0091.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+The three comparisons the ticket names, and a fourth in the `--run` loop, compare a difference of
+two times with a duration. The shown uptime comes from a 64-bit count and stays right. Shown by
+the builder with the app linked against a clock that can be moved, run against the mock Home
+Assistant: before the change 1851 `Alive:` lines and 1847 statistics requests in 90 s around the
+wrap and no reconnect; after it one line and one request per interval and a reconnect within a
+second. That test clock is not in the repository. Not tried on the device; nobody waits 50 days.

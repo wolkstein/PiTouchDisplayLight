@@ -73,6 +73,9 @@ Each with where it is and how sure the reader was. None was reproduced.
   Of interest for T-0080.
 - `config.c`: files are written through a temporary file and `rename` without `fsync`; after a
   power cut right after the first save a file can be empty.
+- `main.c`: the display-off timer uses `lv_display_get_inactive_time`, a 32-bit difference since the
+  last touch. After 49.7 days without any touch it should start again at 0 and switch the display
+  on for `screen_off_minutes`. Seen by the builder of T-0085 from the code, not reproduced.
 - Small: `-0.04` with one decimal shows `-0.0`; the trip's minute refresh can skip a minute; log
   lines of two threads can mix.
 
