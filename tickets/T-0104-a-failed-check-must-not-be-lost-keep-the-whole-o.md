@@ -50,5 +50,9 @@ _To be written with the plan._
 ## Log
 
 - 2027-01-01 planner-fable: draft written after the lost failure in T-0099.
+- 2027-01-01 planner-fable: the maintainer names a possible cause of the lost failure: the development
+  machine sometimes changes between two networks on its own. The touch cases run their containers
+  with the host's network and talk to a mock on the machine itself; whether a change of the
+  network can disturb that under WSL is not shown. A guess, recorded as one.
 
 ## Result
