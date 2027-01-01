@@ -268,8 +268,8 @@ radius, the status reads "Nothing found": the position still counts as the one t
 
 ## Functional test
 
-- [ ] On the display: a category with fewer than 60 places at 25 km: tap the radius to 50 and on to 2: at once only places within 2 km are listed
-- [ ] Tap on to 5 and 10 km: the list grows at once, without "Loading places ..."
+- [x] On the display: a category with fewer than 60 places at 25 km: tap the radius to 50 and on to 2: at once only places within 2 km are listed
+- [x] Tap on to 5 and 10 km: the list grows at once, without "Loading places ..."
 - [ ] A category that starts at 5 km or 10 km: the button comes back to that value after going round all steps
 - [ ] In Sights in a dense place the status reads "60 places, complete up to ..." or "60 places, there are more"
 - [ ] After a drive farther than the radius: a tap on the category searches at the new place, and without a tap the panel does so by itself within about ten minutes while the widget is shown
@@ -305,6 +305,7 @@ radius, the status reads "Nothing found": the position still counts as the one t
 - 2027-01-01 wolkstein: CORRECTION of the entry before: the run of tools/check.py it speaks of FAILED, 70 of 71 touch cases; it was logged as passed without reading the result. Which case failed is not known, its name was cut off by 'tail'. The next full run on the same sources passed (71 of 71). Not reproduced since: 8 rounds of all cases and 8 of the places cases on an idle machine, 3 rounds of all with every core busy (main: 3 as well). Cause open: it is not shown whether this change, a case or the machine was the reason.
 - 2027-01-01 wolkstein: finished ticket/T-0099 at ccb04b7aa1f1a20ecac64b2bb8887330a8701362
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1, 2. 0.7.7 on the display, category Camping (52 places within 25 km): the list followed every radius at once; the log shows one request for 25 km and none for the smaller steps
 
 ## Review
 
