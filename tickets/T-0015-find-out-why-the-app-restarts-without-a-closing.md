@@ -2,10 +2,10 @@
 id: T-0015
 title: Find out why the app restarts without a closing log line
 type: investigation
-state: blocked
+state: review
 tier: standard
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2027-01-01
 depends: [T-0011, T-0007]
 context: [pi_touch_display_light/src/main.c, pi_touch_display_light/src/ha.c, docs/development/architecture.md]
 commits: []
@@ -228,14 +228,106 @@ It also leaves open why the Supervisor took a boot for its own restart, and when
 app ended later. T-0041 records starts and stops in `/data`, which does not depend on the
 standard output.
 
+### The cause, shown on 1 January 2027 (version 0.7.4, read over SSH by the planner)
+
+The maintainer found the app stopped in the morning, for the second night, with the watchdog
+switched on and nothing in the app log. Only lines about this app, the kernel's memory handling
+and the Supervisor itself are kept; other apps are not named.
+
+The app's own record of runs (T-0041), printed at its start, lists five starts that have no stop
+line before them, which is what a kill leaves:
+
+```
+2026-12-31 00:40:24 CET start 0.7.2
+2026-12-31 06:24:01 CET start 0.7.4
+2026-12-31 13:47:08 CET start 0.7.4
+(the start of 19:04:26 on 31 December, whose log this is)
+```
+
+Its last lines before it vanished: steady, and the system far from short of memory.
+
+```
+00:44:26 Alive: uptime 340 min, RSS 10.9 MB, system 305 MB free, 636474 loops
+00:54:26 Alive: uptime 350 min, RSS 10.9 MB, system 305 MB free, 655195 loops
+```
+
+The kernel log of the host has a burst of kills by the out-of-memory killer at each of these
+times, 15 to 40 processes within a few seconds: 31 December 00:40, 06:23, 12:29, 19:03 and
+1 January 00:57 (and a small one at 09:06). For the last one:
+
+```
+00:57:28.872 Out of memory: Killed process 30680 (docker-init) ...
+00:57:28.913 kswapd0 invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0
+             ... out_of_memory / balance_pgdat / kswapd / kthread
+00:57:29.191 146178 total pagecache pages
+00:57:29.230 Free swap  = 1520228kB   Total swap = 2097148kB
+00:57:30.026 drm-rp1-dsi 1f00130000.dsi: [drm] rp1dsi: Command time (outvact): 11
+```
+
+The killed processes are mostly tiny (`docker-init`, supervising processes of containers, shells)
+and system services of the host; the largest process, with 410 MB, is not touched. The display
+line shows the console taking the display back, a second after the first kill. The app's process
+is in none of the kernel's process tables printed after that moment.
+
+Supervisor log for the same seconds:
+
+```
+00:57:27.313 [<this app>] Home Assistant WebSocket API closed
+00:57:34.629 ERROR App Pi Touch Display Light exited with non-zero exit code 137
+00:57:35.032 WARNING Watchdog found app Pi Touch Display Light is failed, restarting...
+00:57:35.117 Stopping app_<this app> application
+00:57:35.153 Cleaning app_<this app> application
+00:57:36.702 Shutting down scheduled tasks
+00:57:37.903 Closing Supervisor
+00:57:54.975 Attaching to <this app's image> with version 0.7.4
+00:57:56.043 Phase 'initialize' starting 0 apps
+00:57:56.043 Detected Supervisor restart
+00:57:56.454 Supervisor is up and running
+```
+
+The same sequence stands at 12:29 on 31 December (exit code 137, watchdog, `Closing Supervisor`
+one second later, `Detected Supervisor restart`); the app stayed off until it was started by hand
+at 13:47. At 00:40, 06:23 and 19:03 the Supervisor survived and the watchdog brought the app back
+within a minute, which is why those kills were not noticed.
+
+What this shows:
+
+- **What ends the app:** the kernel's out-of-memory killer kills the init process of the app's
+  container; the container ends with code 137 (SIGKILL), which the app cannot catch or log.
+- **Not the app's memory:** 10.9 MB, unchanged over six hours, three minutes before the kill.
+- **Not a real shortage:** at the moment of the kills 570 MB of page cache could have been given
+  up and 1.5 GB of swap were free, and the app saw 305 MB available three minutes before.
+- **Why the watchdog seems to do nothing:** it does act, within a second. But the same burst
+  also ends the Supervisor. The watchdog has then already removed the container; the Supervisor
+  that comes back takes this for a restart of itself and starts no apps (`Core.start()`, as read
+  on 28 December). This is the case of 13:46 and of 16:42 on 28 December as well, as far as their
+  lines go.
+- **Not an idle timeout:** nothing stops the app after inactivity. The Supervisor has no
+  `Stopping` line for it that is not part of the watchdog's restart.
+
+The likely mechanism, from the kernel's settings (read, not tried): the kill is called from
+`kswapd`, which the kernel does only in its multi-generation page reclaim, when it finds no memory
+older than `min_ttl_ms` in a memory node; it then kills although memory could be freed. On this
+device: Home Assistant OS 18.5, kernel 6.18.59, `lru_gen` enabled (`0x0003`), `min_ttl_ms` 4, and
+the kernel command line `numa=fake=4`, which cuts the 1 GB into four nodes of 256 MB, each with
+its own reclaim. That a node of 256 MB runs into this under a short burst of load is plausible;
+that this is what happens is not shown. Not explained either: what makes the bursts, which came
+about every six hours (00:40, 06:23, 12:29, 19:03, 00:57).
+
+What is ruled out, and how: a fault of the app (exit code 137, no 139 or 134; its memory); a stop
+by the Supervisor for inactivity (its log); a watchdog that is switched off or does not see the
+app (it reacts within a second).
+
+What can be done is not in the app and is in T-0080.
+
 ## Scope
 
 Diagnosis first. A fix belongs to this ticket only if it is small; otherwise write a new ticket.
 
 ## Acceptance criteria
 
-- [ ] The cause of the restarts is named, with the log lines that show it
-- [ ] Either a fix is in place or a follow-up ticket describes it
+- [x] The cause of the restarts is named, with the log lines that show it
+- [x] Either a fix is in place or a follow-up ticket describes it
 
 ## Verification
 
@@ -251,6 +343,10 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
 - 2026-12-28 wolkstein: Correction: the Supervisor log from 16:42 belongs to a fourth start (power cycle of about 16:30), not to the third reboot. The maintainer saw the app come up at that boot; its log ends 5 to 20 s after the start without a closing line. Context rewritten accordingly. BLOCKED: needs the host log of 16:25 to 16:45, or the next occurrence with the times of T-0041. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-28 wolkstein: Maintainer: after the power cycle (possibly at 16:42) the display was used for more than 30 s, tabs and a light button. The app log lacks the 20 s line, so it is incomplete for this start; the app ignores SIGPIPE and runs on silently when its output is gone. Still BLOCKED: needs the host log of 16:25 to 16:50, or the next occurrence with T-0041 in place. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
 - 2026-12-30 planner-fable: Planner, 30 December 2026: read over SSH. The host has been up since about 16:41 on 28 December (uptime 1 day 21 h at 14:02), so the boot in question is the current one. The app's lines in the host journal and through the Supervisor reach back only about a hundred lines (to 23:24 on 29 December); the Supervisor log holds 379 lines, all of 30 December. What ended the app on 28 December is not in what can be read this way. Since the update to 0.6.0 the app has run about 34 hours without a restart. Still BLOCKED: waiting for the app log and the Supervisor log from the maintainer's device (after a power cycle and after running overnight).
+- 2027-01-01 planner-fable: cause shown with the kernel log, the Supervisor log and the app's
+  record of runs, all read over SSH, see "The cause, shown on 1 January 2027". Follow-up: T-0080.
+- 2027-01-01 planner-fable: blocked -> in_progress
+- 2027-01-01 planner-fable: in_progress -> review
 
 ## Result
 

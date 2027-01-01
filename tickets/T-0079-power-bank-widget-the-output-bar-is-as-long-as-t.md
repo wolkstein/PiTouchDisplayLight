@@ -6,11 +6,11 @@ state: done
 tier: small
 review: planner
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-01
 depends: []
 context: [pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c, pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/development/building.md]
 commits: [f731a3a]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -73,7 +73,7 @@ PNG files outside the repository and name their full paths in the report.
 
 ## Functional test
 
-- [ ] On the display the Out bar is as long as the two input bars and the three numbers stand one below the other
+- [x] On the display the Out bar is as long as the two input bars and the three numbers stand one below the other
 
 ## Log
 
@@ -89,6 +89,8 @@ PNG files outside the repository and name their full paths in the report.
   demo picture: the three bars begin and end at the same places, the three numbers stand in one
   column, the line below is as before. The full check passes on the squashed change.
 - 2026-12-31 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. Tried with 0.7.4 on the display: the bar is as long as the input bars and looks right. The values agreed with the power bank's own display and with the sensors in Home Assistant; DC and AC are kept apart and assigned rightly.
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 

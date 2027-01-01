@@ -1,0 +1,70 @@
+---
+id: T-0080
+title: The host's memory killer ends the app and the Supervisor: what can be done outside the app
+type: investigation
+state: draft
+tier: standard
+review: planner
+created: 2027-01-01
+updated: 2027-01-01
+depends: []
+context: []
+commits: []
+---
+
+## Goal
+
+T-0015 showed why the app is found stopped: the kernel's out-of-memory killer of the host ends
+the app's container in a burst that also ends the Supervisor, and the Supervisor that comes back
+starts no apps. Nothing of this is in the app. This ticket holds what can be done about it, in
+the order in which it should be tried, and what the documentation should say to a user who meets
+the same.
+
+## Context
+
+The evidence and the likely mechanism are in T-0015, "The cause, shown on 1 January 2027". In
+short: Raspberry Pi 5 with 1 GB, Home Assistant OS 18.5, kernel 6.18.59; bursts of kills about
+every six hours although page cache and swap are free; the kill is called from `kswapd`, which
+points to the kernel's multi-generation reclaim (`lru_gen`, `min_ttl_ms` 4) together with
+`numa=fake=4`.
+
+Every change on the maintainer's device needs the maintainer's approval for that step, and a
+backup first. Nothing of the device's configuration goes into the repository.
+
+## Scope
+
+To be decided with the maintainer. Thinkable, from the least to the most invasive:
+
+1. **A net that explains nothing:** an automation in Home Assistant that starts the app when it
+   is not running (after a start of Home Assistant and every few minutes). It covers every case
+   seen so far. Describe it in `DOCS.md`, under "When something does not work", with the signs:
+   the app is stopped, its log ends without a closing line, the Supervisor log says exit code 137.
+2. **Find what makes the bursts:** what runs about every six hours. The app log's `system N MB
+   free` line every ten minutes is too coarse; a look at the host at the time of a burst is needed.
+3. **A trial on the host, as a guess until its effect is confirmed:** `min_ttl_ms` set to 0 (holds
+   until the next boot), then a few days of watching the kernel log for bursts. If they stop, the
+   mechanism is shown.
+4. **Report it where it belongs:** an issue for Home Assistant OS, with the kernel lines, if the
+   trial confirms the mechanism. The maintainer files it.
+
+Not in scope: anything in the app that tries to survive or to hide the kill. The app cannot catch
+SIGKILL, and lowering its own chance of being chosen needs a privilege the security rating
+forbids.
+
+## Acceptance criteria
+
+- [ ] _To be written with the plan_
+
+## Verification
+
+_To be written with the plan._
+
+## Functional test
+
+_To be written with the plan._
+
+## Log
+
+- 2027-01-01 planner-fable: drafted from the findings of T-0015.
+
+## Result
