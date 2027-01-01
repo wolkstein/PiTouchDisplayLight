@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, tools/check.py, tools/test_touch.py, tools/check/touch/Dockerfile, pi_touch_display_light/Dockerfile, pi_touch_display_light/CMakeLists.txt, .github/workflows/check.yaml]
 commits: [4baaab2]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -114,7 +114,7 @@ the clock and faults of logic are not found by this.
 
 ## Functional test
 
-- [ ] After the push: the job of the sanitizer build appears under "Check app" on GitHub and ends green; its time is noted here
+- [x] After the push: the job of the sanitizer build appears under "Check app" on GitHub and ends green; its time is noted here
 
 ## Log
 
@@ -134,6 +134,8 @@ the clock and faults of logic are not found by this.
   repeated by the planner. Accepted. Noted for later: the mode does not run the mock test or the
   editor's server, so `web.c` is not exercised with the sanitizers (T-0091).
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. seen by the maintainer on GitHub after the push of 0f50854: the job sanitize ended green; 273 s, beside the job check with 227 s (times read by the planner from the public API)
+- 2027-01-01 wolkstein: functional test pending -> confirmed
 
 ## Result
 
