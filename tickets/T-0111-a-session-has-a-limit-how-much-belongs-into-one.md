@@ -34,7 +34,7 @@ the same work and a conversation does not grow until it has to be summarized sev
   and a new one begins.
 - For this the planner needs a clock it does not have: a model has no sense of time, and waiting
   for a check or for the maintainer does not pass for it. S-2027-01-01-1 lasted about twelve hours
-  by the clock (first commit 10:04, last 22:5x), and the planner could not have said so without
+  by the clock, over thirteen by its commits (first 09:34, last 22:46, 126 commits), and the planner could not have said so without
   looking. So the rule must not rest on the planner's feeling: the session file gets the time it
   was opened, and `tools/tickets.py status` (which the hook shows by itself) prints how long the
   session has been open and how many of its tickets are done, with a line that a look at the
