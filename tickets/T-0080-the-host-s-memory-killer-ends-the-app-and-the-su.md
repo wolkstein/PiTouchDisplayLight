@@ -66,5 +66,18 @@ _To be written with the plan._
 ## Log
 
 - 2027-01-01 planner-fable: drafted from the findings of T-0015.
+- 2027-01-01 planner-fable: step 1 is in place on the maintainer's device, with the maintainer's
+  approval for it: the Supervisor integration's sensor that says whether the app runs was
+  enabled (it is disabled by default), and an automation starts the app with the action
+  `hassio.addon_start` when that sensor has been off for two minutes, when Home Assistant starts,
+  and every ten minutes, each time only if the sensor says off. Tried once: the app was stopped
+  since the kill of the night; the automation fired at the next ten-minute mark and the app was
+  running two seconds later. Open from step 1: the part for `DOCS.md`.
+- 2027-01-01 planner-fable: the maintainer asks whether the last update of Home Assistant Core
+  (30 December) is connected. What is in hand speaks against it as the cause: kills of several
+  apps at once with code 137 are recorded in T-0015 for 28 December, before that update; and the
+  kill is decided by the kernel of the host, which the Core container does not change. Not
+  ruled out: that Core, the largest process by far (410 MB), needs more memory since the update
+  and so brings the bursts about more often. To compare: its memory use over some days.
 
 ## Result
