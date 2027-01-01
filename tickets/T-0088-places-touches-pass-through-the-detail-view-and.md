@@ -169,10 +169,10 @@ first one's article is filled from the second one's place when an answer arrives
 
 ## Functional test
 
-- [ ] On the display: open the details of a place, tap and drag on the text: it scrolls, nothing else opens, and the radius does not change
-- [ ] Tap three categories one after the other: each shows its list in the end
+- [x] On the display: open the details of a place, tap and drag on the text: it scrolls, nothing else opens, and the radius does not change
+- [x] Tap three categories one after the other: each shows its list in the end
 - [ ] Tap the radius while a category says "Loading places ...": the list that appears is for the new radius
-- [ ] Tap two categories and change the tab at once, or let the display go off; come back: the shown category gets its list without a tap
+- [x] Tap two categories and change the tab at once, or let the display go off; come back: the shown category gets its list without a tap
 
 ## Review
 
@@ -211,6 +211,9 @@ The planner read both commits and accepts the ticket.
 - 2027-01-01 ticket-builder: in_progress -> review. waiting requests are sent only while a places widget is looked at
 - 2027-01-01 wolkstein: finished ticket/T-0088 at 51d0dee51bb14378cf1b14b8654a84d528e7ad7b
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. on the device with 0.7.6: passed, the radius stayed as it was after opening details
+- 2027-01-01 maintainer: functional test, ticked item(s) 2. on the device with 0.7.6: passed
+- 2027-01-01 maintainer: functional test, ticked item(s) 4. on the device with 0.7.6: passed
 
 ## Result
 

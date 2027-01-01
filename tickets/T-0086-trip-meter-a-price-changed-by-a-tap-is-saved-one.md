@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0085]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_trip.c]
 commits: [e60cd2a]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -63,7 +63,7 @@ maintainer check below covers the file after a restart on the device.
 
 ## Functional test
 
-- [ ] On the display: tap + once on the price, restart the app, the price is the one that was set
+- [x] On the display: tap + once on the price, restart the app, the price is the one that was set
 
 ## Log
 
@@ -81,6 +81,8 @@ maintainer check below covers the file after a restart on the device.
   left. Noted by the builder and left: a hold that is still running when the display goes off
   is not saved on its release.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. on the device with 0.7.6: price changed with +, app restarted at once, price kept; tried twice
+- 2027-01-01 wolkstein: functional test pending -> confirmed
 
 ## Result
 
