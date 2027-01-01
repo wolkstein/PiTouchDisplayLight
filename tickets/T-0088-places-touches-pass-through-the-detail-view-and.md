@@ -2,7 +2,7 @@
 id: T-0088
 title: Places: touches pass through the detail view, and a category can stay on Loading
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: independent
 created: 2027-01-01
@@ -85,5 +85,6 @@ synchronous one; if that cannot be made, say so.
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0088
 
 ## Result
