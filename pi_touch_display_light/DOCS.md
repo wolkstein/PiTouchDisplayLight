@@ -423,7 +423,8 @@ stores, building supplies, tool hire, motorhome, camping and boat shops). The he
 European emergency number 112, which is shown also without internet. In Germany it also shows
 116 117, the medical on-call service for cases that are not an emergency; advice lines of other
 countries are not listed yet. The button on the right
-changes the radius. A tap on a place shows its details: address, opening hours, phone, website
+changes the radius; while the list of the shown category loads it is filled with a bar, and it can be
+tapped all the same. A tap on a place shows its details: address, opening hours, phone, website
 and, where the map names one, the introduction of the Wikipedia article. Among the sights, the
 ones with a Wikipedia article are marked with a star and listed first.
 

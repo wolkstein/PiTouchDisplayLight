@@ -60,8 +60,9 @@ static void places_status(ptdl_widget_t * w)
     double lat, lon;
     char buf[160], dist[24];
     uint32_t col = COL_DIM;
+    bool loading = false;
     if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, de ? "Kein Standort: %s liefert keine Koordinaten" : "No position: %s has no coordinates", w->entity); col = 0xf08c2e; }
-    else if(p->state == PTDL_PL_LOADING) snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ...");
+    else if(p->state == PTDL_PL_LOADING) { snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ..."); loading = true; }
     else if(p->state == PTDL_PL_ERROR) {
         snprintf(buf, sizeof buf, "%s", p->too_large ? (de ? "Suche zu groß für den Kartendienst" : "Search too large for the map service")
                                                      : (de ? "Kartendienst nicht erreichbar" : "Map service not reachable"));
@@ -81,6 +82,9 @@ static void places_status(ptdl_widget_t * w)
     else buf[0] = 0;
     lv_label_set_text(u->status, buf);
     lv_obj_set_style_text_color(u->status, lv_color_hex(col), 0);
+    /* While it loads the radius button looks like a switch that waits: a full, still bar behind the label */
+    lv_color_t bg = lv_color_hex(COL_BG);
+    lv_obj_set_style_bg_color(lv_obj_get_parent(u->radius), loading ? lv_color_mix(lv_color_hex(w->color), bg, LV_OPA_30) : bg, 0);
 }
 
 static void places_row_clicked(lv_event_t * ev);

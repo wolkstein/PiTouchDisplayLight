@@ -9,6 +9,8 @@
   a new search runs. A smaller radius is answered from the list that is there when it holds every place
   within it, without asking the map service; a search that is no longer needed is broken off.
 - Places: a radius chosen on the button is asked for half a second after the last tap on it.
+- Places: while the list of the shown category loads, the radius button shows a bar, as a switch that waits
+  does. It can be tapped all the same.
 - Places: the status of a list cut to 60 says how far it is complete ("60 places, complete up to 1.6 km"),
   or "60 places, there are more" when the map service itself had more than it sends.
 - Places: when the position has changed and nothing was searched there yet, an empty list says "Position

@@ -2,7 +2,7 @@
 id: T-0103
 title: Places: the radius button shows that a list is loading
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -50,14 +50,50 @@ usable all the time.
 
 ## Acceptance criteria
 
-- [ ] While the list of the shown category loads, the button shows the bar; with the list, an error or a break-off it is gone; shown with pictures from a run against a slow local server
-- [ ] The button works while the bar is shown: a tap changes the radius as before
-- [ ] After a change to a category that does not load there is no bar
-- [ ] `python3 tools/check.py` and `python3 tools/check.py sanitize` pass
+- [x] While the list of the shown category loads, the button shows the bar; with the list, an error or a break-off it is gone; shown with pictures from a run against a slow local server
+- [x] The button works while the bar is shown: a tap changes the radius as before
+- [x] After a change to a category that does not load there is no bar
+- [x] `python3 tools/check.py` and `python3 tools/check.py sanitize` pass
 
 ## Verification
 
 Pictures of the button in the three states, and the run that made them.
+
+Done by the builder (ticket-builder). The demo mode cannot hold a category on loading (`demo_fill` answers at once),
+so the pictures come from runs of the scripted finger against the slow local server: a copy of the harness of
+T-0099 with five new scenarios, kept in `/home/wolke/ptdl-harness/places-t0103/` (pictures `m1.png` to `m3.png`,
+single ones under `harness/out/new/`). No real server was contacted.
+
+```
+docker build -q --target build -t ptdl-t0103:build pi_touch_display_light
+sed 's/^FROM pi-touch-display-light:build/FROM ptdl-t0103:build/' tools/check/touch/Dockerfile | docker build -q -t ptdl-t0103:new -f - tools/check/touch
+python3 -B <harness>/run.py $PWD ptdl-t0103:new bar        # bar-tap, bar-cat, bar-error, bar-german
+```
+
+All five ended with exit code 0, also with the sanitizer build (`ptdl-t0103:san`), without a report. Looked at:
+
+| Scenario | Seen |
+|---|---|
+| `bar` | no bar at 10 km; bar within the half second after the tap and while the request runs; gone with the list |
+| `bar-tap` | pressed look still shows over the bar; a tap on the button with the bar goes to 50 km (request broken off, new one sent), the next to 2 km: answered from the list, broken off, no bar |
+| `bar-cat` | Sights loading: bar; Food (has its list): none; back to Sights: bar again |
+| `bar-error` | bar while loading; "Search too large for the map service" and no bar |
+| `bar-german` | the bar behind "Umkreis 25 km" |
+
+The label stays readable; chips and button are where they were.
+
+The bar is the button's background in the widget's colour at 30 %, what a switch's full bar looks like. It is no
+object of its own, as it never has another width. It is set in `places_status`, in the branch that writes
+"Loading places ...", so the two cannot disagree. What follows from that: with no position the status reads
+"No position" and there is no bar, even if a request still runs; and a second places widget is redrawn when the
+status line is. Neither was run.
+
+**Checks:** `python3 tools/check.py` passes (touch 71 of 71; `WARN rules`: `places.c` 659 lines, unchanged here,
+T-0101). `python3 tools/check.py sanitize` passes (17 pictures, 71 of 71).
+The shared docker tags were also written by another builder: after the run with the ticket in `review`, the
+executables in the `dev`, `check` and `touch` images were compared with builds of this tree under own tags (same).
+
+**Not verified:** the real display, also whether the tint is visible enough there; a real server.
 
 ## Functional test
 
@@ -71,5 +107,8 @@ Pictures of the button in the three states, and the run that made them.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0103
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. bar on the radius button while the shown list loads; set in places_status
+- 2027-01-01 wolkstein: finished ticket/T-0103 at f4724bc11206356db6d050f9bcd0eca980bdf788
 
 ## Result
