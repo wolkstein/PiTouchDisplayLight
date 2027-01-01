@@ -1,9 +1,9 @@
 ---
 id: T-0111
 title: A session has a limit: how much belongs into one
-type: docs
+type: chore
 state: draft
-tier: small
+tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
@@ -28,6 +28,18 @@ the same work and a conversation does not grow until it has to be summarized sev
   in work. A rule by the subject may fit better: a session holds one ticket, or the tickets of one
   version, and ends at the latest with the push; a ticket written on the way as a draft does not
   count.
+- The maintainer's second proposal, which he prefers: a look at the clock instead of a count. After
+  about an hour of a session: are its tasks done, that is one to three tickets? If the ticket in
+  work still needs three or four steps, the session may grow past the hour; otherwise it is closed
+  and a new one begins.
+- For this the planner needs a clock it does not have: a model has no sense of time, and waiting
+  for a check or for the maintainer does not pass for it. S-2027-01-01-1 lasted about twelve hours
+  by the clock (first commit 10:04, last 22:5x), and the planner could not have said so without
+  looking. So the rule must not rest on the planner's feeling: the session file gets the time it
+  was opened, and `tools/tickets.py status` (which the hook shows by itself) prints how long the
+  session has been open and how many of its tickets are done, with a line that a look at the
+  session is due once an hour has passed. The planner then says so to the maintainer and proposes
+  to close or to go on.
 - A ticket can be written while no session is open (this one was); the rule should say whether
   that is wanted.
 
