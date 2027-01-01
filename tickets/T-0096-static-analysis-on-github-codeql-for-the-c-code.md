@@ -2,7 +2,7 @@
 id: T-0096
 title: Static analysis on GitHub: CodeQL for the C code, the editor's script and the tools
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -89,5 +89,6 @@ GitHub: say what the maintainer has to look at after the push.
 - 2027-01-01 planner-fable: written as the second part of the maintainer's decision of 2027-01-01 (see T-0092).
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0096
 
 ## Result
