@@ -1,6 +1,6 @@
 ---
 id: T-0095
-title: Places: nothing is sent once nobody looks: no second map server, no article of a closed detail
+title: "Places: nothing is sent once nobody looks (second map server, article of a closed detail)"
 type: bug
 state: draft
 tier: small
