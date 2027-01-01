@@ -8,7 +8,7 @@ review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
-context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, tools/check/fuzz/left_out.json]
+context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/places_fetch.c, pi_touch_display_light/src/places_fetch.h, tools/check/fuzz/places.c]
 commits: []
 functional_test: pending
 ---
@@ -37,14 +37,15 @@ The display then showed the general text that the map service cannot be reached.
 search after a break-off did succeed (20:21:42 broken off, 20:22:12 60 results), so a break-off
 is not always followed by a failure.
 
-How the code works today (`places.c`, the loop over the servers in the worker, about line 354):
+How the code works today (since T-0101 the loop over the servers is `places_fetch_map()` in
+`places_fetch.c`; the result goes to `places.c` through `places_result_t` in `places_fetch.h`):
 
 - `http()` returns the HTTP status, or 0 with a libcurl text in `err`.
 - Status 200 with a body `parse_places()` accepts: success.
 - A body with a `remark` of Overpass: `note[i]` keeps it for the log, `err` is "no full answer".
 - Anything else with a status: `err` is "unexpected answer" for 200, else "HTTP <status>".
 - `err` is overwritten by each server, so only the last server's reason reaches the log line
-  "Places: the map server did not answer (%s)" written in `ptdl_places_tick()`. That line names
+  "Places: the map server did not answer (%s)" written in `ptdl_places_poll()` of `places.c`. That line names
   neither category nor radius nor server.
 
 So "unexpected answer" means: the last server asked sent status 200 with a body that is neither
@@ -63,7 +64,7 @@ into tickets and public issues.
 
 ## Scope
 
-In `places.c` only:
+In `places_fetch.c`, `places_fetch.h` and the log lines of `ptdl_places_poll()` in `places.c`:
 
 - Keep the reason of every server asked, not just the last one, and log one line per server that
   failed, in the manner of the existing "no full answer from <host>: ..." lines: host, then the
@@ -76,9 +77,14 @@ In `places.c` only:
   The line for a skipped second server gets category and radius the same way.
 - The same for Wikipedia is not part of this ticket.
 
+- The head comment of `places_fetch.c` gets a pointer to the privacy rules in the head of
+  `places.c` (position only for a places widget, rounded, a second server only while one is
+  shown, Wikipedia gets a title only): the code that sends is in this file now. Asked for by the
+  review of T-0101.
+
 Not part of it: any change to when requests are sent, broken off or repeated, and the texts on
-the display. `places.c` is over the size limit already (T-0101 splits it); add as little as the
-job needs and do not move code.
+the display. The existing field `note` of the result may be widened or reused for the reasons;
+both files must stay under 600 lines.
 
 ## Acceptance criteria
 
@@ -88,7 +94,8 @@ job needs and do not move code.
 - [ ] No digit of a body reaches the log; shown with a test body that contains a coordinate
 - [ ] The closing line names category and radius
 - [ ] The fuzz target for places still builds and runs (`python3 tools/check.py fuzz 20 places`)
-- [ ] `CHANGELOG.md` line and version bump, since a user reads the log
+- [ ] `CHANGELOG.md` line and version 0.7.8 (`config.yaml`, `ptdl.h`, and where else
+      `architecture.md` says a bump goes), since a user reads the log
 - [ ] `python3 tools/check.py` passes
 
 ## Verification
