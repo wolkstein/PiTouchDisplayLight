@@ -7,7 +7,7 @@ tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
-depends: [T-0095]
+depends: [T-0092]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md, docs/development/reviewer.md, CONTRIBUTING.md]
 commits: []
 functional_test: pending
