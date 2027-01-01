@@ -50,5 +50,7 @@ _To be written with the plan._
 ## Log
 
 - 2027-01-01 planner-fable: draft written from the maintainer's look at the security overview.
+- 2027-01-01 planner-fable: the maintainer has switched private vulnerability reporting on; the other
+  switches of that page are as they were.
 
 ## Result
