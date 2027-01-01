@@ -2,7 +2,7 @@
 id: T-0095
 title: Places: nothing is sent once the widget is not shown (second map server, closed detail)
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: independent
 created: 2027-01-01
@@ -60,17 +60,79 @@ at" or "look away": the app knows nothing of anybody's eyes, and the words would
 
 ## Acceptance criteria
 
-- [ ] With the first of two servers not answering and the tab changed (or the display off) before its timeout, the second server receives nothing; after coming back the category is asked for again by itself and shows its list
-- [ ] With the widget shown all the time, the second server is still asked when the first fails
-- [ ] An article that waited when its detail was closed is not requested; opening the place again asks for it
-- [ ] Nothing stays on loading in any of these
-- [ ] `python3 tools/check.py` passes
+- [x] With the first of two servers not answering and the tab changed (or the display off) before its timeout, the second server receives nothing; after coming back the category is asked for again by itself and shows its list
+- [x] With the widget shown all the time, the second server is still asked when the first fails
+- [x] An article that waited when its detail was closed is not requested; opening the place again asks for it
+- [x] Nothing stays on loading in any of these
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
 Runs with the harness against two local map servers, the first of which does not answer (the
 harness may need that added, in a copy in the scratchpad), before and after the change, with the
 requests each server received. Say what was run and how to repeat it.
+
+Done by the builder (ticket-builder). All commands from the working tree.
+
+**What was chosen**
+
+- Second server: the main loop writes `wk.shown` (from `ptdl_ui_places_seen()`) under `wk.mu` in
+  `ptdl_places_poll`; the worker reads it before every server but the first. The flag is at most
+  one pass of the main loop old (`main.c` sleeps up to 100 ms): a first server that fails within that
+  moment after the tab was changed is still followed by the second.
+- Article: `start_next()` sends a waiting article only while a shown places widget has a detail with
+  an article open (`ptdl_ui_places_article_shown`, new), instead of a call from `places_close`. So it
+  also holds for a detail that goes with a rebuilt panel (save in the editor) or is replaced, and an
+  article under way is not touched (nothing is looked at while a request runs).
+
+**Harness** (outside the repository): `/home/wolke/ptdl-harness/places-t0095/`, a copy of
+`places/` of T-0088 with more: the two built-in map servers, local (https, told apart by the Host
+header, in a container with `--network none`), and the scenarios `second-*` and `wiki-*`. `second-*`
+sets no `places_server`; the first built-in server answers its first request after 60 s, so the app
+gives up after 45 s. Position `49.41,8.69`. `run.py` makes a throwaway certificate on first use, so
+run one scenario alone before running several side by side. Old code is commit 3bc9468.
+
+```
+H=/home/wolke/ptdl-harness/places-t0095; O=$(mktemp -d)
+git archive 3bc9468 pi_touch_display_light tools | tar -x -C $O
+docker build -q --target build -t pi-touch-display-light:build $O/pi_touch_display_light
+docker build -q -t ptdl-t0095:old $O/tools/check/touch
+docker build -q --target build -t pi-touch-display-light:build pi_touch_display_light
+docker build -q -t ptdl-t0095:new tools/check/touch
+for v in old new; do for s in second-visible second-tab second-off second-back wiki-closed wiki-reopen wiki-underway wiki-rebuild; do
+  echo "== $v $s"; python3 $H/run.py $PWD ptdl-t0095:$v $s | grep -E "request|answer|Places:|app exit|Finger: done|Finger: stopped"; done; done
+docker rmi ptdl-t0095:old ptdl-t0095:new
+```
+
+Every run, old and new, ended with app exit code 0; the difference is in what the servers received
+(seconds since the server started; "first"/"second" are the built-in servers):
+
+| Scenario | Old code | New code |
+|---|---|---|
+| `second-visible`: shown all the time | first 1.5, second 45.5; list | first 1.2, second 45.2; list |
+| `second-tab`: other tab at 0.9 s, back at 50 s | first 1.4, **second 45.4 while away**; list | first 0.6, **second nothing**; log "the next one is not asked"; after return first again at 53.7, list, no tap |
+| `second-off`: the same with the display off | first 0.8, **second 44.8 while off** | first 1.5, **second nothing**; first again at 53.5, list, no tap |
+| `second-back`: other tab at 0.9 s, back at 20 s | first 0.5, second 44.4 | first 0.7, second 44.7 (shown at that moment) |
+| `wiki-closed`: article waits, "Back", never reopened | wiki `Beta` asked at 8.9 | **no wiki request** |
+| `wiki-reopen`: the same, reopened after the map answer | wiki at 8.8, before it was reopened | wiki at 11.6, after it was reopened; text shown |
+| `wiki-underway`: closed while under way, reopened after | one request (4.0), text shown | one request (3.6), text shown |
+| `wiki-rebuild`: panel rebuilt while the article waits | wiki asked at 8.6 | **no wiki request** |
+
+- Nothing stays on loading: the scripts end with `gone Loading places` / `see` of the list or text
+  (`second-*`, `wiki-reopen`), or `gone Loading places` and the list (`wiki-closed`, `wiki-rebuild`);
+  no map error is shown after return (`gone Map service`).
+- `wiki-closed`, `wiki-rebuild` and `second-tab` also with `--valgrind` on the new code: exit 0.
+- The scenarios of T-0088 on the new code (`queue`, `radius`, `scroll`, `replaced --valgrind`,
+  `away-tab`, `away-off`, `away-wiki`): all exit 0, the same requests as recorded there, except that
+  `replaced` no longer asks for the replaced place's waiting article, which is this ticket's rule.
+  That scenario therefore no longer makes a late answer arrive for a replaced detail.
+- `python3 tools/check.py`: every step PASS (touch 70 of 70). `python3 tools/check.py touch
+  --valgrind`: 5 of 5.
+
+**Not verified:** the real display (the finger's `off` only sets `ptdl_screen_off`), the real map
+servers and Wikipedia (none was contacted), a layout with two places widgets, a first server that
+fails other than by timeout (same code path). No case in the repository covers these rules: the demo
+mode never waits.
 
 ## Functional test
 
@@ -84,5 +146,10 @@ _None: the paths need a map server that does not answer._
 - 2027-01-01 planner-fable: wording changed on the maintainer's remark: "shown" (tab open, display
   on) in place of "looked at".
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0095
+- 2027-01-01 ticket-builder: in_progress -> review. no second map server once the widget is not shown; a closed detail's waiting article is not asked for
+- 2027-01-01 ticket-builder: review -> in_progress. review: three text points
+- 2027-01-01 ticket-builder: three text points from the independent review (the DOCS.md bullet on when requests are made, the line counts in architecture.md, this line); no code change.
+- 2027-01-01 ticket-builder: in_progress -> review. text points from the independent review
+- 2027-01-01 wolkstein: finished ticket/T-0095 at aa3ad3eee6ad3dadf66cb8d461062aad4fed01a7
 
 ## Result

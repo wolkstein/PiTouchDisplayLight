@@ -320,7 +320,7 @@ static void places_tick(ptdl_widget_t * w, const struct tm * tm)
 {
     places_ui_t * u = w->ui;
     places_check(w, false);
-    /* The article of an open detail that waited while nobody looked is asked for again; otherwise this does nothing */
+    /* The article of an open detail that waited while the widget was not shown is asked for again; otherwise this does nothing */
     ptdl_pl_state_t st;
     if(u->wiki && pl_item.wiki[0] && places_seen(w)) ptdl_places_wiki(pl_item.wiki, &st);
 }
@@ -330,6 +330,15 @@ bool ptdl_ui_places_seen(void)
     for(int i = 0; i < ptdl_info.nwidgets; i++) {
         const ptdl_widget_t * w = &ptdl_info.widgets[i];
         if(w->type == PTDL_W_PLACES && w->ui && places_seen(w)) return true;
+    }
+    return false;
+}
+
+bool ptdl_ui_places_article_shown(void)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        const ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(w->type == PTDL_W_PLACES && w->ui && places_seen(w) && ((const places_ui_t *)w->ui)->wiki) return true;
     }
     return false;
 }

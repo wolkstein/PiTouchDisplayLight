@@ -46,9 +46,9 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `web.c` | 145 | Minimal HTTP server for the editor (ingress, port 8099) |
 | `ui.c` | 300 | The panel: fonts, shared helpers, tabs, footer, clock, and the common part that calls the widgets through the table `defs` |
 | `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
-| `ui_<name>.c`, `ui_<name>.h` | 25 to 355 | One module per widget; see below |
+| `ui_<name>.c`, `ui_<name>.h` | 25 to 364 | One module per widget; see below |
 | `integrations/<name>/` | 205 | Widgets for one device, see below |
-| `places.c` | 565 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
+| `places.c` | 584 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |
@@ -67,7 +67,8 @@ made in both.
 Every widget is a module `ui_<name>.c` with a small header `ui_<name>.h`. The header declares only
 the module's record, a `wdef_t` such as `gauge_def`; everything else in the module is `static`, except
 what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_ui_places_changed`,
-`ptdl_ui_places_wiki_changed`, `ptdl_ui_places_seen`).
+`ptdl_ui_places_wiki_changed`, `ptdl_ui_places_seen`,
+`ptdl_ui_places_article_shown`).
 
 | Module | Lines | Widget types |
 |---|---|---|
@@ -78,7 +79,7 @@ what `ptdl.h` declares for the rest of the app (`ptdl_ui_energy_changed`, `ptdl_
 | `ui_number` | 30 | No widget: the number with its unit and the place in the range. Included only by gauge, bar and value |
 | `ui_switch` | 225 | `switch`, and every footer button; the hold time of both |
 | `ui_trip` | 210 | `trip` |
-| `ui_places` | 355 | `places`: what is on screen. The data comes from `places.c` |
+| `ui_places` | 364 | `places`: what is on screen. The data comes from `places.c` |
 | `ui_energy` | 130 | `energy` |
 
 - The record holds the size of the widget's state and its functions: `build` creates the LVGL objects

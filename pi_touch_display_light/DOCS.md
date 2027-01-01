@@ -441,7 +441,9 @@ useful if something keeps that location up to date, for example an automation th
 - Wikipedia is only asked for the article of a place you open; it never receives a position.
 - Requests are made only while the widget is visible and the display is on: when a category is
   first shown, when the radius changes, when the position has moved noticeably, and then at most
-  every ten minutes.
+  every ten minutes. A request under way is not broken off when the display goes off or another tab
+  is opened, but a further map server is only asked while the widget is shown. What was left undone is
+  asked again when the widget is shown, without waiting ten minutes.
 - Opening hours are shown as written in OpenStreetMap. The data is maintained by volunteers and
   can be incomplete or out of date. There are no ratings and no events.
 

@@ -13,6 +13,9 @@
   them, and dragging the text scrolls it.
 - Places: a category or a Wikipedia text no longer stays on "Loading ..." when several were asked for while
   a request was under way, and another radius chosen while loading is now asked for.
+- Places: when the display is off or another tab is open by the time the first map server fails, the
+  second one is no longer asked; the list is asked for again when the widget is shown. A Wikipedia
+  article still waiting when its details are closed is no longer asked for.
 - Editor: the entity chosen as "Position from" of a places widget is saved. Before, it was dropped without
   a word, and the widget used the location of Home Assistant.
 - Editor: when the layout cannot be loaded, that is said and nothing can be saved. Before, an empty layout

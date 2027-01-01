@@ -2,7 +2,7 @@
  * a Wikipedia article for a place that names one.
  *
  * This is the only part of the app that talks to the internet. It does so only for a "places"
- * widget, and only while that widget is being looked at. The position sent to the map server is
+ * widget, and only while that widget is shown. The position sent to the map server is
  * rounded to about one kilometre; exact distances are worked out on the device. Wikipedia only
  * ever receives the title of an article. */
 #include "ptdl.h"
@@ -70,7 +70,8 @@ static struct {
     pthread_mutex_t mu;
     bool busy, done;
     job_t job;
-    bool ok;
+    bool shown;                 /* a places widget is shown; set by the main loop, read by the worker */
+    bool ok, skipped;           /* skipped: a further server was not asked, no places widget being shown */
     ptdl_place_t * items;
     int n;
     bool truncated;
@@ -183,6 +184,14 @@ static long http(const char * url, const char * post, buf_t * out, char * err, s
 }
 
 /* ---------- the map query ---------- */
+
+static bool places_shown(void)
+{
+    pthread_mutex_lock(&wk.mu);
+    bool shown = wk.shown;
+    pthread_mutex_unlock(&wk.mu);
+    return shown;
+}
 
 static int by_rank(const void * a, const void * b)
 {
@@ -299,7 +308,7 @@ static void fetch_places(const job_t * j)
     char * esc = curl_easy_escape(NULL, q, 0);
     size_t plen = strlen(esc ? esc : "") + 8;
     char * post = malloc(plen);
-    bool ok = false;
+    bool ok = false, skipped = false;
     ptdl_place_t * items = NULL;
     int n = 0;
     bool truncated = false;
@@ -311,6 +320,8 @@ static void fetch_places(const job_t * j)
         const char ** servers = ptdl_info.places_server[0] ? custom : default_servers;
         int ns = ptdl_info.places_server[0] ? 1 : (int)(sizeof default_servers / sizeof default_servers[0]);
         for(int i = 0; i < ns && !ok; i++) {
+            /* the position must not go to another server once nothing of it is shown any more */
+            if(i && !places_shown()) { skipped = true; break; }
             buf_t b = {0};
             long status = http(servers[i], post, &b, err, sizeof err);
             if(status == 200 && b.p && parse_places(b.p, j, &items, &n, &truncated, country)) { ok = true; used = servers[i]; }
@@ -323,6 +334,7 @@ static void fetch_places(const job_t * j)
     free(post);
     pthread_mutex_lock(&wk.mu);
     wk.ok = ok;
+    wk.skipped = skipped;
     wk.items = items;
     wk.n = n;
     wk.truncated = truncated;
@@ -384,8 +396,8 @@ static void * worker(void * arg)
 
 /* One request at a time. What waits is not stored on the side: it is whatever is still loading, so
  * nothing can get lost. The article comes first, then the category asked for last, then the others.
- * Nothing is sent while no places widget is being looked at: what waits then goes back to "not asked
- * yet", and the widget asks again by itself when it is looked at. */
+ * Nothing is sent while no places widget is shown: what waits then goes back to "not asked yet", and
+ * the widget asks again by itself when it is shown. An article also needs its detail still open. */
 static void start_next(void)
 {
     pthread_mutex_lock(&wk.mu);
@@ -397,6 +409,7 @@ static void start_next(void)
         for(int i = 0; i < PTDL_PL_CATS; i++) if(cats[i].state == PTDL_PL_LOADING) cats[i].state = PTDL_PL_NONE;
         return;
     }
+    if(wiki.state == PTDL_PL_LOADING && !ptdl_ui_places_article_shown()) wiki.state = PTDL_PL_NONE;
     job_t j = {0};
     int cat = latest;
     for(int i = 0; i < PTDL_PL_CATS && cats[cat].state != PTDL_PL_LOADING; i++) cat = i;
@@ -409,7 +422,8 @@ static void start_next(void)
     if(!curl_ready) { curl_global_init(CURL_GLOBAL_DEFAULT); curl_ready = true; }
     pthread_mutex_lock(&wk.mu);
     wk.busy = true;
-    wk.done = false;
+    wk.done = wk.skipped = false;
+    wk.shown = true;
     wk.job = j;
     pthread_mutex_unlock(&wk.mu);
     pthread_t th;
@@ -494,7 +508,7 @@ void ptdl_places_request(int cat, double lat, double lon, int radius_km)
 /* The introduction of the article a place names ("de:Title"); NULL while there is none (yet) */
 const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
 {
-    if(strcmp(wiki.tag, tag_) || wiki.state == PTDL_PL_NONE) {     /* NONE: it waited while nobody looked */
+    if(strcmp(wiki.tag, tag_) || wiki.state == PTDL_PL_NONE) {     /* NONE: it waited and was not sent */
         put(wiki.tag, sizeof wiki.tag, tag_);
         free(wiki.text);
         wiki.text = NULL;
@@ -515,10 +529,12 @@ const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
 void ptdl_places_poll(void)
 {
     if(!curl_ready) return;
+    bool shown = ptdl_ui_places_seen();
     pthread_mutex_lock(&wk.mu);
+    wk.shown = shown;
     bool done = wk.busy && wk.done;
     job_t j = wk.job;
-    bool ok = wk.ok, truncated = wk.truncated;
+    bool ok = wk.ok, skipped = wk.skipped, truncated = wk.truncated;
     ptdl_place_t * items = wk.items;
     int n = wk.n;
     char * text = wk.text;
@@ -552,6 +568,10 @@ void ptdl_places_poll(void)
             c->state = PTDL_PL_OK;
             c->t = time(NULL);
             ptdl_log("Places: %d result(s) in category %d within %d km, from %s", n, j.cat, j.radius_km, server);
+        }
+        else if(skipped) {      /* not done rather than failed: asked again as soon as the widget is shown */
+            c->state = PTDL_PL_NONE;
+            ptdl_log("Places: the map server did not answer (%s); the next one is not asked, no places widget is shown", err);
         }
         else {
             c->state = PTDL_PL_ERROR;
