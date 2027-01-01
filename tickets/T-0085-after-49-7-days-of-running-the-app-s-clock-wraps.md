@@ -2,7 +2,7 @@
 id: T-0085
 title: After 49.7 days the app's clock wraps: no reconnect, floods of requests and log lines
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -70,5 +70,6 @@ what the log shows across it, and what happens when the mock closes the connecti
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0085
 
 ## Result
