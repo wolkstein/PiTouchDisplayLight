@@ -1,8 +1,8 @@
 ---
 id: T-0095
-title: "Places: nothing is sent once the widget is not shown (second map server, closed detail)"
+title: Places: nothing is sent once the widget is not shown (second map server, closed detail)
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: independent
 created: 2027-01-01
@@ -83,5 +83,6 @@ _None: the paths need a map server that does not answer._
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 planner-fable: wording changed on the maintainer's remark: "shown" (tab open, display
   on) in place of "looked at".
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0095
 
 ## Result
