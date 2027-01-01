@@ -140,7 +140,8 @@ static lv_obj_t * trip_button(lv_obj_t * parent, int x, int y, int bw, uint32_t 
     return b;
 }
 
-/* Price buttons: a tap changes it by 0.1 ct, holding by 1 ct per step; saved on release */
+/* Price buttons: a tap changes it by 0.1 ct and is saved at once; holding changes it by 1 ct per
+ * step and is saved on release, after the last step */
 static void trip_price(lv_event_t * ev)
 {
     ptdl_widget_t * w = lv_event_get_user_data(ev);
@@ -152,6 +153,7 @@ static void trip_price(lv_event_t * ev)
     double p = round((w->trip.price + step) * 1000) / 1000;
     w->trip.price = p < 0 ? 0 : p > 9.999 ? 9.999 : p;
     trip_update(w, ptdl_entity_get(w->entity));
+    if(code == LV_EVENT_SHORT_CLICKED) ptdl_trip_save(w);
 }
 
 static void trip_build(ptdl_widget_t * w, int width)

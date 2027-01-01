@@ -2,7 +2,7 @@
 id: T-0086
 title: Trip meter: a price changed by a tap is saved one tap late
 type: bug
-state: in_progress
+state: review
 tier: small
 review: planner
 created: 2027-01-01
@@ -39,13 +39,27 @@ A line under 0.7.6 in `CHANGELOG.md`; no new version (0.7.6 is not released).
 
 ## Acceptance criteria
 
-- [ ] After one tap on + and a reload of the layout the panel shows the price the tap made
+- [x] After one tap on + and a reload of the layout the panel shows the price the tap made
 - [ ] A held button still changes in steps of 1 ct and is saved once at the end
-- [ ] `python3 tools/check.py` passes
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
-The touch test with the new case, or the same try by hand with the scripted finger; say which.
+Touch test, in `tools/check/touch/cases.json`, with the app built from this change:
+
+- New case "trip meter: a tap on the price is kept by a reload": taps + to 2.1 ct, reloads the layout,
+  expects 2.1 ct; two more taps and reloads, expects 2.2 ct, then a tap on - and a reload, expects 2.1 ct.
+  Run against the code before the change it fails (`python3 tools/check.py touch "kept by a reload"`:
+  the app ends with the script stopped at `500 see 2.1 ct`, the panel showing 2.0 ct after the reload).
+  With the change it passes.
+- New case "trip meter: a held price is kept by a reload": holds - for 1.5 s, the price reaches 0.0 ct,
+  is released, reloaded, and shows 0.0 ct. Passes with the change.
+- `python3 tools/check.py touch "trip"`: all six trip meter cases pass (6 of 6).
+
+Not verified by the touch test: that the file `/data/trips.json` itself holds the price. The test reads
+the panel after a reload, which rebuilds the widget from the price kept by the save; it does not read the
+file. Not observed: the step size of a hold (1 ct) and that a hold writes the file only once. The
+maintainer check below covers the file after a restart on the device.
 
 ## Functional test
 
@@ -57,5 +71,7 @@ The touch test with the new case, or the same try by hand with the scripted fing
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0086
+- 2027-01-01 builder-small: in_progress -> review. Save the price after each tap; touch cases for reload after a tap and after a hold
+- 2027-01-01 wolkstein: finished ticket/T-0086 at 7ab2ce397d64f5596536b90d575fdfbc561a9ec6
 
 ## Result

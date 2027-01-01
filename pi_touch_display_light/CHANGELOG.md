@@ -5,6 +5,8 @@
 - A panel that had run for 49.7 days without a restart went wrong at that moment: after a lost connection
   it did not connect again, and it could flood Home Assistant with requests and its log with `Alive:` lines.
   The uptime it reports stays right too.
+- A trip meter's price changed by a tap is saved at once: before, it was saved one tap late, so after a
+  restart the price was the one before the last tap.
 
 ## 0.7.5
 
