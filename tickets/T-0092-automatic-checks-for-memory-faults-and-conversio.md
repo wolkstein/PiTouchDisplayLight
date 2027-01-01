@@ -2,7 +2,7 @@
 id: T-0092
 title: The app is checked with a sanitizer build on GitHub (memory faults, undefined behaviour)
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -97,5 +97,6 @@ say so, and what to look at.
   T-0096, fuzzing T-0097.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0092
 
 ## Result
