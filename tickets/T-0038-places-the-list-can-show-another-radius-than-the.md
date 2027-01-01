@@ -2,10 +2,10 @@
 id: T-0038
 title: Places: the list can show another radius than the button says
 type: bug
-state: ready
+state: dropped
 tier: standard
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/CHANGELOG.md]
 commits: []
@@ -57,6 +57,11 @@ _What the maintainer has to try on the device, one "- [ ] ..." each; then: tools
 ## Log
 
 - 2026-12-28 planner-fable: draft -> ready
+- 2027-01-01 planner-fable: ready -> dropped
 
 ## Result
 
+Dropped: fixed by T-0088 (commit 8817641), scope 4. A radius changed while its category loads is
+asked for once the running request has ended. Shown there against a slow local server: the old
+code sent only the first radius, the new one also the second and shows its list. The check on the
+device is the third functional test item of T-0088.
