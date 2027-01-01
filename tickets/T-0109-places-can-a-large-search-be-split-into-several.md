@@ -61,6 +61,17 @@ and a ticket to build it if it holds.
   leave the device by itself, but `/data` is part of a Home Assistant backup, so `DOCS.md` must
   say so and the user must be able to switch the keeping off (as for the position sent to the
   map servers).
+- Decision of the maintainer on 2027-01-01 about the rule "nothing is sent while no places
+  widget is shown": a tap on a radius is the user's order to load that radius. The loading it
+  starts may go on after the tab is left or the display is off, slowly, until the radius is
+  complete or a time limit has passed (two hours were named as an example, or more). Nothing
+  starts without such a tap. The picture behind it: set 100 km in the evening on a campsite,
+  and the list is complete the next day. This changes what `DOCS.md` and the comment at the
+  head of the places code promise today, so both change with it, in the same ticket as the code.
+  Still to be settled by the planner with the maintainer before a build: loading stops when the
+  position has moved (the tiles belong to the place of the tap, and a drive must not leave a
+  trail of requests); whether a second server may be asked while nothing is shown; how the
+  widget shows that a radius is still being filled.
 - T-0108 comes first: without its log lines a failed part cannot be told from a refused one.
 
 ## Scope
