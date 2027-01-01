@@ -2,13 +2,13 @@
 id: T-0015
 title: Find out why the app restarts without a closing log line
 type: investigation
-state: review
+state: done
 tier: standard
 created: 2026-12-28
 updated: 2027-01-01
 depends: [T-0011, T-0007]
 context: [pi_touch_display_light/src/main.c, pi_touch_display_light/src/ha.c, docs/development/architecture.md]
-commits: []
+commits: [eadaf0c]
 ---
 
 ## Goal
@@ -360,7 +360,9 @@ Needs the logs of the app and of the Supervisor from the device after a cold sta
   record of runs, all read over SSH, see "The cause, shown on 1 January 2027". Follow-up: T-0080.
 - 2027-01-01 planner-fable: blocked -> in_progress
 - 2027-01-01 planner-fable: in_progress -> review
+- 2027-01-01 wolkstein: the maintainer accepts the finding and closes the ticket.
+- 2027-01-01 wolkstein: review -> done
 
 ## Result
 
-
+The cause is named with its log lines: the out-of-memory killer of the host's kernel ends the app's container with SIGKILL, which the app can neither catch nor log. The app stays stopped when the same burst ends the Supervisor between the watchdog's removal of the old container and the start of the new one. The app's memory is not the cause. Nothing was changed in the app. Why the kernel kills although memory is free is a suspicion and is followed in T-0080, with a net in place on the device and a trial running; the documentation describes the case since 0.7.5 (T-0081).
