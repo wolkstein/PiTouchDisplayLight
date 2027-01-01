@@ -80,6 +80,9 @@ and a ticket to build it if it holds.
   not verified: the app configuration of Home Assistant knows a key `backup_exclude` with paths
   left out of a backup; if it holds, the tiles go into a folder of their own that is left out,
   and the button is still wanted for the device itself.
+- Also wanted by the maintainer: the editor shows how much the kept data takes, next to the
+  button that deletes it. The editor's server already answers `GET /api/status` (`web.c`); the
+  sizes of the files in `/data` can be added there.
 - T-0108 comes first: without its log lines a failed part cannot be told from a refused one.
 
 ## Scope
