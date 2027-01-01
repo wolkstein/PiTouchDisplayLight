@@ -1,0 +1,1 @@
+B{"version":0.6,"elements":[{"type":"node","id":1,"lat":49.5,"lon":8.7,"tags":{"tourism":"caravan_site","operator":"Mock camp","sanitary_dump_station":"yes","drinking_water":"yes","power_supply":"yes","toilets":"yes","shower":"hot","access":"permit","caravans":"no"}},{"type":"node","id":1,"lat":49.3,"lon":8.7,"tags":{"amenity":"water_point"}}]}

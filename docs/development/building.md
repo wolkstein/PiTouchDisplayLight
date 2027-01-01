@@ -131,6 +131,71 @@ layout and the `env` of the case.
 A fault in our code is fixed, not suppressed. A report inside LVGL, cJSON or libcurl that the app does not
 cause gets a suppression with the reason beside it.
 
+## Fuzzing: random input for the parsers
+
+```
+python3 tools/check.py fuzz                 every target for 60 s, except those left out
+python3 tools/check.py fuzz 600 ws web      these two, ten minutes each
+```
+
+Run it after a change to one of the source files below. It is not part of `python3 tools/check.py`. On GitHub
+`.github/workflows/fuzz.yaml` runs it for a minute with every push that touches the app's sources, and for ten
+minutes once a week.
+
+It builds the image `pi-touch-display-light:fuzz` (`tools/check/fuzz/Dockerfile`: Debian, clang with libFuzzer, the
+app's sources from its own build stage) and runs the targets, several at a time. Each feeds one source file with
+inputs that libFuzzer makes from the seeds in `tools/check/fuzz/corpus/`, keeping those that reach new code. A report
+of AddressSanitizer, its leak detection or UndefinedBehaviorSanitizer fails the target, and so does an input that
+takes longer than 10 s or a broken rule of the target itself (`fuzz_require`).
+
+| Target | What an input is |
+|---|---|
+| `ws` | What Home Assistant sends on the connection, the answer to the upgrade request included |
+| `ha` | The messages of Home Assistant after the login, one in each line |
+| `config` | A JSON file, read as app options, as a layout the editor saves and as `trips.json` |
+| `web` | One HTTP request to the editor |
+| `places` | The category, then the answers of the map servers and of Wikipedia, one in each line |
+
+The comment at the top of a target says the rest. Not covered: the drawing of what was read (the widgets are
+stand-ins), memory that is read before it is written (no sanitizer here sees that), faults inside cJSON that only
+instrumented code would show, and input longer than 16 KiB.
+
+A target with a known finding cannot pass. It is named with its ticket in `tools/check/fuzz/left_out.json` and in
+the comment of the workflow, and runs only when it is named in the command. The ticket that fixes the finding
+takes it off both, and the input becomes a seed.
+
+### When something is found
+
+The output holds the report with its stack (see "Reading a report" above) and the place where the input was kept: in a
+new folder for temporary files, or in the one given with `--out DIR`. On GitHub it is the artifact `fuzz-inputs` of the
+run, kept for 90 days. Everybody who is logged in to GitHub can read both.
+
+```
+python3 tools/fuzz.py --replay FILE TARGET
+```
+
+gives the input to the target again and shows the log of the app with it. It uses the image as it is; after a change to the
+app build it again first (`python3 tools/check.py fuzz 1 TARGET`).
+
+- A finding in the app becomes a ticket, with the target, the input (as text or hex) and the stack. Say whether it can be
+  reached in the running app and from whom. It is not fixed in passing, and a target is not changed so that it no longer
+  finds it.
+- A target stops at its first finding; the next one shows only when that is fixed. To look for more, fix it in a copy
+  of the repository outside it and run the command there. The images are shared: build them again from the repository
+  afterwards.
+- The same input can take a while to be found again, so a run that passes does not show that a finding is gone. The
+  replay does.
+
+### Add a target or a seed
+
+A seed is a file in `tools/check/fuzz/corpus/TARGET/`, written by hand, with invented names and the neutral test
+position only. Add one for every new form of input a parser learns to read.
+
+A target is `tools/check/fuzz/NAME.c` and is found by its name, which is the name of the source file it tests. It includes
+that file, so that it reaches static functions and can put a stand-in in the place of a socket (`peer.h`), a file, a
+thread or the clock; `common.c` has the log. It starts every input from the same state, so that an input always
+does the same. Then make sure that it tests something: put a fault into a copy of the app and see it found.
+
 ## Static analysis on GitHub (CodeQL)
 
 CodeQL reads the code without running it. `.github/workflows/codeql.yaml` runs it on every push to

@@ -1,0 +1,3 @@
+{"id":1,"type":"result","success":true,"result":{"time_zone":"UTC"}}
+{"id":6,"type":"result","success":true,"result":{"energy_sources":[{"type":"grid","flow_from":[{"stat_energy_from":"sensor.mock_grid_in"}],"flow_to":[{"stat_energy_to":"sensor.mock_grid_out"}]}]}}
+{"id":7,"type":"result","success":true,"result":{"sensor.mock_grid_in":[{"start":1781481600000,"change":3}]}}

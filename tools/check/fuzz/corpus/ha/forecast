@@ -1,0 +1,2 @@
+{"id":3,"type":"event","event":{"type":"hourly","forecast":[{"datetime":"2026-06-15T13:00:00+00:00","condition":"sunny","temperature":9},{"datetime":"2026-06-15T16:00:00+02:00","condition":"rainy","temperature":8.5}]}}
+{"id":4,"type":"event","event":{"type":"daily","forecast":[{"datetime":"2026-06-15T00:00:00-05:30","condition":"sunny","temperature":9,"templow":3}]}}

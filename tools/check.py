@@ -6,6 +6,7 @@
     python3 tools/check.py [--quick] pictures
     python3 tools/check.py [--quick] touch [--valgrind] [CASE ...]
     python3 tools/check.py [--quick] sanitize
+    python3 tools/check.py [--quick] fuzz [--out DIR] [SECONDS] [TARGET ...]
 
 One PASS, WARN or FAIL line per step, exit code 0 only when none fails. `render` only writes the pictures
 of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
@@ -13,11 +14,13 @@ clock fixed, so that two runs of the same code give byte-identical files. `pictu
 pictures of the README to docs/images. `touch` only runs the scripted finger (tools/test_touch.py).
 `sanitize` draws the same pictures and runs all cases of the finger with a build that has AddressSanitizer and
 UndefinedBehaviorSanitizer (tools/check/sanitize); it is not part of the full run.
+`fuzz` feeds the parsers that read input from outside with random input (tools/fuzz.py), each TARGET for SECONDS;
+it is not part of the full run either.
 The limits for program size and memory use are in
 tools/check/budgets.json, as are those for the length of files; raising one is a decision of the
 planner (docs/development/workflow.md).
 --quick uses the app image as it is, if there is one, and leaves the step touch out of a full run. With
-`sanitize` it uses the build stage of the app as it is.
+`sanitize` and `fuzz` it uses the build stage of the app as it is.
 
 Needs Docker on Linux. Standard library only.
 """
@@ -40,6 +43,7 @@ APP_IMAGE = "pi-touch-display-light:dev"            # also named in check/Docker
 CHECK_IMAGE = "pi-touch-display-light:check"
 BUILD_IMAGE = "pi-touch-display-light:build"        # the build stage of the app's Dockerfile
 SANITIZE_IMAGE = "pi-touch-display-light:sanitize"
+FUZZ_IMAGE = "pi-touch-display-light:fuzz"          # also named in fuzz.py
 CONFIG_C = os.path.join(APP, "src", "config.c")     # names the widget types
 CASES = os.path.join(CHECK, "cases.json")           # states that a layout alone does not show
 CASE_KEYS = {"name", "layout", "tab", "size", "env", "trips"}
@@ -132,12 +136,19 @@ def check_warnings():
         raise Failed("\n".join(["compiler warnings in the app's sources:"] + warnings))
 
 
-def build_sanitize(quick):
-    """The sanitizer build, on top of the build stage of the app's Dockerfile, which holds LVGL and the sources."""
+def build_from_stage(quick, image, dockerfile, context):
+    """A test image on top of the build stage of the app's Dockerfile, which holds LVGL and the sources."""
     if not quick or subprocess.run(["docker", "image", "inspect", BUILD_IMAGE], capture_output=True).returncode != 0:
         run(["docker", "build", "-q", "--target", "build", "-t", BUILD_IMAGE, APP])
-    run(["docker", "build", "-q", "-t", SANITIZE_IMAGE, "-f", os.path.join(CHECK, "sanitize", "Dockerfile"), CHECK],
-        1200)
+    run(["docker", "build", "-q", "-t", image, "-f", os.path.join(CHECK, dockerfile), context], 1200)
+
+
+def build_sanitize(quick):
+    build_from_stage(quick, SANITIZE_IMAGE, "sanitize/Dockerfile", CHECK)
+
+
+def build_fuzz(quick):
+    build_from_stage(quick, FUZZ_IMAGE, "fuzz/Dockerfile", os.path.join(CHECK, "fuzz"))
 
 
 def read_picture(path):
@@ -510,6 +521,9 @@ def main():
     touch.add_argument("--valgrind", action="store_true", help="under valgrind; without CASE those marked for it")
     touch.add_argument("case", nargs="*", help="part of the name of a case")
     sub.add_parser("sanitize", help="only run the renders and the scripted finger with the sanitizer build")
+    fuzz = sub.add_parser("fuzz", help="only feed the parsers with random input")
+    fuzz.add_argument("--out", metavar="DIR", help="where an input that fails is kept")
+    fuzz.add_argument("args", nargs="*", metavar="[SECONDS] [TARGET ...]", help="see tools/fuzz.py --help")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
 
@@ -519,6 +533,12 @@ def main():
         passed = [report(name, step) for name, step in (("render, sanitized", step_render_sanitize),
                                                         ("touch, sanitized", step_touch_sanitize))]
         return 0 if all(passed) else 1
+
+    if args.mode == "fuzz":                         # needs none of the app's images but its build stage
+        if not report("fuzz build", lambda: build_fuzz(args.quick)):
+            return 1
+        out = ["--out", args.out] if args.out else []
+        return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "fuzz.py")] + out + args.args).returncode
 
     built = report("build", lambda: build(args.quick))
     if args.mode == "render":

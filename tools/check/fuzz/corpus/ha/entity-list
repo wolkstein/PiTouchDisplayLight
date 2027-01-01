@@ -1,0 +1,1 @@
+{"id":5,"type":"result","success":true,"result":[{"entity_id":"sensor.mock_level","state":"40","attributes":{"friendly_name":"Mock level","unit_of_measurement":"%"}},{"entity_id":"switch.mock_pump","state":"off","attributes":{}}]}

@@ -1,0 +1,3 @@
+{"id":2,"type":"result","success":false,"error":{"code":"invalid_format","message":"Entity ID x is invalid"}}
+{"id":8,"type":"pong"}
+{"type":"auth_invalid","message":"wrong token"}

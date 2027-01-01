@@ -1,0 +1,1 @@
+5{"version":0.6,"elements":[{"type":"node","id":1,"lat":49.42,"lon":8.67,"tags":{"name":"Mock hospital","amenity":"hospital","emergency":"yes","healthcare:speciality":"general;eye_care"}},{"type":"node","id":1,"lat":49.42,"lon":8.66,"tags":{"healthcare":"doctor","name":"Mock doctor"}},{"type":"area","id":3,"tags":{"ISO3166-1":"DE","admin_level":"2"}}]}

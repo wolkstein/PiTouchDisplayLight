@@ -23,8 +23,10 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/codeql.yaml` | CodeQL on the C code, the editor's script and `tools/`, see [building.md](building.md) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, `editor.js`, which types into the editor without a browser, and `sanitize/`, the build with AddressSanitizer and UndefinedBehaviorSanitizer of `check.py sanitize`, see [building.md](building.md) |
+| `tools/fuzz.py`, `tools/check/fuzz/` | Random input for the parsers (`check.py fuzz`): one target for each of `ws.c`, `ha.c`, `config.c`, `web.c` and `places.c`, which includes that file with stand-ins for what is around it, and its seeds, see [building.md](building.md) |
 | `tools/test_touch.py`, `tools/check/touch/` | The scripted finger: the test that runs the cases (`cases.json`) on small panels (`switches.json`, `trip.json`, `places.json`), and the test build with `finger.c`, see below |
 | `.github/workflows/check.yaml` | Runs `tools/check.py`, and beside it `tools/check.py sanitize`, on changes to the app, the tools, `PROJECT.md` or this file |
+| `.github/workflows/fuzz.yaml` | Runs `tools/check.py fuzz`: short on a push that touches the app's sources, long once a week |
 | `tools/tickets.py`, `tickets/` | Tickets and sessions, see [workflow.md](workflow.md) |
 | `docs/PROJECT.md` | Goals, rules and state; read first |
 | `docs/development/` | This file, [workflow.md](workflow.md), [builder.md](builder.md), [reviewer.md](reviewer.md), [first-session.md](first-session.md) (the first Claude Code session), [building.md](building.md) (build, render, check, debug) and [decisions.md](decisions.md) (what was decided and why) |

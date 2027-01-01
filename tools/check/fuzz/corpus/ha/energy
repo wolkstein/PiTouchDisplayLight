@@ -1,0 +1,3 @@
+{"id":1,"type":"result","success":true,"result":{"time_zone":"Europe/Berlin"}}
+{"id":6,"type":"result","success":true,"result":{"energy_sources":[{"type":"solar","stat_energy_from":"sensor.mock_solar"},{"type":"battery","stat_energy_from":"sensor.mock_out","stat_energy_to":"sensor.mock_in"},{"type":"grid","stat_energy_from":"sensor.mock_grid_in","stat_energy_to":"sensor.mock_grid_out"}]}}
+{"id":7,"type":"result","success":true,"result":{"sensor.mock_solar":[{"start":1781474400000,"change":1.5},{"start":1780264800000,"change":2}],"sensor.mock_in":[{"start":"2026-06-10T00:00:00+02:00","change":0.5}]}}

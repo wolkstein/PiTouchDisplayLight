@@ -1,0 +1,5 @@
+{
+  "config": "known findings in ptdl_trip_load of config.c, listed in T-0097",
+  "ha": "known findings in ptdl_entity_get, parse_time and apply_energy_stats of ha.c, listed in T-0097; the first also in T-0091",
+  "places": "known finding in ptdl_geo_dir of places.c, listed in T-0097"
+}

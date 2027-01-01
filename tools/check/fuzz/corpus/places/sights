@@ -1,0 +1,2 @@
+0{"version":0.6,"elements":[{"type":"way","id":2,"center":{"lat":49.42,"lon":8.7},"tags":{"name":"Mock castle","historic":"castle","wikipedia":"en:Mock castle","fee":"yes","website":"https://castle.example","opening_hours":"Mo-Su 09:00-18:00"}},{"type":"node","id":1,"lat":49.4,"lon":8.6,"tags":{"name":"Mock view","tourism":"viewpoint","fee":"no"}}]}
+{"batchcomplete":true,"query":{"pages":[{"pageid":1,"ns":0,"title":"Mock castle","extract":"Mock castle is a castle that does not exist."}]}}

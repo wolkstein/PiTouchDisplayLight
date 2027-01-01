@@ -1,0 +1,1 @@
+3{"version":0.6,"elements":[{"type":"node","id":1,"lat":49.41,"lon":8.7,"tags":{"brand":"Mock fuel","amenity":"fuel","fuel:lpg":"yes","contact:phone":"+00 1","contact:website":"https://fuel.example","addr:place":"Mock Square"}},{"type":"node","id":1,"lat":49.41,"lon":8.71,"tags":{"shop":"bakery","name":"Mock bakery"}}]}

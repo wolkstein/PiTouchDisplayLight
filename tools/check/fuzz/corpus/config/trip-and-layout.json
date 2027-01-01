@@ -1,0 +1,1 @@
+{"tabs":["A"],"widgets":[{"tab":"A","type":"trip","entity":"sensor.mock_total","name":"Trip","size":"third","price":0.25,"currency":"CHF"}],"sensor.mock_total|Trip":{"state":2,"acc":1,"price":0.5}}

@@ -1,0 +1,3 @@
+{"id":2,"type":"event","event":{"a":{"sensor.mock_level":{"s":"40","a":{"friendly_name":"Mock level","unit_of_measurement":"%"},"lc":1781500000.1,"c":"x"},"switch.mock_pump":{"s":"off","a":{}},"weather.mock":{"s":"cloudy","a":{"temperature":8,"humidity":80}}}}}
+{"id":2,"type":"event","event":{"c":{"sensor.mock_level":{"+":{"s":"73","a":{"unit_of_measurement":"W"}},"-":{"a":["friendly_name"]}}}}}
+{"id":2,"type":"event","event":{"r":["switch.mock_pump"]}}

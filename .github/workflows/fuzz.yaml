@@ -1,0 +1,38 @@
+# Random and mutated input for the parsers that read from outside, under the sanitizers: a minute for each target on
+# a push, ten minutes once a week. See docs/development/building.md.
+#
+# Left out until their known findings (T-0097, one of them also T-0091) are fixed: the targets config, ha and places.
+# The list is tools/check/fuzz/left_out.json; who takes a target off it changes this comment too.
+name: Fuzzing
+
+on:
+  push:
+    paths: ["pi_touch_display_light/src/**", "pi_touch_display_light/Dockerfile", "tools/check.py", "tools/fuzz.py",
+            "tools/check/fuzz/**", "tools/check/layouts/**", ".github/workflows/fuzz.yaml"]
+  pull_request:
+    paths: ["pi_touch_display_light/src/**", "pi_touch_display_light/Dockerfile", "tools/check.py", "tools/fuzz.py",
+            "tools/check/fuzz/**", "tools/check/layouts/**", ".github/workflows/fuzz.yaml"]
+  schedule:
+    - cron: "37 3 * * 0"      # Sundays
+  workflow_dispatch:          # by hand: as the weekly run
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45       # the build 5, and with more targets than processors twice ten
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fuzz
+        env:
+          SECONDS_EACH: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 600 || 60 }}
+        run: python3 tools/check.py fuzz --out "$RUNNER_TEMP/fuzz" "$SECONDS_EACH"
+      - name: Keep the input that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-inputs
+          path: ${{ runner.temp }}/fuzz
+          if-no-files-found: ignore

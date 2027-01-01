@@ -1,0 +1,6 @@
+POST /api/config HTTP/1.1
+Host: panel
+Content-Type: application/json
+Content-Length: 114
+
+{"language":"en","tabs":["Home"],"widgets":[{"tab":"Home","type":"bar","entity":"sensor.mock_level"}],"footer":[]}
