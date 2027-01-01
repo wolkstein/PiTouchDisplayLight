@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0087]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_common.h, tools/check/touch/cases.json]
 commits: [8817641]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -171,7 +171,7 @@ first one's article is filled from the second one's place when an answer arrives
 
 - [x] On the display: open the details of a place, tap and drag on the text: it scrolls, nothing else opens, and the radius does not change
 - [x] Tap three categories one after the other: each shows its list in the end
-- [ ] Tap the radius while a category says "Loading places ...": the list that appears is for the new radius
+- [x] Tap the radius while a category says "Loading places ...": the list that appears is for the new radius
 - [x] Tap two categories and change the tab at once, or let the display go off; come back: the shown category gets its list without a tap
 
 ## Review
@@ -214,6 +214,8 @@ The planner read both commits and accepts the ticket.
 - 2027-01-01 maintainer: functional test, ticked item(s) 1. on the device with 0.7.6: passed, the radius stayed as it was after opening details
 - 2027-01-01 maintainer: functional test, ticked item(s) 2. on the device with 0.7.6: passed
 - 2027-01-01 maintainer: functional test, ticked item(s) 4. on the device with 0.7.6: passed
+- 2027-01-01 maintainer: functional test, ticked item(s) 3. 0.7.7: radius tapped on while loading; the log shows three requests broken off and the list of the last radius
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 

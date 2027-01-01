@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0097, T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/places.c, tickets/T-0097-fuzzing-on-github-the-parsers-that-read-input-fr.md]
 commits: [94ad628]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -113,7 +113,7 @@ Not verified: the device, a real Home Assistant, the workflow on GitHub.
 
 ## Functional test
 
-- [ ] On the display after the update: the widgets with data from Home Assistant (values, forecast, energy, trip meter) show what they showed before
+- [x] On the display after the update: the widgets with data from Home Assistant (values, forecast, energy, trip meter) show what they showed before
 - [x] After the push: the run "Fuzzing" on GitHub ends green with all five targets
 
 ## Log
@@ -137,6 +137,8 @@ Not verified: the device, a real Home Assistant, the workflow on GitHub.
   builder found beside the ticket is T-0105. Accepted.
 - 2027-01-01 planner-fable: review -> done
 - 2027-01-01 maintainer: functional test, ticked item(s) 2. Log of the run on GitHub: config, ha, places, web and ws PASS, 5 targets in 123 s
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. 0.7.7 on the display: values, weather, energy and trip meter as before
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 

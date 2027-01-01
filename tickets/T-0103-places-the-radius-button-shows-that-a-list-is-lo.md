@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/DOCS.md]
 commits: [54c326b]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -97,8 +97,8 @@ executables in the `dev`, `check` and `touch` images were compared with builds o
 
 ## Functional test
 
-- [ ] On the display: tap the radius to a value that has to be fetched: the button shows the bar until the list is there
-- [ ] Tap again while the bar is shown: the radius changes
+- [x] On the display: tap the radius to a value that has to be fetched: the button shows the bar until the list is there
+- [x] Tap again while the bar is shown: the radius changes
 
 ## Log
 
@@ -118,6 +118,8 @@ executables in the `dev`, `check` and `touch` images were compared with builds o
   The harness runs were not repeated. For the maintainer to judge on the device: whether the tint
   of 30 % is strong enough. Accepted.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1, 2. 0.7.7 on the display: the tint is seen and strong enough; taps while loading changed the radius, the log shows the requests broken off
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 

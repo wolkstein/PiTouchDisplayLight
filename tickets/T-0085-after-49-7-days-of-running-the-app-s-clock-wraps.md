@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/main.c, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/ptdl.h]
 commits: [356b1f6]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -105,7 +105,7 @@ Every use of `ptdl_uptime_ms()` in `src/`:
 
 ## Functional test
 
-- [ ] With 0.7.6 the panel works as before: it connects, shows live values and writes its `Alive:` lines
+- [x] With 0.7.6 the panel works as before: it connects, shows live values and writes its `Alive:` lines
 
 ## Log
 
@@ -124,6 +124,8 @@ Every use of `ptdl_uptime_ms()` in `src/`:
   repeated by the planner. The builder's side finding (the idle time of LVGL wraps too) went to
   T-0091.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. 0.7.6 ran five hours as before; the log has the connection and the Alive lines
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 

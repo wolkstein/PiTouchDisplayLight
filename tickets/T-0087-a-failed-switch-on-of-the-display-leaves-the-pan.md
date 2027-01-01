@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: [T-0086]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/main.c]
 commits: [7c21bdf]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -107,7 +107,7 @@ Not verified: real DRM and DPMS on the device, whether the call fails there at a
 
 ## Functional test
 
-- [ ] With 0.7.6 the display goes off when idle and comes back on a touch, as before
+- [x] With 0.7.6 the display goes off when idle and comes back on a touch, as before
 
 ## Log
 
@@ -131,6 +131,8 @@ Not verified: real DRM and DPMS on the device, whether the call fails there at a
   second with one log line and no call at the mock; a failed switch-off is followed by no further
   try and both taps switch. Accepted.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. The display goes off when idle and comes back on a touch; seen in the log of 0.7.6 too
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 
