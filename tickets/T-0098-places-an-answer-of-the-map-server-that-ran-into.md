@@ -2,14 +2,14 @@
 id: T-0098
 title: Places: an answer of the map server that ran into its limit is shown as an empty list
 type: bug
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, docs/development/workflow.md, pi_touch_display_light/src/places.c, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [f604fa8]
 functional_test: pending
 ---
 
@@ -193,5 +193,21 @@ a server that sends a partial list.
 - 2027-01-01 ticket-builder: in_progress -> review. a runtime-error remark is a failed try, logged and shown; version 0.7.7; places.c is 614 lines, over the 600 warning limit
 - 2027-01-01 ticket-builder: planner's review: after "search too large" the app asks again by itself only once an hour; any other error keeps ten minutes. State stays review.
 - 2027-01-01 wolkstein: finished ticket/T-0098 at b2873bb390c3c1e0955e35bfeb9d27291fbfe7e4
+- 2027-01-01 planner-fable: reviewed. First version returned with one point, which the builder had
+  named himself: a search that was too large was repeated every ten minutes while the widget was
+  shown, each time sending the position to servers likely to fail again; now once an hour, a tap
+  asks at once. Read both commits; `python3 tools/check.py` in the working tree passed in all
+  steps (touch 70 of 70) with `WARN rules`: `places.c` has 614 lines against 600, taken up by
+  T-0101 and not worked around here. The runs against the local server and the two requests to
+  real servers were not repeated by the planner. Left for T-0099: an earlier list stays under the
+  label of the new radius. Accepted.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+The cause was shown with a real server and the neutral test position: sights within 50 km came
+back with HTTP 200, no elements and a remark `runtime error: Query timed out`. Such an answer is
+now a failed try: the log names what each server said, the next server is asked, the panel reads
+"Search too large for the map service" when the remark speaks of time or memory, an earlier list
+stays, and a tap asks again; on its own the panel asks again once an hour. Version 0.7.7. Not
+seen: the new app against a real server, and the real display.
