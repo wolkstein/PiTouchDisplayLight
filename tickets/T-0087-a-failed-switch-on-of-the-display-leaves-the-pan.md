@@ -2,7 +2,7 @@
 id: T-0087
 title: A failed switch-on of the display leaves the panel dark and deaf until the app restarts
 type: bug
-state: ready
+state: in_progress
 tier: small
 review: planner
 created: 2027-01-01
@@ -59,5 +59,6 @@ in which the call fails once), and what the log and the picture showed.
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0087
 
 ## Result
