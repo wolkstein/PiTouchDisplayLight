@@ -139,5 +139,10 @@ _To be written with the plan._
   update restarts the host, which ends the trial with `min_ttl_ms` 0 and changes kernel and
   firmware at once: note the state of the trial before it, and whether `numa=fake` and `min_ttl_ms`
   are as before after it.
+- 2027-01-01 planner-fable: the maintainer saw that another app with the watchdog switched on was
+  also left stopped. So the gap is not this app's: the Supervisor's watchdog misses a container
+  that dies while the Supervisor itself is down, and does not look for such containers when it
+  comes back. That is a point for an issue at the Supervisor (to be filed by the maintainer), not
+  for a change in this app. Not yet checked against the Supervisor's source.
 
 ## Result
