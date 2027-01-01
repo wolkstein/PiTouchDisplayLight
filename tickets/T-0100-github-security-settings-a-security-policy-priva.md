@@ -29,6 +29,10 @@ the workflows use do not grow old unnoticed.
   from Alpine), so its alerts would cover little; its version updates for `github-actions` would
   keep `actions/checkout` and the like current. The builder of T-0096 noted, unchecked, that the
   workflows use an old major version of `actions/checkout`.
+  Confirmed on 2027-01-01 by the annotations of the CodeQL run: "Node.js 20 is deprecated ...
+  actions/checkout@v4", for all three languages. All seven uses in `.github/workflows/` are `@v4`.
+  A second annotation of that run needs nothing: "Cannot build an overlay-base database because
+  build-mode is set to manual": the C code has to be built by hand, so the full database is right.
 
 ## Scope
 
