@@ -2,14 +2,14 @@
 id: T-0103
 title: Places: the radius button shows that a list is loading
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [54c326b]
 functional_test: pending
 ---
 
@@ -110,5 +110,18 @@ executables in the `dev`, `check` and `touch` images were compared with builds o
 - 2027-01-01 ticket-builder: functional test pending -> pending
 - 2027-01-01 ticket-builder: in_progress -> review. bar on the radius button while the shown list loads; set in places_status
 - 2027-01-01 wolkstein: finished ticket/T-0103 at f4724bc11206356db6d050f9bcd0eca980bdf788
+- 2027-01-01 planner-fable: reviewed. Read the change (three lines in `places_status`: the button's
+  background is tinted while the status reads "Loading places ..."; no object of its own, since
+  the bar never changes its width) and looked at the picture of the four states: tinted during
+  the half second and the request, dark before and after, label readable, nothing shifted.
+  `python3 tools/check.py` in the working tree: exit 0, touch 71 of 71, `WARN rules` for `places.c`.
+  The harness runs were not repeated. For the maintainer to judge on the device: whether the tint
+  of 30 % is strong enough. Accepted.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+While the status line reads "Loading places ...", the radius button's background is the widget's
+colour at 30 % over the normal background, the look of a switch that waits; the button works all
+the time. Shown with a slow local server for loading, an error, a break-off and a change of the
+category. With no position there is no bar, as there is no "Loading" text.
