@@ -13,6 +13,14 @@
   them, and dragging the text scrolls it.
 - Places: a category or a Wikipedia text no longer stays on "Loading ..." when several were asked for while
   a request was under way, and another radius chosen while loading is now asked for.
+- Editor: the entity chosen as "Position from" of a places widget is saved. Before, it was dropped without
+  a word, and the widget used the location of Home Assistant.
+- Editor: when the layout cannot be loaded, that is said and nothing can be saved. Before, an empty layout
+  was shown, and saving it overwrote the real one. Nothing can be saved either while it is being loaded.
+- A tab name longer than 31 bytes (about 31 letters) made a tab for every widget on it. It is now cut to
+  that length, and the editor does the same when you leave the name's field.
+- Editor: changing a widget's type to or from places clears its entity, so that the source of the position
+  is chosen on purpose.
 
 ## 0.7.5
 

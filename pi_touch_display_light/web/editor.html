@@ -45,7 +45,7 @@
 <body>
 <h1>Pi Touch Display Light</h1>
 <div id="app"></div>
-<div id="bar"><span id="msg"></span><button id="reload"></button><button id="save" class="primary"></button></div>
+<div id="bar"><span id="msg"></span><button id="reload"></button><button id="save" class="primary" disabled></button></div>
 <div id="lists"></div>
 <script>
 "use strict";
@@ -54,7 +54,7 @@ const T = {
         addWidget:"Add widget", footer:"Buttons below the tabs", footerCols:"Buttons per row", addButton:"Add button", type:"Type", entity:"Entity",
         location:"Place name from entity (empty: no place name)", name:"Label", unit:"Unit", min:"Minimum", max:"Maximum", decimals:"Decimals", zones:"Colour zones",
         deviceGroup:"For one device", zonesHint:"e.g. 0:red, 20:yellow, 40:green", geo:"Position from (empty: zone.home, the location of Home Assistant)", price:"Start price per unit, e.g. 0.65 (shows cost, adjustable on the panel)", currency:"Currency", hold:"Hold time in seconds (0 = tap)", color:"Colour", size:"Width", save:"Save and show", reload:"Discard", saved:"Saved. The panel shows the new layout.",
-        failed:"Saving failed", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
+        failed:"Saving failed", notLoaded:"The layout could not be loaded, so nothing can be saved. \"Discard\" tries again.", changed:"Unsaved changes", loadingEnt:"Loading entities ...", entCount:" entities available", noHa:"No connection to Home Assistant, entity list is empty",
         auto:"automatic", noWidgets:"No widgets on this tab yet.", refresh:"Reload entity list", del:"Delete", up:"Up", down:"Down",
         types:{weather:"Weather", weather_compact:"Weather, compact", energy:"Energy", gauge:"Gauge", bar:"Bar", value:"Value", trip:"Trip meter (resettable)", places:"Places nearby (needs internet)", switch:"Button / switch"},
         sizes:{full:"Full", half:"Half", third:"Third", quarter:"Quarter"},
@@ -67,7 +67,7 @@ const T = {
         addWidget:"Widget hinzufügen", footer:"Tasten unter den Tabs", footerCols:"Tasten pro Zeile", addButton:"Taste hinzufügen", type:"Typ", entity:"Entität",
         location:"Ortsname aus Entität (leer: kein Ortsname)", name:"Beschriftung", unit:"Einheit", min:"Minimum", max:"Maximum", decimals:"Nachkommastellen", zones:"Farbbereiche",
         deviceGroup:"Für ein Gerät", zonesHint:"z. B. 0:red, 20:yellow, 40:green", geo:"Standort von (leer: zone.home, der Standort von Home Assistant)", price:"Startpreis je Einheit, z. B. 0.65 (zeigt Kosten, am Display einstellbar)", currency:"Währung", hold:"Haltezeit in Sekunden (0 = antippen)", color:"Farbe", size:"Breite", save:"Speichern und anzeigen", reload:"Verwerfen", saved:"Gespeichert. Das Panel zeigt das neue Layout.",
-        failed:"Speichern fehlgeschlagen", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
+        failed:"Speichern fehlgeschlagen", notLoaded:"Das Layout konnte nicht geladen werden, Speichern ist deshalb nicht möglich. „Verwerfen“ versucht es erneut.", changed:"Ungespeicherte Änderungen", loadingEnt:"Lade Entitäten ...", entCount:" Entitäten verfügbar", noHa:"Keine Verbindung zu Home Assistant, die Entitätenliste ist leer",
         auto:"automatisch", noWidgets:"Auf diesem Tab sind noch keine Widgets.", refresh:"Entitätenliste neu laden", del:"Löschen", up:"Nach oben", down:"Nach unten",
         types:{weather:"Wetter", weather_compact:"Wetter, kompakt", energy:"Energie", gauge:"Rundinstrument", bar:"Balken", value:"Wert", trip:"Zähler (rücksetzbar)", places:"Orte in der Nähe (braucht Internet)", switch:"Taste / Schalter"},
         sizes:{full:"Ganz", half:"Halb", third:"Drittel", quarter:"Viertel"},
@@ -107,6 +107,8 @@ const DOMAINS = { weather:["weather"], number:["sensor","number","input_number",
 const FILTER = { weather:"weather", weather_compact:"weather", gauge:"number", bar:"number", trip:"number", value:"any", switch:"toggle" };
 
 let cfg = { language:"en", tabs:[], widgets:[], footer:[] }, entities = [], dirty = false, entState = "";
+let loadError = "";       /* why the layout could not be loaded: while set, no form is shown and nothing is saved */
+let loading = 0;          /* loads under way: their answers replace the form, so nothing is saved meanwhile */
 const $ = id => document.getElementById(id);
 const lang = () => cfg.language === "de" ? "de" : "en";
 const t = () => T[lang()];
@@ -124,6 +126,7 @@ function el(tag, attrs, ...kids) {
 function touch() { dirty = true; status(); }
 function status(text, bad) {
   const m = $("msg");
+  if (loadError) { text = t().notLoaded + " (" + loadError + ")"; bad = true; }
   m.className = bad ? "bad" : "";
   m.textContent = text || (dirty ? t().changed : entState);
 }
@@ -144,7 +147,13 @@ function select(obj, key, options, opts = {}) {
   s.append(...options.map(option));
   if (opts.group) s.append(el("optgroup", { label: opts.group }, ...opts.grouped.map(option)));
   s.value = obj[key] ?? opts.fallback ?? "";
-  s.addEventListener("change", () => { if (s.value === "" && opts.optional) delete obj[key]; else obj[key] = s.value; touch(); if (opts.rerender) render(); });
+  s.addEventListener("change", () => {
+    const old = obj[key];
+    if (s.value === "" && opts.optional) delete obj[key]; else obj[key] = s.value;
+    if (opts.onchange) opts.onchange(old);
+    touch();
+    if (opts.rerender) render();
+  });
   return s;
 }
 function entityInput(obj, key, filter, onPick) {
@@ -230,6 +239,7 @@ function render() {
   app.textContent = "";
   $("save").textContent = L.save; $("reload").textContent = L.reload;
   document.documentElement.lang = cfg.language === "de" ? "de" : "en";
+  if (loadError) { status(); return; }
 
   app.append(el("div", { class:"card" }, el("h2", null, L.general), el("div", { class:"grid" },
     field(L.language, select(cfg, "language", [["en","English"],["de","Deutsch"]], { rerender:true })),
@@ -239,9 +249,10 @@ function render() {
     const mine = w => w.tab === tab, card = el("div", { class:"card" });
     const name = el("input", { type:"text", "aria-label":L.tabName });
     name.value = tab;
-    name.addEventListener("change", () => {
-      const n = name.value.trim();
-      if (!n || cfg.tabs.includes(n)) { name.value = tab; return; }
+    name.addEventListener("change", () => {        // cut only here: WebKit sends no "change" after a value set while typing
+      const n = fitTab(name.value.trim()).trim();
+      if (!n || n === tab || cfg.tabs.some(o => o !== tab && fitTab(o) === n)) { name.value = tab; return; }
+      name.value = n;
       cfg.widgets.forEach(w => { if (w.tab === tab) w.tab = n; });
       cfg.tabs[cfg.tabs.indexOf(tab)] = n;
       touch(); render();
@@ -255,6 +266,7 @@ function render() {
     if (!ws.length) card.append(el("p", { class:"hint" }, L.noWidgets));
     for (const w of ws) {
       const type = select(w, "type", Object.entries(L.types), { rerender:true, group:L.deviceGroup,
+        onchange: old => { if (old === "places" || w.type === "places") delete w.entity; },     // a position source is chosen on purpose
         grouped: Object.entries(INTEGRATIONS).map(([k, d]) => [k, d[lang()].type]) });
       card.append(el("div", { class:"item" }, itemHead(type, cfg.widgets, w, mine), widgetFields(w, false)));
     }
@@ -314,15 +326,27 @@ function clean(o) {
   for (const [k, v] of Object.entries(o)) if (v !== "" && v != null && !(typeof v === "number" && isNaN(v))) out[k] = v;
   return out;
 }
+/* The app keeps 31 bytes of a tab name (tabs[][32] in ptdl.h): as much of a name as that, in whole characters */
+function fitTab(s) {
+  const utf8 = new TextEncoder();
+  let out = "", bytes = 0;
+  for (const c of s) {
+    bytes += utf8.encode(c).length;
+    if (bytes > 31) break;
+    out += c;
+  }
+  return out;
+}
 /* A widget or footer button as it is saved: its own fields only, the hold time as a number from 0 to 5 or not at all */
 function stored(w, footer) {
-  const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type)];
+  const c = clean(w), keep = ["tab","type", ...fieldsOf(w.type).map(f => f === "geo" ? "entity" : f)];     /* "geo" is the entity of places */
   if (!footer) for (const k of Object.keys(c)) if (!keep.includes(k)) delete c[k];
   const h = holdTime(c);
   if (typeof h === "number") c.hold = holdLimit(h); else delete c.hold;
   return c;
 }
 async function save() {
+  if ($("save").disabled) return;
   const widgets = cfg.widgets.filter(w => !lacksEntity(w)), footer = cfg.footer.filter(b => !lacksEntity(b, true));
   const body = { language: cfg.language === "de" ? "de" : "en", tabs: cfg.tabs,
     widgets: widgets.map(w => stored(w)), footer: footer.map(b => stored(b, true)) };
@@ -344,15 +368,24 @@ async function save() {
       if (first) first.scrollIntoView({ block:"center" });
     } else status(t().saved);
   } catch (e) { status(t().failed + " (" + e.message + ")", true); }
-  $("save").disabled = false;
+  lockSave();
 }
+const lockSave = () => { $("save").disabled = loading > 0 || !!loadError; };
 async function load() {
+  loading++;
+  lockSave();
   try {
-    const c = await (await fetch("api/config")).json();
+    const r = await fetch("api/config");
+    if (!r.ok) throw new Error(r.status);
+    const c = await r.json();
+    if (!c || !Array.isArray(c.widgets)) throw new Error("no layout");     /* the app's layout always has widgets */
     cfg = Object.assign({ language:"en", tabs:[], widgets:[], footer:[] }, c);
     for (const w of cfg.widgets) if (w.tab && !cfg.tabs.includes(w.tab)) cfg.tabs.push(w.tab);
-    dirty = false;
-  } catch (e) { status(String(e), true); }
+    loadError = "";
+  } catch (e) { loadError = e.message || String(e); }
+  loading--;
+  dirty = false;
+  lockSave();
   render();
 }
 /* Inside Home Assistant the page is an iframe of the same origin, so the theme of the surrounding

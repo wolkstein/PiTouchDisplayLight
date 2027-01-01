@@ -80,11 +80,17 @@ static void parse_zones(ptdl_widget_t * w, const char * s)
         }
 }
 
+/* The index of a tab by its name, adding it when it is new. Names are compared as they are stored:
+ * cut to the size of the table, between two UTF-8 characters. */
 static int tab_index(const char * name)
 {
-    for(int i = 0; i < ptdl_info.ntabs; i++) if(!strcmp(ptdl_info.tabs[i], name)) return i;
+    char key[sizeof ptdl_info.tabs[0]];
+    size_t n = strlen(name);
+    if(n >= sizeof key) for(n = sizeof key - 1; n && (name[n] & 0xc0) == 0x80;) n--;
+    snprintf(key, sizeof key, "%.*s", (int)n, name);
+    for(int i = 0; i < ptdl_info.ntabs; i++) if(!strcmp(ptdl_info.tabs[i], key)) return i;
     if(ptdl_info.ntabs >= PTDL_MAX_TABS) return 0;
-    snprintf(ptdl_info.tabs[ptdl_info.ntabs], sizeof ptdl_info.tabs[0], "%s", name);   /* tab used but not listed */
+    snprintf(ptdl_info.tabs[ptdl_info.ntabs], sizeof ptdl_info.tabs[0], "%s", key);    /* tab used but not listed */
     return ptdl_info.ntabs++;
 }
 

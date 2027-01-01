@@ -2,7 +2,7 @@
 id: T-0089
 title: Editor: the position entity of a places widget is lost on saving, and two more faults
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: independent
 created: 2027-01-01
@@ -53,19 +53,113 @@ layout without the user being told:
 
 ## Acceptance criteria
 
-- [ ] A places widget with a position entity keeps it through save and load, shown by the editor check
-- [ ] With `api/config` failing, the editor shows the error and does not save
-- [ ] A layout with a tab name of 40 characters, with umlauts, gives one tab with its widgets
-- [ ] `python3 tools/check.py` passes
+- [x] A places widget with a position entity keeps it through save and load, shown by the editor check
+- [x] With `api/config` failing, the editor shows the error and does not save
+- [x] A layout with a tab name of 40 characters, with umlauts, gives one tab with its widgets
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
 The editor check with the new case; a render of a layout with the long tab name; for 2, the
 editor check with a failing answer, or say how it was tried.
 
+Done by the builder, from the root of the repository. `3876adb` is the state before the change.
+
+1. Editor check (all of 1, 2 and the editor part of 3), against the new and the old editor:
+
+   ```
+   S=$(mktemp -d); git show 3876adb:pi_touch_display_light/web/editor.html > $S/old.html
+   for f in $PWD/pi_touch_display_light/web/editor.html $S/old.html; do
+     docker run --rm --network none -v $PWD/tools/check/editor.js:/editor.js:ro -v $f:/editor.html:ro \
+       node:22-alpine node /editor.js /editor.html; echo "exit $?"; done
+   ```
+
+   Seen: new editor no output, exit 0. Old editor exit 1 with, among others,
+   `places loaded, saved: got undefined, expected "device_tracker.mock"`;
+   `first load fails, nothing sent: got {"language":"en","tabs":[],"widgets":[],"footer":[]}, expected undefined`;
+   and for the typed 40 character tab name the whole name kept where 31 bytes are expected.
+   The failing answers tried: the request fails, status 500, a body that is not JSON; at the first
+   load and at "Discard" after a good load.
+
+2. Render of a tab name of 40 characters whose "ö" lies across the 31-byte limit:
+
+   ```
+   S=$(mktemp -d); N="Übersicht Küche, Bad, Außenöfen und Büro"
+   W() { echo "{\"tab\":\"$1\",\"type\":\"$2\",\"entity\":\"$3\",\"name\":\"$4\"}"; }
+   echo "{\"language\":\"de\",\"tabs\":[\"$N\",\"Zwei\"],\"widgets\":[$(W "$N" value sensor.mock_level Eins),$(W "$N" value sensor.mock_level Zwei),$(W "$N" switch switch.mock_pump Drei),$(W Zwei value sensor.mock_level Vier)]}" > $S/long.json
+   docker build -q -t pi-touch-display-light:dev pi_touch_display_light
+   docker run --rm -e TZ=Europe/Berlin -v "$S:/out" pi-touch-display-light:dev \
+     pi-touch-display-light --snapshot /out/panel.png --options /out/long.json --demo --tab 0
+   ```
+
+   Seen with the code of `3876adb`: `Layout: 5 tab(s), 4 widget(s)`, the selected tab empty, three
+   more tabs of the same cut name. With the change: `Layout: 2 tab(s), 4 widget(s)`, "Eins", "Zwei"
+   and "Drei" on the first tab, its name ending after "Außen" (looked at both pictures). The tab
+   button is narrower than a name of that length, so the label is clipped at both ends; that is
+   not changed here.
+
+3. `python3 tools/check.py`: all steps PASS (17 pictures, 70 of 70 touch cases, executable
+   895 of 1010 KiB).
+
+4. After the independent review (`9d19f0c` is the state it read). Its four points have cases in
+   `tools/check/editor.js`: no "change" rewriting while typing, answers `{}`, `null` and
+   `widgets` that is no list, Save while loading (also a save that ends during a load, and two
+   loads), and a change of type to and from places. Against the new editor: no output, exit 0.
+   Against `9d19f0c` the check needs a `setSelectionRange() {}` in its `Element` for the old
+   input handler:
+
+   ```
+   S=$(mktemp -d); git show 9d19f0c:pi_touch_display_light/web/editor.html > $S/old.html
+   sed 's/^  scrollIntoView() {}$/&\n  setSelectionRange() {}/' tools/check/editor.js > $S/editor.js
+   docker run --rm --network none -v $S/editor.js:/editor.js:ro -v $S/old.html:/editor.html:ro \
+     node:22-alpine node /editor.js /editor.html; echo "exit $?"
+   ```
+
+   Seen: exit 1, among others `load fails, "{}", nothing sent: got {"language":"en","tabs":[],...`,
+   `loading, save disabled: got false, expected true` and
+   `value to places, saved: got ["sensor.a"], expected [null]`.
+
+   In `config.c`, `ptdl_config_reload_panel` replaces a missing or empty `widgets`, from the app
+   options or the saved file, by the default weather widget: a real layout always has the list.
+
+5. The tab name in real browsers (Playwright 1.50: WebKit 18.2, Chromium 133, Firefox 134): the
+   40 character name typed with `keyboard.type`, then the field left and Save clicked. The script
+   `tabname.js` (it serves the editor and records the POST) is not part of the repository; the
+   builder left it in its scratchpad, folder `t0089/browser`. To repeat, from that folder:
+
+   ```
+   I=mcr.microsoft.com/playwright:v1.50.0-noble
+   docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/b -w /b $I npm install --no-save playwright@1.50.0
+   docker run --rm --network none -v $PWD:/b -w /b $I node tabname.js /b/after.html   # a copy of editor.html
+   ```
+
+   Before (`9d19f0c`), WebKit: field shows the cut name, status "Saved.", POST tabs `["A"]`.
+   Chromium and Firefox posted the cut name. After, field left by the Tab key: all three show
+   "Unsaved changes" and post `["Übersicht Küche, Bad, Außen"]`. After, Save clicked while the
+   field still has focus: Chromium and Firefox post the cut name; WebKit posts nothing at this
+   first click and shows "Unsaved changes".
+
+   That last case is older than this ticket: with the editor of `3876adb` and the name "Kurz",
+   WebKit loses the first click on Save too, and posts at the second. `render()` sets the text of
+   the Save button between mouse-down and mouse-up; in a copy that sets it only when it differs,
+   the first click posts. Not changed here.
+
+Not verified: Safari itself, the Home Assistant app on iOS and the editor inside Home Assistant;
+typing with a phone keyboard; anything on the device.
+
+Behaviour to note:
+
+- Names that agree in their first 31 bytes are now one tab in the app. The editor does not accept
+  such a second name by renaming; a layout that already has two is left as it is.
+- A longer name already in a layout is shown and saved unchanged until it is edited.
+- A change of a widget's type to or from places clears its entity.
+- What is typed while "Discard" is loading is dropped when the answer arrives (planned for T-0091).
+
 ## Functional test
 
 - [ ] In the editor: a places widget with "Position from" set keeps the entity after saving and loading the page again
+- [ ] In the editor: with the app stopped, "Discard" shows that the layout could not be loaded and "Save and show" cannot be pressed; with the app running again, "Discard" brings the form back
+- [ ] In the editor: a tab name longer than 31 bytes (31 letters, fewer with umlauts) is shown cut after leaving its field, and is saved so; on an iPhone or in Safari too, if one is at hand
 
 ## Log
 
@@ -73,5 +167,10 @@ editor check with a failing answer, or say how it was tried.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0089
+- 2027-01-01 ticket-builder: in_progress -> review. the three editor faults fixed; editor check extended, render and check.py pass
+- 2027-01-01 ticket-builder: review -> in_progress. returned after the independent review
+- 2027-01-01 ticket-builder: four points from the independent review fixed: tab name cut on "change" only (WebKit), an answer without widgets is not loaded, no save while loading, a type change to or from places clears the entity. Open, older than this ticket: WebKit loses the first click on Save when a field with unsaved typing has focus.
+- 2027-01-01 ticket-builder: in_progress -> review. review points fixed
+- 2027-01-01 wolkstein: finished ticket/T-0089 at e71084624e0b59863b0f6ee362c232705c18375c
 
 ## Result
