@@ -14,6 +14,24 @@ This add-on was specifically built for mobile and off-grid environments where sp
 * **Configurable Screen Timeout (True Backlight Off):** To save precious battery power off-grid and prevent light pollution in the sleeping area at night, the display turns off completely after a configurable idle time, leaving only the Pi running in the background until touched again.
 * **Road-Safe Controls:** Configurable hold-to-activate buttons (with a visual progress bar) prevent accidental switching while driving on bumpy roads.
 
+### Built into a panel
+
+<p>
+  <a href="docs/images/mount-assembled-front.png"><img src="docs/images/mount-assembled-front.png" width="220" alt="The display built into a panel, seen from the front: only the bezel and the screen show"></a>
+  <a href="docs/images/mount-assembled-back.png"><img src="docs/images/mount-assembled-back.png" width="220" alt="The same from the back: the frame in the cutout, the display in it and the Raspberry Pi on the back of the display"></a>
+</p>
+<p>
+  <a href="docs/images/mount-exploded-front.png"><img src="docs/images/mount-exploded-front.png" width="330" alt="The parts drawn apart, from the front: bezel, display, Raspberry Pi, frame and the panel with its cutout"></a>
+  <a href="docs/images/mount-exploded-back.png"><img src="docs/images/mount-exploded-back.png" width="330" alt="The parts drawn apart, from the back"></a>
+</p>
+
+This is the maintainer's mount. A frame sits in a cutout of the panel and is screwed to it, the display
+is screwed into the frame with the Raspberry Pi on its back, and a bezel covers the frame and the edge
+of the cutout. Nothing else is needed: no tablet, no second computer, no browser.
+
+The two parts are here as STEP files, to take as they are or to adapt:
+[frame](docs/stepfiles/van-display-frame.step) and [bezel](docs/stepfiles/van-display-bezel.step).
+
 ## Features
 
 - Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch, resettable trip meter,
