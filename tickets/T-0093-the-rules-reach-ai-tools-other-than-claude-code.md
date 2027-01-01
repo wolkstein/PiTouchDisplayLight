@@ -36,8 +36,9 @@ itself.
 
 ## Scope
 
-To be written with the plan. Thinkable: the content of `CLAUDE.md` moves to `AGENTS.md` and
-`CLAUDE.md` only points to it, or the other way round; a short part in `CONTRIBUTING.md` and in
+To be written with the plan. The maintainer prefers: the rules stand in `AGENTS.md`, and
+`CLAUDE.md` only points to it, if Claude Code then still loads them by itself (its import line
+`@AGENTS.md`; to be checked against its documentation and tried in a fresh session); a short part in `CONTRIBUTING.md` and in
 `docs/development/first-session.md` for other tools, with the sentence to start a session with.
 The same change belongs into the template repository.
 
@@ -56,5 +57,6 @@ _None yet._
 ## Log
 
 - 2027-01-01 planner-fable: draft written from the maintainer's try with another tool.
+- 2027-01-01 planner-fable: the maintainer prefers `CLAUDE.md` pointing to `AGENTS.md`.
 
 ## Result
