@@ -2,7 +2,7 @@
 id: T-0098
 title: Places: an answer of the map server that ran into its limit is shown as an empty list
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -77,5 +77,6 @@ T-0088 is in `/home/wolke/ptdl-harness/places/`, outside the repository; work on
   a doubt and is now seen.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0098
 
 ## Result
