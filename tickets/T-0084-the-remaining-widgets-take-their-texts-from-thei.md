@@ -41,8 +41,8 @@ case distinction between the two languages is left in the code.
    `places.c`, and `integrations/aferiy_p280` (its header in its own folder).
 2. Remove what T-0083 left in these files only to keep them building.
 3. `docs/development/architecture.md`: the new files and line counts.
-4. No new version: this goes out with 0.7.7 of T-0083 if that is not pushed yet; otherwise 0.7.8
-   with a changelog line like that of 0.7.7. Say in the report which it was.
+4. No new version: this goes out with 0.7.8 of T-0083 if that is not pushed yet; otherwise 0.7.9
+   with a changelog line like that of 0.7.8. Say in the report which it was.
 
 ## Acceptance criteria
 

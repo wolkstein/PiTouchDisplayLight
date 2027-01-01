@@ -1,15 +1,16 @@
 ---
 id: T-0099
-title: "Places: after a change of the radius the old list stays; defaults off the steps"
+title: Places: after a change of the radius the old list stays; defaults off the steps
 type: bug
-state: draft
+state: ready
 tier: standard
-review: planner
+review: independent
 created: 2027-01-01
 updated: 2027-01-01
-depends: []
+depends: [T-0098]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/DOCS.md]
 commits: []
+functional_test: pending
 ---
 
 ## Goal
@@ -53,35 +54,59 @@ has must show at once.
 
 ## Scope
 
-To be settled with the maintainer before this becomes ready:
-
 1. The defaults move to steps of the button: 3 km becomes 5, 15 km becomes 10 (decided by the
    maintainer on 2027-01-01).
-2. A smaller radius is answered at once from the list that is there when that list is complete
-   for it; no request is sent.
-3. While a list for another radius loads, the panel does not show places outside the chosen
-   radius as if they belonged to it: proposed is to show at once those of the old list that lie
-   inside the new radius, with the status "Loading places ...", and to show the new list when it
-   arrives.
-4. A request that has been overtaken is broken off, so that the one for the shown radius starts at
-   once instead of waiting up to 45 s.
-5. The status line of a cut list says so that a larger radius cannot show more ("Nearest 60").
+2. The app keeps for a category the list it fetched and up to which distance that list is
+   complete: the radius asked for when nothing was cut; the distance of the farthest place kept
+   when only the limit of 60 cut it; nothing when the server's own limit was reached (then the
+   kept places are not known to be the nearest). A radius chosen on the button that lies inside
+   that distance is answered at once from the kept list, filtered by distance, and no request is
+   sent; that holds for going down and for going up again. The other reasons to ask again stay
+   (moved, older than a day, an error).
+3. While a list for the chosen radius loads, the panel shows those places of the kept list that
+   lie inside the chosen radius, with the status "Loading places ...", never places outside it.
+4. A request that has been overtaken (another radius or position for its category) is broken off,
+   so that the one for the shown radius starts at once. The worker must not read the state of the
+   UI: the main loop tells it under `wk.mu`, and libcurl's transfer callback ends the transfer. A
+   request is not broken off because the widget is no longer shown; that stays as `DOCS.md` says
+   (T-0095).
+5. The status of a list cut to 60 says how far it reaches, for example "Nearest 60, up to 1.8 km",
+   so that it is plain why a larger radius shows the same places.
+6. `DOCS.md` where it describes the radius and the requests, if a sentence changes. Lines under
+   0.7.7 in `CHANGELOG.md` (T-0098 opens that version); no new version.
+7. A case of the scripted finger for what the demo mode can show (a smaller radius shows fewer
+   places at once); say what it cannot show.
 
 ## Acceptance criteria
 
-- [ ] _To be written with the plan_
+- [ ] The waiting the maintainer saw is shown with a slow server before the change: after 25, 50 and 2 km the list of 25 km stays until the request for 50 km has ended
+- [ ] After the change the same taps show at once only places within 2 km, and the server receives no request for 2 km when the list of 25 km was complete
+- [ ] Going from a complete list to a smaller radius and back sends no request; a radius beyond what the list covers sends one, and until its answer the panel shows no place outside the chosen radius
+- [ ] A request overtaken by another radius is ended within a second and the next one starts; shown with the server's log
+- [ ] A list cut to 60 says up to which distance it reaches; a list at the server's limit is not used for a smaller radius without a request
+- [ ] No category stays on loading; valgrind or the sanitizer mode finds nothing in these runs
+- [ ] `python3 tools/check.py` and `python3 tools/check.py sanitize` pass
 
 ## Verification
 
-_To be written with the plan._
+Runs against the slow local server (a copy of the harness of T-0088 or T-0095 in the scratchpad),
+before and after, each with the requests the server received and what the panel showed. Say also
+what the status line shows while a radius waits behind a running request before the change: the
+maintainer could not say whether it read "Loading places ...".
 
 ## Functional test
 
-_To be written with the plan._
+- [ ] On the display: a category with fewer than 60 places at 25 km: tap the radius to 50 and on to 2: at once only places within 2 km are listed
+- [ ] Tap on to 5 and 10 km: the list grows at once, without "Loading places ..."
+- [ ] A category that starts at 5 km or 10 km: the button comes back to that value after going round all steps
+- [ ] In a dense place the status reads "Nearest 60, up to ..." and a larger radius shows the same places
 
 ## Log
 
 - 2027-01-01 planner-fable: draft written from the maintainer's report and the app's log.
 - 2027-01-01 planner-fable: the maintainer agreed to the defaults 5 km and 10 km.
+- 2027-01-01 planner-fable: planned. Independent review, because it changes when the position is sent.
+- 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: functional test none -> pending
 
 ## Result
