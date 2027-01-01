@@ -72,6 +72,13 @@ and a ticket to build it if it holds.
   position has moved (the tiles belong to the place of the tap, and a drive must not leave a
   trail of requests); whether a second server may be asked while nothing is shown; how the
   widget shows that a radius is still being filled.
+- The maintainer on the kept tiles and backups (2027-01-01): `DOCS.md` must tell a user who
+  makes a Home Assistant backup that the app's `/data` folder is in it, and so the kept places.
+  A button is wanted that deletes the kept data of the widgets, not the settings. Where the
+  button lives (the editor in the browser, or the panel) is open. To be checked by the planner,
+  not verified: the app configuration of Home Assistant knows a key `backup_exclude` with paths
+  left out of a backup; if it holds, the tiles go into a folder of their own that is left out,
+  and the button is still wanted for the device itself.
 - T-0108 comes first: without its log lines a failed part cannot be told from a refused one.
 
 ## Scope
