@@ -41,11 +41,16 @@ eight are closed, and the three fuzz targets that were left out because of them 
   is clamped into a plausible-looking wrong value).
 - `tools/check/fuzz/left_out.json` names the three targets left out, and the comment at the top of
   `.github/workflows/fuzz.yaml` names them too.
-- Goes out with 0.7.7 if that is not pushed yet (T-0098 opened it); otherwise 0.7.8.
+- Goes out with 0.7.7 (decided by the maintainer on 2027-01-01; 0.7.7 is not pushed before this
+  ticket is in).
+- Seen by the builder of T-0099: the status of the places list reads "1 places" for one place
+  (`places_status` in `ui_places.c`); since T-0099 small radii answer at once and show it more often.
+- T-0099 changed two signatures the fuzz target `places` may use: `parse_places` (`float * full_km`
+  instead of `bool * truncated`) and `ptdl_places_request` (one more `bool wait`).
 
 ## Scope
 
-1. The eight places, and `local_midnight`.
+1. The eight places, and `local_midnight`. With them the small wording fault: "1 place" / "1 Ort".
 2. The inputs of T-0097 as seeds under `tools/check/fuzz/corpus/`, the three targets off
    `left_out.json`, the workflow comment changed.
 3. A line in `CHANGELOG.md`: what a user could have noticed is the crash; say it plainly.
