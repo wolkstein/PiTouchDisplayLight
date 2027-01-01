@@ -1,0 +1,99 @@
+---
+id: T-0091
+title: Findings of the read of the whole code that are doubts or hardening
+type: investigation
+state: draft
+tier: standard
+review: planner
+created: 2027-01-01
+updated: 2027-01-01
+depends: []
+context: [pi_touch_display_light/src/ha.c]
+commits: []
+---
+
+## Goal
+
+The read of the whole code (T-0082) found, besides the faults that have tickets of their own,
+points that are doubts, need a try, or harden the app against input that Home Assistant and the
+map servers do not send today. They are kept here so that none is lost; each becomes a ticket when
+it is taken up.
+
+## Context
+
+Each with where it is and how sure the reader was. None was reproduced.
+
+**Input that should not come**
+- `ha.c`, `apply_entities`: `ptdl_entity_get(it->string)` without a check; if `"a"` or `"c"` of an
+  event is an array, the key is NULL and the app crashes. Certain; Home Assistant does not send it.
+- `ui.c`, `state_number`: takes everything `strtod` takes. `nan` and `inf` reach gauge, bar and
+  trip (casts of NaN are undefined; a trip that pauses on NaN stores `null`). A `value` widget
+  shows a text state that looks like a number reformatted ("0042" as "42", "0x10" as "16").
+- `places.c`: Overpass answers a query that ran into its time limit with HTTP 200, few or no
+  elements and a `remark`; the app takes it as "nothing found" for 24 hours. Likely.
+- `places.c`: `out ... 400` limits in the server's order, not by distance; with 400 or more
+  matches the list is not the nearest, and places mapped as areas may be missing. Likely.
+- `places.c`: redirects are followed without limiting the protocols, and `places_server` may be
+  `http://`. A doubt. The worker thread has the default stack (128 kB with musl) while the JSON
+  parser recurses up to 1000 levels. A doubt, needs measuring. The Wikipedia text is copied
+  without a limit of its own.
+- `ha.c`: a failed `get_states` leaves the editor's entity list on "loading" until the next
+  reconnect. A state longer than 63 bytes is cut.
+
+**What the editor accepts and the app changes in silence**
+- `screen_off_minutes` above 720 is ignored (the display never switches off); more than 8 tabs,
+  48 widgets, 24 footer buttons, 8 zones; no widget at all becomes the default layout; `decimals`
+  outside 0 to 4; `max <= min`; a trip meter of size third or quarter; names, units and entity ids
+  longer than their fields, cut possibly inside a character.
+
+**Trip meter**
+- The reading of the source is stored only at start, reset and a change of the price. If the
+  source starts again from 0 while the app is down, what the running trip had counted is lost.
+- One reading of 0 from the source (a template sum with a part missing) counts as a reset and the
+  trip jumps. Home Assistant treats a rising total the same way. A doubt whether it is a fault.
+- Running time and "since" follow the wall clock: a start before the clock is set (no network time
+  after a power cycle) adds the jump to the time.
+- Two trip widgets with the same entity and name share one record; the last save wins.
+
+**Places**
+- The list's distances are refreshed only with a new request, so after a drive of up to 7.5 km
+  (radius 50) list and detail disagree.
+- The results of a category keep the memory for all elements the server sent (up to about 265 kB),
+  though 60 are used: up to 1.9 MB over seven categories.
+
+**Running and logging**
+- `ws.c`: a send can wait 3 s when the other side stops reading, several times in a row.
+- `ws.c`: "server refused the upgrade" is logged with every attempt, every 5 s, while Home Assistant
+  Core is down; the other "cannot connect" line is logged once.
+- `ws.c`: what arrives together with the end of the connection is dropped, so a refused login can
+  be logged as a lost connection.
+- `ha.c`: `setenv("TZ")` at every connect while the places thread may read the environment.
+- `ha.c`/`ws.c`: opening the editor fetches all states in one message; the buffers keep their
+  largest size until the next reconnect. An estimate of 10 to 15 MB at the peak, not measured.
+  Of interest for T-0080.
+- `config.c`: files are written through a temporary file and `rename` without `fsync`; after a
+  power cut right after the first save a file can be empty.
+- Small: `-0.04` with one decimal shows `-0.0`; the trip's minute refresh can skip a minute; log
+  lines of two threads can mix.
+
+## Scope
+
+To be split when planned.
+
+## Acceptance criteria
+
+- [ ] _To be written with the plan_
+
+## Verification
+
+_To be written with the plan._
+
+## Functional test
+
+_None yet._
+
+## Log
+
+- 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
+
+## Result

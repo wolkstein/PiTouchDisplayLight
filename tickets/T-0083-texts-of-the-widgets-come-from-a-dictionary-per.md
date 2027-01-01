@@ -7,7 +7,7 @@ tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
-depends: []
+depends: [T-0089]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md]
 commits: []
 functional_test: pending
@@ -79,7 +79,7 @@ as the model. T-0084 converts the rest.
 5. `docs/development/decisions.md`: D-028. `docs/development/architecture.md`: the files, "The
    widgets" (a rule on texts, and the step in "To add a widget"), the line counts.
    `src/integrations/README.md`: one rule on the dictionary.
-6. Version 0.7.6 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
+6. Version 0.7.7 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
    dictionaries, which prepares further languages; nothing on the panel changes.
 
 Not in scope: a third language, the editor, the log, `DOCS.md`.
@@ -101,7 +101,7 @@ taking one German text out in a scratch copy.
 
 ## Functional test
 
-- [ ] With 0.7.6 the panel shows the same texts as before, in German: date, weekdays, the trip meter
+- [ ] With 0.7.7 the panel shows the same texts as before, in German: date, weekdays, the trip meter
 
 ## Log
 
@@ -109,5 +109,7 @@ taking one German text out in a scratch copy.
   whole code (T-0082) is in, because its findings may touch the same files.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 planner-fable: the faults found by T-0082 are built first (T-0085 to T-0089, version
+  0.7.6); this ticket follows them and is version 0.7.7.
 
 ## Result
