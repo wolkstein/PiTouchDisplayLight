@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/places_fetch.c, pi_touch_display_light/src/places_fetch.h, tools/check/fuzz/places.c]
 commits: [f17fcab]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -124,7 +124,7 @@ read as `##` in the log.
 
 ## Functional test
 
-- [ ] On the display: when a search fails again, the log names the server and what it answered; hand the lines to the planner
+- [x] On the display: when a search fails again, the log names the server and what it answered; hand the lines to the planner
 
 ## Log
 
@@ -134,6 +134,8 @@ read as `##` in the log.
 - 2027-01-01 ticket-builder: in_progress -> review. Log names category, radius, and host and reason of every failed server; digits of answers masked; 0.7.8
 - 2027-01-01 wolkstein: finished ticket/T-0108 at 82ee9ef51ee45ad125596f2150516dcc7d019b4b
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. 0.7.8 on the display after quick taps on the radius: the log names the server, HTTP 200, 646 bytes of text/html; with it the planner reproduced the answer and read its message (T-0110)
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Review
 
