@@ -94,5 +94,14 @@ _To be written with the plan._
   devices with 1 GB, of out-of-memory kills or of `kswapd` in connection with it; the patch
   discussion itself could not be read. An entry `numa=fake=1` at the end of `cmdline.txt` should
   override the firmware's; not tried.
+- 2027-01-01 planner-fable: step 3 is running, as a guess until its effect is seen. The maintainer
+  switched the protection mode of the SSH app off for it; `/sys` was made writable inside that
+  app's container for the one write and read-only again. `min_ttl_ms` is 0 since 10:22 on
+  1 January 2027 (it was 4) and stays so until the host is started again. Bursts logged before:
+  31 December 00:40, 06:23, 12:29, 19:03; 1 January 00:57 and 09:06, so one about every six hours.
+  To compare: the kernel log after a night, better after two or three days, with no restart of
+  the host in between. No burst in that time speaks for the mechanism; one burst refutes that
+  this setting alone is the cause. The boot partition is visible from the app as a device
+  (`hassos-boot`) and not mounted; nothing was done with it.
 
 ## Result
