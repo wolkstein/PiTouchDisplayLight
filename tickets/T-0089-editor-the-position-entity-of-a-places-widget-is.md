@@ -2,7 +2,7 @@
 id: T-0089
 title: Editor: the position entity of a places widget is lost on saving, and two more faults
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: independent
 created: 2027-01-01
@@ -72,5 +72,6 @@ editor check with a failing answer, or say how it was tried.
 - 2027-01-01 planner-fable: written from a finding of T-0082; the planner read the named lines and found them as described.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0089
 
 ## Result
