@@ -260,6 +260,8 @@ static bool find_touch(char * out, size_t out_len, char * name, size_t name_len)
 typedef struct { int fd; uint32_t conn_id; } drm_head_t;
 static int power_fd = -1;
 static uint32_t power_conn, power_prop;
+static unsigned power_failed;       /* tries to switch on that failed since the last switch that worked */
+static uint32_t power_failed_ms;    /* uptime of the last of them */
 
 static void power_init(lv_display_t * disp)
 {
@@ -275,12 +277,20 @@ static void power_init(lv_display_t * disp)
     if(power_fd < 0) ptdl_log("Display: connector has no DPMS property, the display cannot be switched off");
 }
 
-static bool screen_power(lv_display_t * disp, bool on)
+/* A failed switch-off ends display power: the display stays on. A failed switch-on leaves it dark, so the
+ * main loop tries again; only the first failure is logged. */
+static void screen_power(lv_display_t * disp, bool on)
 {
-    if(power_fd < 0) return false;
+    if(power_fd < 0) return;
     if(drmModeConnectorSetProperty(power_fd, power_conn, power_prop, on ? DRM_MODE_DPMS_ON : DRM_MODE_DPMS_OFF) != 0) {
-        ptdl_log("Display: switching %s failed (%s)", on ? "on" : "off", strerror(errno));
-        return false;
+        if(!on) {
+            ptdl_log("Display: switching off failed (%s)", strerror(errno));
+            power_fd = -1;
+            return;
+        }
+        if(!power_failed++) ptdl_log("Display: switching on failed (%s), trying again", strerror(errno));
+        power_failed_ms = ptdl_uptime_ms();
+        return;
     }
     ptdl_screen_off = !on;
     /* While the display is off nothing may be drawn: a page flip on a disabled output fails.
@@ -290,8 +300,9 @@ static bool screen_power(lv_display_t * disp, bool on)
         lv_obj_invalidate(lv_screen_active());
         for(lv_indev_t * in = lv_indev_get_next(NULL); in; in = lv_indev_get_next(in)) lv_indev_wait_release(in);   /* the waking touch must not press a button */
     }
-    ptdl_log("Display: %s", on ? "on" : "off");
-    return true;
+    if(power_failed) ptdl_log("Display: on, after %u failed tries", power_failed);
+    else ptdl_log("Display: %s", on ? "on" : "off");
+    power_failed = 0;
 }
 
 static int run_drm(void)
@@ -340,9 +351,11 @@ static int run_drm(void)
     unsigned long loops = 0;
     if(!ptdl_info.hardware_test) power_init(disp);
     while(!stop_flag) {
-        if(off_after && power_fd >= 0) {
-            bool idle = lv_display_get_inactive_time(disp) >= off_after;
-            if(idle != ptdl_screen_off && !screen_power(disp, !idle)) power_fd = -1;     /* give up after a failure */
+        if(power_fd >= 0) {
+            bool idle = off_after && lv_display_get_inactive_time(disp) >= off_after;
+            /* a switch-on that failed is tried again at most once a second */
+            if(idle != ptdl_screen_off && (!power_failed || ptdl_uptime_ms() - power_failed_ms >= 1000))
+                screen_power(disp, !idle);
         }
         if(!ptdl_info.hardware_test) {
             ptdl_ha_poll();

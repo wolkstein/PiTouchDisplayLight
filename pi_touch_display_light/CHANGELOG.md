@@ -7,6 +7,8 @@
   The uptime it reports stays right too.
 - A trip meter's price changed by a tap is saved at once: before, it was saved one tap late, so after a
   restart the price was the one before the last tap.
+- A display that could not be switched on again stayed dark and took no touch until a restart of the app:
+  now the switch-on is tried again, once a second.
 
 ## 0.7.5
 
