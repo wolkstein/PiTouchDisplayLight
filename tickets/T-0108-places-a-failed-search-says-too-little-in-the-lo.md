@@ -2,14 +2,14 @@
 id: T-0108
 title: Places: a failed search says too little in the log to find its cause
 type: bug
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: []
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/places_fetch.c, pi_touch_display_light/src/places_fetch.h, tools/check/fuzz/places.c]
-commits: []
+commits: [f17fcab]
 functional_test: pending
 ---
 
@@ -133,5 +133,29 @@ read as `##` in the log.
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0108
 - 2027-01-01 ticket-builder: in_progress -> review. Log names category, radius, and host and reason of every failed server; digits of answers masked; 0.7.8
 - 2027-01-01 wolkstein: finished ticket/T-0108 at 82ee9ef51ee45ad125596f2150516dcc7d019b4b
+- 2027-01-01 planner-fable: review -> done
+
+## Review
+
+By the planner, who did not build it: accept.
+
+- Read the whole diff. The conditions of the loop over the servers, `err` (and so the texts on the
+  display), `too_large` and the break-off are as before; new are the reasons per server in `note`,
+  the masking in `for_log()` and the content type kept by `http()`.
+- The masking is applied to everything that comes from a server's body or headers: the first 80
+  characters, the content type and the remark of Overpass. The builder's runs with a stand-in that
+  repeats "49.41,8.69" show only `#` in the log. Accepted with it: "after 26 seconds" of a remark
+  now reads "after ## seconds".
+- Run by the planner in the working tree: `python3 tools/check.py` exit 0, all nine steps PASS
+  without WARN (17 pictures, touch 71 of 71). The sanitizer run, the fuzz run and the stand-in runs
+  are the builder's.
+- Not verified: real map servers, the device, the closing line for a skipped second server
+  (compiled only).
+- Found by the builder, older than this ticket: a map server of one's own given as
+  `http://user:password@host/...` is logged with the credentials. Noted in T-0091.
 
 ## Result
+
+With 0.7.8 a failed search leaves one log line per map server with the host and what it answered,
+and a closing line with category and radius. What the servers answered on the device after a
+break-off is still to be seen: that is the functional test.

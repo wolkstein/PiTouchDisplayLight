@@ -66,6 +66,9 @@ Each with where it is and how sure the reader was. None was reproduced.
   by a second reader. Unchecked: whether `actions/checkout@v4` in the workflows is out of date
   (see T-0100).
 
+- From T-0108: the host of a map server is logged as everything between `://` and the next `/`
+  (`places_fetch.c`, also in `places.c` for the success line). A server of one's own given as
+  `http://user:password@host/...` is so logged with its credentials.
 - From the device test of 0.7.7 (2027-01-01): the log line "Places: the map server did not answer
   (...)" names neither the category nor the radius, and it gives only what the last server said:
   the reason of a server asked before it is lost unless it sent a remark (`err` is overwritten in
