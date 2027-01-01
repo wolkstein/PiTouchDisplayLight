@@ -2,13 +2,13 @@
 id: T-0037
 title: Name the maintainer in the repository
 type: docs
-state: review
+state: done
 tier: small
 created: 2026-12-28
-updated: 2026-12-28
+updated: 2027-01-01
 depends: []
 context: [README.md, CONTRIBUTING.md, repository.yaml, docs/development/decisions.md]
-commits: []
+commits: [5de909e]
 ---
 
 ## Goal
@@ -37,6 +37,16 @@ A Maintainer section in README and CONTRIBUTING, `maintainer:` in `repository.ya
 - 2026-12-28 planner-fable: draft -> ready
 - 2026-12-28 planner-fable: ready -> in_progress. Built by the planner at the maintainer's request
 - 2026-12-28 planner-fable: in_progress -> review. Waits for the maintainer
+- 2027-01-01 wolkstein: review -> done
+
+## Review
+
+By the maintainer on 2027-01-01, since the planner built it: he confirms his name as the repository
+has it, Michael Wolkstein (aka Wolke). The planner looked again before closing: `README.md`,
+`CONTRIBUTING.md` and `repository.yaml` name him without an e-mail address, and D-025 is in the
+decisions record.
 
 ## Result
 
+The maintainer is named in `README.md`, `CONTRIBUTING.md` and `repository.yaml`; the licence decision
+is D-025.
