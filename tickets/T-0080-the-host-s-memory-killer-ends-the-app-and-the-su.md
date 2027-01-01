@@ -133,5 +133,11 @@ _To be written with the plan._
   the host in between. No burst in that time speaks for the mechanism; one burst refutes that
   this setting alone is the cause. The boot partition is visible from the app as a device
   (`hassos-boot`) and not mounted; nothing was done with it.
+- 2027-01-01 planner-fable: Home Assistant OS 19.0 is offered. Its release notes name nothing about
+  the OOM killer, swap, MGLRU, NUMA or the boot arguments. For the Raspberry Pi they bring kernel
+  6.18.65 (from 6.18.59, same series), a newer bootloader and firmware, and Docker 29.10.2. The
+  update restarts the host, which ends the trial with `min_ttl_ms` 0 and changes kernel and
+  firmware at once: note the state of the trial before it, and whether `numa=fake` and `min_ttl_ms`
+  are as before after it.
 
 ## Result
