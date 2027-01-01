@@ -1,25 +1,26 @@
 /* Weather: the large and the compact widget. They share the condition table and the update. */
 #include "ui_weather.h"
+#include "ui_weather_text.h"
 #include <stdio.h>
 #include <string.h>
 
-typedef struct { const char * id; uint32_t icon; uint32_t color; const char * en; const char * de; } cond_t;
+typedef struct { const char * id; uint32_t icon; uint32_t color; int text; } cond_t;
 static const cond_t conds[] = {      /* icons: Material Design Icons */
-    {"sunny", 0xF0599, 0xf2c94c, "Sunny", "Sonnig"},
-    {"clear-night", 0xF0594, 0xc9d1d9, "Clear", "Klar"},
-    {"partlycloudy", 0xF0595, 0xc9d1d9, "Partly cloudy", "Teils bewölkt"},
-    {"cloudy", 0xF0590, 0xc9d1d9, "Cloudy", "Bewölkt"},
-    {"fog", 0xF0591, 0xc9d1d9, "Fog", "Nebel"},
-    {"hail", 0xF0592, 0x4a9eff, "Hail", "Hagel"},
-    {"lightning", 0xF0593, 0xf2c94c, "Thunderstorm", "Gewitter"},
-    {"lightning-rainy", 0xF067E, 0xf2c94c, "Thunderstorm", "Gewitter"},
-    {"pouring", 0xF0596, 0x4a9eff, "Heavy rain", "Starkregen"},
-    {"rainy", 0xF0597, 0x4a9eff, "Rain", "Regen"},
-    {"snowy", 0xF0598, 0xe6e9ee, "Snow", "Schnee"},
-    {"snowy-rainy", 0xF067F, 0x4a9eff, "Sleet", "Schneeregen"},
-    {"windy", 0xF059D, 0xc9d1d9, "Windy", "Windig"},
-    {"windy-variant", 0xF059E, 0xc9d1d9, "Windy", "Windig"},
-    {"exceptional", 0xF05D6, 0xf08c2e, "Exceptional", "Unwetter"},
+    {"sunny", 0xF0599, 0xf2c94c, WEATHER_SUNNY},
+    {"clear-night", 0xF0594, 0xc9d1d9, WEATHER_CLEAR_NIGHT},
+    {"partlycloudy", 0xF0595, 0xc9d1d9, WEATHER_PARTLY_CLOUDY},
+    {"cloudy", 0xF0590, 0xc9d1d9, WEATHER_CLOUDY},
+    {"fog", 0xF0591, 0xc9d1d9, WEATHER_FOG},
+    {"hail", 0xF0592, 0x4a9eff, WEATHER_HAIL},
+    {"lightning", 0xF0593, 0xf2c94c, WEATHER_LIGHTNING},
+    {"lightning-rainy", 0xF067E, 0xf2c94c, WEATHER_LIGHTNING_RAINY},
+    {"pouring", 0xF0596, 0x4a9eff, WEATHER_POURING},
+    {"rainy", 0xF0597, 0x4a9eff, WEATHER_RAINY},
+    {"snowy", 0xF0598, 0xe6e9ee, WEATHER_SNOWY},
+    {"snowy-rainy", 0xF067F, 0x4a9eff, WEATHER_SNOWY_RAINY},
+    {"windy", 0xF059D, 0xc9d1d9, WEATHER_WINDY},
+    {"windy-variant", 0xF059E, 0xc9d1d9, WEATHER_WINDY_VARIANT},
+    {"exceptional", 0xF05D6, 0xf08c2e, WEATHER_EXCEPTIONAL},
 };
 
 typedef struct {
@@ -170,7 +171,7 @@ static void weather_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     const char * unit = ptdl_entity_attr_str(e, "temperature_unit");
     if(!unit) unit = "°C";
     if(is_unavailable(e)) {
-        lv_label_set_text(u->value, ptdl_info.lang == PTDL_LANG_DE ? "Keine Wetterdaten" : "No weather data");
+        lv_label_set_text(u->value, ptdl_tr(weather_text[WEATHER_NO_DATA]));
         lv_label_set_text(u->icon, "");
         if(u->sub) lv_label_set_text(u->sub, w->entity);
     }
@@ -179,13 +180,13 @@ static void weather_update(ptdl_widget_t * w, const ptdl_entity_t * e)
         double v;
         set_icon(u->icon, e->state);
         if(ptdl_entity_attr_num(e, "temperature", &v)) fmt_temp(t, sizeof t, v, unit); else t[0] = 0;
-        snprintf(buf, sizeof buf, "%s   %s", t, c ? (ptdl_info.lang == PTDL_LANG_DE ? c->de : c->en) : e->state);
+        snprintf(buf, sizeof buf, "%s   %s", t, c ? ptdl_tr(weather_text[c->text]) : e->state);
         lv_label_set_text(u->value, buf);
         buf[0] = 0;
-        if(ptdl_entity_attr_num(e, "humidity", &v)) snprintf(buf, sizeof buf, "%s %.0f %%", ptdl_info.lang == PTDL_LANG_DE ? "Feuchte" : "Humidity", v);
+        if(ptdl_entity_attr_num(e, "humidity", &v)) snprintf(buf, sizeof buf, "%s %.0f %%", ptdl_tr(weather_text[WEATHER_HUMIDITY]), v);
         if(ptdl_entity_attr_num(e, "wind_speed", &v)) {
             const char * wu = ptdl_entity_attr_str(e, "wind_speed_unit");
-            snprintf(buf + strlen(buf), sizeof buf - strlen(buf), "%sWind %.0f %s", buf[0] ? "   " : "", v, wu ? wu : "");
+            snprintf(buf + strlen(buf), sizeof buf - strlen(buf), "%s%s %.0f %s", buf[0] ? "   " : "", ptdl_tr(weather_text[WEATHER_WIND]), v, wu ? wu : "");
         }
         if(u->sub) lv_label_set_text(u->sub, buf);
     }

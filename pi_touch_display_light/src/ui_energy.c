@@ -1,10 +1,11 @@
 /* Energy per day, week and month, from the sources of the energy dashboard */
 #include "ui_energy.h"
+#include "ui_energy_text.h"
 #include <math.h>
 
-static const struct { const char * en, * de; uint32_t color; } e_rows[5] = {
-    {"Solar", "Solar", 0xf2c94c}, {"Shore power", "Landstrom", 0x4a9eff}, {"Battery out", "Batterie entladen", 0x3fb950},
-    {"Battery in", "Batterie geladen", 0xa371f7}, {"Consumption", "Verbrauch", 0xe6e9ee},
+static const struct { int text; uint32_t color; } e_rows[5] = {
+    {ENERGY_SOLAR, 0xf2c94c}, {ENERGY_SHORE, 0x4a9eff}, {ENERGY_BATTERY_OUT, 0x3fb950},
+    {ENERGY_BATTERY_IN, 0xa371f7}, {ENERGY_CONSUMPTION, 0xe6e9ee},
 };
 static const ptdl_ekind_t e_kind[4] = {PTDL_E_SOLAR, PTDL_E_GRID_IN, PTDL_E_BAT_OUT, PTDL_E_BAT_IN};
 #define E_CHART_H 150
@@ -20,10 +21,10 @@ static void energy_build(ptdl_widget_t * w, int width)
     int inner = width - 40;
     static const int col_right[3] = {330, 170, 0};      /* distance of the value columns from the right edge */
     lv_obj_set_height(u->base.card, 620);
-    label(u->base.card, f_s, COL_DIM, ptdl_info.lang == PTDL_LANG_DE ? "Energie in kWh" : "Energy in kWh");
-    static const char * head_en[] = {"Today", "7 days", "Month"}, * head_de[] = {"Heute", "7 Tage", "Monat"};
+    label(u->base.card, f_s, COL_DIM, ptdl_tr(energy_text[ENERGY_TITLE]));
+    static const int head[3] = {ENERGY_TODAY, ENERGY_WEEK, ENERGY_MONTH};
     for(int c = 0; c < 3; c++) {
-        lv_obj_t * h = label(u->base.card, f_s, COL_DIM, (ptdl_info.lang == PTDL_LANG_DE ? head_de : head_en)[c]);
+        lv_obj_t * h = label(u->base.card, f_s, COL_DIM, ptdl_tr(energy_text[head[c]]));
         lv_obj_set_width(h, 150);
         lv_obj_set_style_text_align(h, LV_TEXT_ALIGN_RIGHT, 0);
         lv_obj_set_pos(h, inner - col_right[c] - 150, 0);
@@ -32,7 +33,7 @@ static void energy_build(ptdl_widget_t * w, int width)
         int y = 40 + r * 48 + (r == 4 ? 10 : 0);
         lv_obj_t * dot = box(u->base.card, 14, 14, e_rows[r].color, 7);
         lv_obj_set_pos(dot, 0, y + 10);
-        lv_obj_t * n = label(u->base.card, f_s, COL_TEXT, ptdl_info.lang == PTDL_LANG_DE ? e_rows[r].de : e_rows[r].en);
+        lv_obj_t * n = label(u->base.card, f_s, COL_TEXT, ptdl_tr(energy_text[e_rows[r].text]));
         lv_obj_set_pos(n, 26, y + 4);
         for(int c = 0; c < 3; c++) {
             u->val[r][c] = label(u->base.card, r == 4 ? f_l : f_m, COL_TEXT, "—");
@@ -43,7 +44,7 @@ static void energy_build(ptdl_widget_t * w, int width)
     }
     lv_obj_t * line = box(u->base.card, inner, 2, COL_TRACK, 0);
     lv_obj_set_pos(line, 0, 316);
-    lv_obj_t * cap = label(u->base.card, f_s, COL_DIM, ptdl_info.lang == PTDL_LANG_DE ? "Bezug je Tag" : "Supply per day");
+    lv_obj_t * cap = label(u->base.card, f_s, COL_DIM, ptdl_tr(energy_text[ENERGY_PER_DAY]));
     lv_obj_set_pos(cap, 0, 330);
     int cw = inner / 7;
     for(int d = 0; d < 7; d++) {
@@ -81,9 +82,7 @@ static void energy_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     const ptdl_energy_t * en = &ptdl_energy;
     bool any = false;
     for(int k = 0; k < PTDL_E_KINDS; k++) any |= en->has[k];
-    lv_label_set_text(u->msg, !en->loaded || any ? "" : ptdl_info.lang == PTDL_LANG_DE
-                      ? "Im Energie-Dashboard von Home Assistant sind keine Quellen eingerichtet."
-                      : "No sources are set up in the Home Assistant energy dashboard.");
+    lv_label_set_text(u->msg, !en->loaded || any ? "" : ptdl_tr(energy_text[ENERGY_NO_SOURCES]));
     int today = en->ndays - 1, from[3] = {today, today - 6, en->month_first};
     for(int c = 0; c < 3; c++) {
         double v[4], cons;

@@ -4,7 +4,8 @@
  * begins with '!' comes with the HTTP status 504, and after the last one requests fail. During an answer to the first
  * search that begins with '~' another radius is tapped, so the request is broken off.
  *
- * Only the public functions are used, so the two files of the app are simply included, one after the other. */
+ * Only the public functions are used, so the two files of the app are simply included, one after the other.
+ * config.c comes with them, for the table of languages. */
 #include "fuzz.h"
 #include <curl/curl.h>
 #include <pthread.h>
@@ -21,6 +22,7 @@ static int run_now(pthread_t * th, const pthread_attr_t * at, void * (*start)(vo
 #define pthread_create(th, at, start, arg) run_now(th, at, start, arg)
 #include "src/places.c"
 #include "src/places_fetch.c"
+#include "src/config.c"
 #undef curl_easy_setopt
 #undef curl_easy_getinfo
 
@@ -140,7 +142,7 @@ static void check_list(const ptdl_places_t * r)
     fuzz_read_str(r->country);
     for(int i = 0; i < r->n; i++) {
         const ptdl_place_t * p = &r->items[i];
-        fuzz_require(ptdl_place_kind(p->kind, ptdl_info.lang == PTDL_LANG_DE)[0], "a place of no kind");
+        fuzz_require(ptdl_place_kind(p->kind)[0], "a place of no kind");
         fuzz_read_str(p->name); fuzz_read_str(p->info); fuzz_read_str(p->addr); fuzz_read_str(p->hours);
         fuzz_read_str(p->web); fuzz_read_str(p->phone);
         ptdl_geo_km(LAT, LON, p->lat, p->lon);

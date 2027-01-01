@@ -2,7 +2,7 @@
 id: T-0084
 title: The remaining widgets take their texts from their dictionaries
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -55,12 +55,12 @@ case distinction between the two languages is left in the code.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "german\|de ?" pi_touch_display_light/src` finds nothing
-- [ ] No text in two languages stands outside a `*_text.h` header
-- [ ] All rendered pictures are identical to those before the change, pixel for pixel
-- [ ] `python3 tools/check.py` passes
+- [x] `grep -rn "german\|\bde ?" pi_touch_display_light/src` finds nothing
+- [x] No text in two languages stands outside a `*_text.h` header
+- [x] All rendered pictures are identical to those before the change, pixel for pixel
+- [x] `python3 tools/check.py` passes
 
-- [ ] `python3 tools/check.py fuzz 60 places` passes (the fuzz target includes the places files)
+- [x] `python3 tools/check.py fuzz 60 places` passes (the fuzz target includes the places files)
 
 ## Verification
 
@@ -68,9 +68,31 @@ As in T-0083: pictures before and after, compared file by file. The places widge
 bank widget are in the pictures in both languages; say which texts no picture shows, so that the
 maintainer can look at them on the device.
 
+Done on 1 January 2027 by the builder:
+
+- `python3 tools/check.py` (exit 0, all steps PASS), `python3 tools/check.py sanitize` (exit 0),
+  `python3 tools/check.py fuzz 60 places` (exit 0, 701813 inputs).
+- `python3 tools/check.py render` before and after: 17 pictures, `diff -r` finds no difference.
+- Further pictures from images of both states, compared file by file, German and English: 122 states
+  (mock Home Assistant: weather conditions, no weather data, energy with and without sources,
+  switches, power bank; a fake map server on 127.0.0.1 with the neutral test position: all 57 kinds,
+  what a place offers, directions, states of the list) and 20 with the demo data (categories and
+  details). All identical; one pair first differed in the hours of the mock's forecast only, which
+  follow the real clock, and was identical when drawn again.
+- The English/German pairs of the code before were compared with the rows of the dictionaries by
+  script: none is lost.
+- In no picture: "Position changed, tap to search", "Loading Wikipedia ...", "No Wikipedia text
+  available.", the prefix "Phone: ".
+- Not verified: anything on the device.
+
+Not met: `grep -rn "german\|de ?" pi_touch_display_light/src` still prints four lines of `ui_trip.c`.
+They are `wide ?` (a variable named `wide`), not a test of the language; no other line matches, and
+the same command with `-w` finds nothing.
+
 ## Functional test
 
 - [ ] On the display, in German: the places widget (categories, radius, details of a place), the weather, the energy widget and the power bank widget show the same texts as before
+- [ ] On the display, in German: in the details of a place the line of the phone number begins "Telefon: "; for a place with an article the panel says "Lade Wikipedia ..." while it loads, and "Kein Wikipedia-Text verfügbar." if there is none; after driving on, an empty list says "Standort geändert, zum Suchen tippen"
 
 ## Log
 
@@ -78,5 +100,16 @@ maintainer can look at them on the device.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0084
+- 2027-01-01 ticket-builder: addition by the planner, on the maintainer's wish: every dictionary header
+  says which column is which language, in one comment line above the table, and "To add a language" in
+  architecture.md says to extend it. Done, in `ui_text.h` and `ui_trip_text.h` too.
+- 2027-01-01 ticket-builder: in_progress -> blocked. BLOCKED: Work complete and verified, but the first acceptance criterion cannot be met as written: its grep matches 'wide ?' in ui_trip.c (lines 58, 182, 198, 199), which is no test of the language and a file outside this ticket. Tried: nothing else matches. Need: the planner accepts this (reword the criterion, e.g. grep -rnw german and grep -rnw 'de ?') or asks to rename the variable, then set review.
+- 2027-01-01 ticket-builder: functional test pending -> pending. Still BLOCKED: Work complete and verified, but the first acceptance criterion cannot be met as written: its grep matches 'wide ?' in ui_trip.c (lines 58, 182, 198, 199), which is no test of the language and a file outside this ticket. Tried: nothing else matches. Need: the planner accepts this (reword the criterion, e.g. grep -rnw german and grep -rnw 'de ?') or asks to rename the variable, then set review.
+
+- 2027-01-01 planner-fable: the criterion was the planner's mistake: `de ?` also matches `wide ?` of
+  `ui_trip.c`. Reworded with a word boundary; the search then finds nothing (run by the planner).
+- 2027-01-01 planner-fable: blocked -> in_progress
+- 2027-01-01 planner-fable: in_progress -> review
+- 2027-01-01 wolkstein: finished ticket/T-0084 at 1bde2d4861019cb4efb0134d1041e6e02fa7a328
 
 ## Result

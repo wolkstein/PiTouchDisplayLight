@@ -2,7 +2,7 @@
 
 ## 0.7.9
 
-- The texts of the panel come from dictionaries, one for each widget as they are moved there, which
+- The texts of the panel come from dictionaries, one for each widget, which
   prepares further languages. Nothing on the panel changes.
 
 ## 0.7.8

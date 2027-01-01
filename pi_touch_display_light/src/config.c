@@ -32,6 +32,11 @@ bool ptdl_decimal_comma(void)
     return langs[ptdl_info.lang].decimal_comma;
 }
 
+const char * ptdl_lang_code(void)
+{
+    return langs[ptdl_info.lang].code;
+}
+
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback)
 {
     static const struct { const char * name; uint32_t rgb; } names[] = {

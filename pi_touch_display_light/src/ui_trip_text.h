@@ -11,6 +11,7 @@ enum {
     TRIP_START, TRIP_PAUSE, TRIP_RESUME, TRIP_ZERO_HOLD, TRIP_ZERO,
 };
 
+/* The columns: English, German (the order of PTDL_LANG_* in ptdl.h) */
 static const ptdl_text_t trip_text[] = {
     [TRIP_READY] = {"Ready", "Bereit"},
     [TRIP_RUNNING] = {"Running", "Läuft"},

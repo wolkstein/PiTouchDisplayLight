@@ -1,5 +1,6 @@
 /* Places around the current position: categories, list and details. The data comes from places.c. */
 #include "ui_places.h"
+#include "ui_places_text.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,45 +43,43 @@ static bool places_moved(double lat0, double lon0, double lat, double lon, int r
 
 static void fmt_dist(char * out, size_t len, double km)
 {
-    if(km < 1) snprintf(out, len, "%d m", (int)(km * 100 + 0.5) * 10);
+    if(km < 1) snprintf(out, len, "%d %s", (int)(km * 100 + 0.5) * 10, ptdl_tr(places_ui_text[PLACES_METRES]));
     else {
-        snprintf(out, len, "%.*f km", km < 20 ? 1 : 0, km);
-        if(ptdl_info.lang == PTDL_LANG_DE) for(char * p = out; *p; p++) if(*p == '.') *p = ',';
+        char n[24];
+        fmt_number(n, sizeof n, km, km < 20 ? 1 : 0);
+        snprintf(out, len, "%s %s", n, ptdl_tr(places_ui_text[PLACES_KM]));
     }
 }
 
 static const char * dir_name(int d)
 {
-    static const char * en[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"}, * de[] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
-    return (ptdl_info.lang == PTDL_LANG_DE ? de : en)[d & 7];
+    return ptdl_tr(places_ui_text[PLACES_N + (d & 7)]);
 }
 
 static void places_status(ptdl_widget_t * w)
 {
     places_ui_t * u = w->ui;
     const ptdl_places_t * p = ptdl_places_get(pl_cat);
-    bool de = ptdl_info.lang == PTDL_LANG_DE;
     double lat, lon;
     char buf[160], dist[24];
     uint32_t col = COL_DIM;
     bool loading = false;
-    if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, de ? "Kein Standort: %s liefert keine Koordinaten" : "No position: %s has no coordinates", w->entity); col = 0xf08c2e; }
-    else if(p->state == PTDL_PL_LOADING) { snprintf(buf, sizeof buf, "%s", de ? "Lade Orte ..." : "Loading places ..."); loading = true; }
+    if(!places_pos(w, &lat, &lon)) { snprintf(buf, sizeof buf, ptdl_tr(places_ui_text[PLACES_NO_POSITION]), w->entity); col = 0xf08c2e; }
+    else if(p->state == PTDL_PL_LOADING) { snprintf(buf, sizeof buf, "%s", ptdl_tr(places_ui_text[PLACES_LOADING])); loading = true; }
     else if(p->state == PTDL_PL_ERROR) {
-        snprintf(buf, sizeof buf, "%s", p->too_large ? (de ? "Suche zu groß für den Kartendienst" : "Search too large for the map service")
-                                                     : (de ? "Kartendienst nicht erreichbar" : "Map service not reachable"));
+        snprintf(buf, sizeof buf, "%s", ptdl_tr(places_ui_text[p->too_large ? PLACES_TOO_LARGE : PLACES_UNREACHABLE]));
         col = 0xf08c2e;
     }
     else if(p->state == PTDL_PL_OK) {
         struct tm tm;
         localtime_r(&p->t, &tm);
         fmt_dist(dist, sizeof dist, p->full_km);
-        const char * noun = u->listed == 1 ? (de ? "Ort" : "place") : (de ? "Orte" : "places");
+        const char * noun = ptdl_tr(places_ui_text[u->listed == 1 ? PLACES_ONE : PLACES_MANY]);
         if(!u->listed && places_moved(p->list_lat, p->list_lon, lat, lon, pl_radius[pl_cat]))       /* nothing was searched here */
-            snprintf(buf, sizeof buf, "%s", de ? "Standort geändert, zum Suchen tippen" : "Position changed, tap to search");
-        else if(p->full_km <= 0) snprintf(buf, sizeof buf, de ? "%d %s, es gibt weitere · %02d:%02d" : "%d %s, there are more · %02d:%02d", u->listed, noun, tm.tm_hour, tm.tm_min);
-        else if(p->full_km < p->radius_km) snprintf(buf, sizeof buf, de ? "%d %s, vollständig bis %s · %02d:%02d" : "%d %s, complete up to %s · %02d:%02d", u->listed, noun, dist, tm.tm_hour, tm.tm_min);
-        else if(!u->listed) snprintf(buf, sizeof buf, "%s", de ? "Nichts gefunden" : "Nothing found");
+            snprintf(buf, sizeof buf, "%s", ptdl_tr(places_ui_text[PLACES_MOVED]));
+        else if(p->full_km <= 0) snprintf(buf, sizeof buf, ptdl_tr(places_ui_text[PLACES_THERE_ARE_MORE]), u->listed, noun, tm.tm_hour, tm.tm_min);
+        else if(p->full_km < p->radius_km) snprintf(buf, sizeof buf, ptdl_tr(places_ui_text[PLACES_COMPLETE_TO]), u->listed, noun, dist, tm.tm_hour, tm.tm_min);
+        else if(!u->listed) snprintf(buf, sizeof buf, "%s", ptdl_tr(places_ui_text[PLACES_NOTHING]));
         else snprintf(buf, sizeof buf, "%d %s · %02d:%02d", u->listed, noun, tm.tm_hour, tm.tm_min);
     }
     else buf[0] = 0;
@@ -104,16 +103,15 @@ static void places_render(ptdl_widget_t * w)
         lv_obj_set_style_bg_color(u->chip[i], lv_color_hex(i == pl_cat ? w->color : COL_TRACK), 0);
         lv_obj_set_style_text_color(lv_obj_get_child(u->chip[i], 0), lv_color_hex(i == pl_cat ? COL_DARK : COL_TEXT), 0);
     }
-    lv_label_set_text_fmt(u->radius, ptdl_info.lang == PTDL_LANG_DE ? "Umkreis\n%d km" : "Radius\n%d km", pl_radius[pl_cat]);
+    lv_label_set_text_fmt(u->radius, ptdl_tr(places_ui_text[PLACES_RADIUS]), pl_radius[pl_cat]);
     lv_obj_clean(u->list);
     lv_obj_scroll_to_y(u->list, 0, LV_ANIM_OFF);
     if(pl_cat == 5) {           /* always there, with or without internet */
-        bool de = ptdl_info.lang == PTDL_LANG_DE;
         lv_obj_t * row = box(u->list, inner, 92, 0x5a1d22, 12);
         lv_obj_set_style_pad_hor(row, 16, 0);
-        lv_obj_t * n = label(row, f_l, 0xffffff, de ? "Notruf 112" : "Emergency 112");
+        lv_obj_t * n = label(row, f_l, 0xffffff, ptdl_tr(places_ui_text[PLACES_EMERGENCY]));
         lv_obj_set_pos(n, 0, 6);
-        lv_obj_t * s = label(row, f_s, 0xf0c8cb, de ? "Rettungsdienst, Feuerwehr, Polizei · EU-weit, kostenlos" : "Ambulance, fire, police · EU-wide, free of charge");
+        lv_obj_t * s = label(row, f_s, 0xf0c8cb, ptdl_tr(places_ui_text[PLACES_EMERGENCY_WHO]));
         lv_obj_set_pos(s, 0, 54);
         /* Advice lines differ from country to country. Only numbers that were checked are listed here;
          * for any other country the row is left out rather than guessed. */
@@ -121,9 +119,9 @@ static void places_render(ptdl_widget_t * w)
             row = box(u->list, inner, 92, 0x1d3a5a, 12);
             lv_obj_set_style_pad_hor(row, 16, 0);
             lv_obj_set_style_margin_top(row, 8, 0);
-            n = label(row, f_l, 0xffffff, de ? "Ärztlicher Rat 116 117" : "Medical advice 116 117");
+            n = label(row, f_l, 0xffffff, ptdl_tr(places_ui_text[PLACES_ADVICE]));
             lv_obj_set_pos(n, 0, 6);
-            s = label(row, f_s, 0xc8d8f0, de ? "Bereitschaftsdienst, wenn es kein Notfall ist · Deutschland" : "On-call doctors, when it is not an emergency · Germany");
+            s = label(row, f_s, 0xc8d8f0, ptdl_tr(places_ui_text[PLACES_ADVICE_WHO]));
             lv_obj_set_pos(s, 0, 54);
         }
     }
@@ -143,7 +141,7 @@ static void places_render(ptdl_widget_t * w)
         lv_obj_set_style_border_opa(row, LV_OPA_COVER, 0);
         lv_obj_set_user_data(row, (void *)(intptr_t)i);
         lv_obj_add_event_cb(row, places_row_clicked, LV_EVENT_CLICKED, w);
-        const char * kind = ptdl_place_kind(it->kind, ptdl_info.lang == PTDL_LANG_DE);
+        const char * kind = ptdl_place_kind(it->kind);
         snprintf(buf, sizeof buf, "%s%s", it->notable ? "\xE2\x98\x85 " : "", it->name[0] ? it->name : kind);
         lv_obj_t * n = label(row, f_m, COL_TEXT, buf);
         lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_DOTS);
@@ -219,9 +217,8 @@ static void places_wiki_text(ptdl_widget_t * w)
     if(!u->detail || !u->wiki) return;
     ptdl_pl_state_t st;
     const char * txt = ptdl_places_wiki(pl_item.wiki, &st);
-    bool de = ptdl_info.lang == PTDL_LANG_DE;
-    lv_label_set_text(u->wiki, st == PTDL_PL_LOADING || st == PTDL_PL_NONE ? (de ? "Lade Wikipedia ..." : "Loading Wikipedia ...") : txt ? txt : (de ? "Kein Wikipedia-Text verfügbar." : "No Wikipedia text available."));
-    lv_label_set_text(u->wiki_by, txt ? (de ? "Text: Wikipedia, Lizenz CC BY-SA" : "Text: Wikipedia, licence CC BY-SA") : "");
+    lv_label_set_text(u->wiki, st == PTDL_PL_LOADING || st == PTDL_PL_NONE ? ptdl_tr(places_ui_text[PLACES_WIKI_LOADING]) : txt ? txt : ptdl_tr(places_ui_text[PLACES_WIKI_NONE]));
+    lv_label_set_text(u->wiki_by, txt ? ptdl_tr(places_ui_text[PLACES_WIKI_BY]) : "");
 }
 
 static void places_close(lv_event_t * ev)
@@ -246,7 +243,6 @@ static void places_open(ptdl_widget_t * w)
 {
     places_ui_t * u = w->ui;
     int inner = u->inner;
-    bool de = ptdl_info.lang == PTDL_LANG_DE;
     char buf[160], dist[24];
     double lat, lon;
     if(u->detail) lv_obj_delete(u->detail);
@@ -261,20 +257,20 @@ static void places_open(ptdl_widget_t * w)
     lv_obj_add_flag(back, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_opa(back, LV_OPA_70, LV_STATE_PRESSED);
     lv_obj_add_event_cb(back, places_close, LV_EVENT_CLICKED, w);
-    lv_obj_center(label(back, f_s, COL_TEXT, de ? "\xE2\x80\xB9  Zurück zur Liste" : "\xE2\x80\xB9  Back to the list"));
-    const char * kind = ptdl_place_kind(pl_item.kind, de);
+    lv_obj_center(label(back, f_s, COL_TEXT, ptdl_tr(places_ui_text[PLACES_BACK])));
+    const char * kind = ptdl_place_kind(pl_item.kind);
     detail_line(d, inner, f_l, COL_TEXT, "", pl_item.name[0] ? pl_item.name : kind);
     bool pos = places_pos(w, &lat, &lon);
     fmt_dist(dist, sizeof dist, pos ? ptdl_geo_km(lat, lon, pl_item.lat, pl_item.lon) : pl_item.dist_km);
     snprintf(buf, sizeof buf, "%s · %s%s%s", kind, dist, pos ? " " : "", pos ? dir_name(ptdl_geo_dir(lat, lon, pl_item.lat, pl_item.lon)) : "");
     detail_line(d, inner, f_m, w->color, "", buf);
     detail_line(d, inner, f_s, COL_TEXT, "", pl_item.info);
-    detail_line(d, inner, f_s, COL_TEXT, de ? "Adresse: " : "Address: ", pl_item.addr);
-    detail_line(d, inner, f_s, COL_TEXT, de ? "Geöffnet: " : "Open: ", pl_item.hours);
-    detail_line(d, inner, f_s, COL_TEXT, de ? "Telefon: " : "Phone: ", pl_item.phone);
-    detail_line(d, inner, f_s, COL_TEXT, "Web: ", pl_item.web);
+    detail_line(d, inner, f_s, COL_TEXT, ptdl_tr(places_ui_text[PLACES_ADDRESS]), pl_item.addr);
+    detail_line(d, inner, f_s, COL_TEXT, ptdl_tr(places_ui_text[PLACES_OPEN]), pl_item.hours);
+    detail_line(d, inner, f_s, COL_TEXT, ptdl_tr(places_ui_text[PLACES_PHONE]), pl_item.phone);
+    detail_line(d, inner, f_s, COL_TEXT, ptdl_tr(places_ui_text[PLACES_WEB]), pl_item.web);
     snprintf(buf, sizeof buf, "%.5f, %.5f", pl_item.lat, pl_item.lon);
-    detail_line(d, inner, f_s, COL_DIM, de ? "Koordinaten: " : "Coordinates: ", buf);
+    detail_line(d, inner, f_s, COL_DIM, ptdl_tr(places_ui_text[PLACES_COORDINATES]), buf);
     if(pl_item.wiki[0]) {
         lv_obj_t * line = box(d, inner, 2, COL_TRACK, 0);
         (void)line;
@@ -300,7 +296,7 @@ static void places_row_clicked(lv_event_t * ev)
 static void places_build(ptdl_widget_t * w, int width)
 {
     places_ui_t * u = w->ui;
-    static const char * en[] = {"Sights", "Food", "Camping", "Supplies", "Culture", "Help", "Repair"}, * de[] = {"Sehen", "Essen", "Camping", "Bedarf", "Kultur", "Hilfe", "Technik"};
+    static const int names[PTDL_PL_CATS] = {PLACES_SIGHTS, PLACES_FOOD, PLACES_CAMPING, PLACES_SUPPLIES, PLACES_CULTURE, PLACES_HELP, PLACES_REPAIR};
     static const int slot[PTDL_PL_CATS] = {0, 1, 2, 4, 3, 6, 5};       /* where each category sits: two rows of four, the last place is the radius */
     int inner = width - 40, alone = 1, cw = (inner - 3 * 8) / 4;
     for(int i = 0; i < ptdl_info.nwidgets; i++) if(&ptdl_info.widgets[i] != w && ptdl_info.widgets[i].tab == w->tab) alone = 0;
@@ -316,7 +312,7 @@ static void places_build(ptdl_widget_t * w, int width)
         lv_obj_set_style_bg_opa(c, LV_OPA_70, LV_STATE_PRESSED);
         lv_obj_set_user_data(c, (void *)(intptr_t)i);
         lv_obj_add_event_cb(c, places_chip, LV_EVENT_CLICKED, w);
-        lv_obj_center(label(c, f_s, COL_TEXT, (ptdl_info.lang == PTDL_LANG_DE ? de : en)[i]));
+        lv_obj_center(label(c, f_s, COL_TEXT, ptdl_tr(places_ui_text[names[i]])));
     }
     u->status = label(u->base.card, f_s, COL_DIM, "");
     lv_label_set_long_mode(u->status, LV_LABEL_LONG_MODE_DOTS);
@@ -340,7 +336,7 @@ static void places_build(ptdl_widget_t * w, int width)
     lv_obj_add_flag(u->list, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(u->list, LV_DIR_VER);
     lv_obj_set_flex_flow(u->list, LV_FLEX_FLOW_COLUMN);
-    lv_obj_t * by = label(u->base.card, f_s, COL_DIM, ptdl_info.lang == PTDL_LANG_DE ? "Daten © OpenStreetMap-Mitwirkende" : "Data © OpenStreetMap contributors");
+    lv_obj_t * by = label(u->base.card, f_s, COL_DIM, ptdl_tr(places_ui_text[PLACES_DATA_BY]));
     lv_obj_set_pos(by, 0, 166 + list_h + 8);
     places_render(w);
 }

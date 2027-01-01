@@ -1,5 +1,6 @@
 /* Switch and push button, on a tab or in the footer */
 #include "ui_switch.h"
+#include "ui_switch_text.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -209,7 +210,7 @@ static void switch_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     lv_obj_set_style_text_color(u->name, lv_color_hex(on ? COL_DARK : gone ? COL_DIM : COL_TEXT), 0);
     lv_obj_set_style_text_color(u->value, lv_color_hex(on ? COL_DARK : COL_DIM), 0);
     lv_obj_set_style_border_color(u->base.card, lv_color_hex(gone ? COL_TRACK : w->color), 0);
-    const char * txt = gone ? "—" : push ? "" : on ? (ptdl_info.lang == PTDL_LANG_DE ? "Ein" : "On") : !strcmp(e->state, "off") ? (ptdl_info.lang == PTDL_LANG_DE ? "Aus" : "Off") : e->state;
+    const char * txt = gone ? "—" : push ? "" : on ? ptdl_tr(switch_text[SWITCH_ON]) : !strcmp(e->state, "off") ? ptdl_tr(switch_text[SWITCH_OFF]) : e->state;
     lv_label_set_text(u->value, txt);
     if(w->hold_ms) hold_test(w);
 }

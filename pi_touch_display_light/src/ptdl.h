@@ -150,7 +150,7 @@ const ptdl_places_t * ptdl_places_get(int cat);
 const char * ptdl_places_wiki(const char * tag, ptdl_pl_state_t * state);
 void ptdl_places_poll(void);
 void ptdl_places_demo(void);
-const char * ptdl_place_kind(int kind, bool german);
+const char * ptdl_place_kind(int kind);
 double ptdl_geo_km(double lat1, double lon1, double lat2, double lon2);
 int ptdl_geo_dir(double lat1, double lon1, double lat2, double lon2);
 
@@ -171,6 +171,7 @@ void ptdl_trip_save(const ptdl_widget_t * w);
 uint32_t ptdl_color_parse(const char * s, uint32_t fallback);
 const char * ptdl_tr(const ptdl_text_t t);     /* in the current language; English where the row has none */
 bool ptdl_decimal_comma(void);                 /* the current language writes one */
+const char * ptdl_lang_code(void);             /* of the current language, such as "de" */
 
 /* ha.c */
 void ptdl_ha_init(void);

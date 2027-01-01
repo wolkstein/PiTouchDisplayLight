@@ -14,6 +14,7 @@ enum {
     UI_HA_OFFLINE, UI_HA_CONNECTING, UI_HA_ONLINE, UI_HA_NO_TOKEN, UI_HA_AUTH_FAILED,     /* as ptdl_ha_state_t */
 };
 
+/* The columns: English, German (the order of PTDL_LANG_* in ptdl.h) */
 static const ptdl_text_t ui_text[] = {
     [UI_SUN] = {"Sun", "So"},
     [UI_MON] = {"Mon", "Mo"},

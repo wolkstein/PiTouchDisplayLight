@@ -2,6 +2,7 @@
  * the output, DC and AC in two colours. One entity is chosen, the others are found by their names; REQUIREMENTS.md says what the
  * values of the integration really mean. */
 #include "ui_aferiy_p280.h"
+#include "ui_aferiy_p280_text.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,9 +31,9 @@ static const struct { const char * domain, * ending, * demo; } reads[NREAD] = {
 };
 
 enum { DC_IN, AC_IN, OUT, NROWS };
-static const struct { const char * en, * de; double full; uint32_t color; } rows[NROWS] = {   /* full scale in W */
-    {"DC in", "DC ein", 1200, COL_IN}, {"AC in", "AC ein", 1800, COL_THRU},
-    {"Out", "Aus", 3800, COL_OUT},                    /* DC and AC together */
+static const struct { int text; double full; uint32_t color; } rows[NROWS] = {   /* full scale in W */
+    {P280_DC_IN, 1200, COL_IN}, {P280_AC_IN, 1800, COL_THRU},
+    {P280_OUT, 3800, COL_OUT},                        /* DC and AC together */
 };
 
 typedef struct {
@@ -69,12 +70,11 @@ static void p280_build(ptdl_widget_t * w, int width)
     p280_ui_t * u = w->ui;
     lv_obj_t * card = u->base.card;
     int inner = width - 40;
-    bool de = ptdl_info.lang == PTDL_LANG_DE;
-    lv_obj_t * name = label(card, f_s, COL_DIM, w->name[0] ? w->name : de ? "Powerbank" : "Power bank");
+    lv_obj_t * name = label(card, f_s, COL_DIM, w->name[0] ? w->name : ptdl_tr(p280_text[P280_NAME]));
     char id[sizeof w->entity];
     if(!p280_entity(w, 0, id, sizeof id)) {
-        lv_obj_t * hint = label(card, f_s, COL_OUT, de ? "Bitte den Akkustand wählen (Entität endet auf " ENDING ")"
-                                                      : "Choose the battery level (its entity ends in " ENDING ")");
+        lv_obj_t * hint = label(card, f_s, COL_OUT, "");
+        lv_label_set_text_fmt(hint, ptdl_tr(p280_text[P280_CHOOSE]), ENDING);
         lv_obj_set_width(hint, inner);
         lv_obj_set_pos(hint, 0, 30);
         lv_obj_set_height(card, 100);
@@ -93,7 +93,7 @@ static void p280_build(ptdl_widget_t * w, int width)
     u->track = inner - BAR_X - TEXT_W;
     for(int r = 0; r < NROWS; r++) {
         int y = ROW_Y + r * ROW_H;
-        lv_obj_set_pos(label(card, f_s, COL_TEXT, de ? rows[r].de : rows[r].en), 0, y + 2);
+        lv_obj_set_pos(label(card, f_s, COL_TEXT, ptdl_tr(p280_text[rows[r].text])), 0, y + 2);
         lv_obj_t * track = box(card, u->track, BAR_H, COL_TRACK, 6);
         lv_obj_set_pos(track, BAR_X, y + 4);
         u->bar[r] = box(track, 0, BAR_H, rows[r].color, 6);
@@ -119,9 +119,9 @@ static void p280_build(ptdl_widget_t * w, int width)
 static void fmt_time(char * out, size_t len, double min)
 {
     char n[24];
-    if(min < 60) snprintf(out, len, "%.0f min", min);
-    else if(min < 48 * 60) { fmt_number(n, sizeof n, min / 60, 1); snprintf(out, len, "%s h", n); }
-    else snprintf(out, len, "%.0f %s", min / 1440, ptdl_info.lang == PTDL_LANG_DE ? "T" : "d");
+    if(min < 60) snprintf(out, len, "%.0f %s", min, ptdl_tr(p280_text[P280_MINUTES]));
+    else if(min < 48 * 60) { fmt_number(n, sizeof n, min / 60, 1); snprintf(out, len, "%s %s", n, ptdl_tr(p280_text[P280_HOURS])); }
+    else snprintf(out, len, "%.0f %s", min / 1440, ptdl_tr(p280_text[P280_DAYS]));
 }
 
 /* Whole watts, or a dash */
@@ -129,7 +129,7 @@ static void set_watts(lv_obj_t * l, bool ok, const char * sign, double v)
 {
     char n[24];
     fmt_number(n, sizeof n, v, 0);
-    if(ok) lv_label_set_text_fmt(l, "%s%s W", sign, n);
+    if(ok) lv_label_set_text_fmt(l, "%s%s %s", sign, n, ptdl_tr(p280_text[P280_WATTS]));
     else lv_label_set_text(l, "—");
     lv_obj_set_style_text_color(l, lv_color_hex(ok ? COL_TEXT : COL_DIM), 0);
 }
@@ -138,7 +138,6 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 {
     p280_ui_t * u = w->ui;
     if(!u->level) return;
-    bool de = ptdl_info.lang == PTDL_LANG_DE;
     char n[24], buf[64];
     double v;
 
@@ -175,8 +174,8 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
     if(number(w, FULL_MIN, &full)) full = round(full);
     if(number(w, LEFT_MIN, &left)) left = round(left);
     fmt_time(n, sizeof n, full > 0 ? full : left);
-    if(full > 0) lv_label_set_text_fmt(u->time, de ? "voll in %s" : "full in %s", n);
-    else if(left > 0) lv_label_set_text_fmt(u->time, de ? "reicht noch %s" : "lasts %s", n);
+    if(full > 0) lv_label_set_text_fmt(u->time, ptdl_tr(p280_text[P280_FULL_IN]), n);
+    else if(left > 0) lv_label_set_text_fmt(u->time, ptdl_tr(p280_text[P280_LASTS]), n);
     else lv_label_set_text(u->time, "");
 
     /* Whole watts before the difference, so that the two parts add up to the number of the row */
@@ -193,9 +192,9 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
             lv_obj_set_width(u->dc_bar, p > 0 ? (int)(len * fmin(dc / p, 1) + 0.5) : 0);
             if(ac <= 0) lv_obj_set_width(u->bar[r], 0);                 /* or its colour shows at the round end */
             for(int k = 0; k < 2; k++) {
-                const char * part = k ? "AC" : "DC";
+                const char * part = ptdl_tr(p280_text[k ? P280_AC : P280_DC]);
                 fmt_number(n, sizeof n, k ? ac : dc, 0);
-                if(has[r]) lv_label_set_text_fmt(u->part[k], "%s %s W", part, n);
+                if(has[r]) lv_label_set_text_fmt(u->part[k], "%s %s %s", part, n, ptdl_tr(p280_text[P280_WATTS]));
                 else lv_label_set_text_fmt(u->part[k], "%s —", part);
             }
         }
@@ -203,8 +202,8 @@ static void p280_update(ptdl_widget_t * w, const ptdl_entity_t * e)
         double c = has_charge ? fmin(fmax(charge, 0), p) : 0;
         lv_obj_set_width(u->charge_bar, p > 0 ? (int)(len * c / p + 0.5) : 0);
         fmt_number(n, sizeof n, c, 0);
-        if(has[r] && !has_charge) lv_label_set_text(u->charge, de ? "— laden" : "— charging");
-        else if(c >= 0.5) lv_label_set_text_fmt(u->charge, de ? "%s W laden" : "%s W charging", n);
+        if(has[r] && !has_charge) lv_label_set_text(u->charge, ptdl_tr(p280_text[P280_CHARGING_UNKNOWN]));
+        else if(c >= 0.5) lv_label_set_text_fmt(u->charge, ptdl_tr(p280_text[P280_CHARGING]), n);
         else lv_label_set_text(u->charge, "");
     }
 }
