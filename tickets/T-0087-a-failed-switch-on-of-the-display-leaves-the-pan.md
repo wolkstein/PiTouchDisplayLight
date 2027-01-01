@@ -2,14 +2,14 @@
 id: T-0087
 title: A failed switch-on of the display leaves the panel dark and deaf until the app restarts
 type: bug
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0086]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/main.c]
-commits: []
+commits: [7c21bdf]
 functional_test: pending
 ---
 
@@ -122,5 +122,19 @@ Not verified: real DRM and DPMS on the device, whether the call fails there at a
 - 2027-01-01 planner-fable: blocked -> in_progress. the ticket now says how the failing path is tried
 - 2027-01-01 claude-builder: in_progress -> review. a failed switch-on is tried again once a second; tried with the harness in ptdl-harness/power
 - 2027-01-01 wolkstein: finished ticket/T-0087 at 60090503b41eb99ee5427ec3dbc9de2a7cb63176
+- 2027-01-01 planner-fable: reviewed. Read the change to `main.c` line by line: a failed switch-off
+  ends display power inside `screen_power`; a failed switch-on is counted, logged once and tried
+  again by the loop after a difference of 1000 ms; the loop no longer depends on `off_after`, so a
+  layout saved with no switch-off time while the display is dark is covered. `python3
+  tools/check.py` in the working tree: all nine steps PASS, touch 68 of 68. Repeated with the
+  harness from `/home/wolke/ptdl-harness/power/`: a switch-on that always fails is tried once a
+  second with one log line and no call at the mock; a failed switch-off is followed by no further
+  try and both taps switch. Accepted.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+A failed switch-on is tried again at most once a second and logged once; a failed switch-off
+ends display power as before. Shown with the device loop linked against a fake display whose
+DPMS call fails on demand, before and after the change. The harness is outside the repository.
+Not shown: whether the call ever fails on the real display.
