@@ -2,7 +2,7 @@
 id: T-0081
 title: Documentation: the app is found stopped with nothing in its log, and a net for it
 type: docs
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -119,5 +119,6 @@ verified.
 - 2027-01-01 planner-fable: written from T-0015 and T-0080.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0081
 
 ## Result
