@@ -2,7 +2,7 @@
 id: T-0088
 title: Places: touches pass through the detail view, and a category can stay on Loading
 type: bug
-state: in_progress
+state: review
 tier: standard
 review: independent
 created: 2027-01-01
@@ -63,11 +63,11 @@ Three faults of the places widget, found by a read of the code (T-0082):
 
 ## Acceptance criteria
 
-- [ ] With a detail open, taps on its body and where rows, categories and the radius button lie under it change nothing; "Back" closes it
-- [ ] The text of a detail can be scrolled by dragging it
-- [ ] Three categories tapped quickly while the first request runs all end with a list or an error, none on loading; shown with a slow server or said how else
-- [ ] valgrind finds no invalid write when a detail with a loading article is replaced or closed
-- [ ] `python3 tools/check.py` passes
+- [x] With a detail open, taps on its body and where rows, categories and the radius button lie under it change nothing; "Back" closes it
+- [x] The text of a detail can be scrolled by dragging it
+- [x] Three categories tapped quickly while the first request runs all end with a list or an error, none on loading; shown with a slow server or said how else
+- [x] valgrind finds no invalid write when a detail with a loading article is replaced or closed
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
@@ -75,10 +75,104 @@ The touch test with the new cases. For 3, a mock or a scratch server that answer
 was used. For 2, the valgrind run `building.md` describes, on a path that is not the demo's
 synchronous one; if that cannot be made, say so.
 
+Done by the builder (ticket-builder). All commands from the working tree.
+
+**Waiting jobs:** every waiting job is kept, with no queue: what waits is whatever is in the loading
+state (`cats[]`, `wiki`), and `start_next()` in `places.c` picks it (the article, then the category
+asked for last, then the others). Chosen over dropping and resetting: `next_job` and `has_next` go,
+there is no old state to restore, and a category tapped in between gets its list without a second
+tap. Fault 4 follows from it: `places_check` asks again for another radius while loading, the running
+answer no longer matches and is discarded, and the category, still loading, is sent again.
+
+**Sent only while looked at** (decided by the planner, see Log): `start_next()` asks
+`ptdl_ui_places_seen()` (new, in `ui_places.c`, declared in `ptdl.h`: the display is on and a places
+widget is on the active tab, the condition of `places_check`'s automatic path) when no request is under
+way. If not, everything waiting goes back to `PTDL_PL_NONE`: the tick of `places_check` asks for the
+shown category again, a tap for any other. An article dropped this way is asked for again by the tick
+while its detail is open (`ptdl_places_wiki` treats `NONE` as not asked), or by opening it again. A
+request under way runs to its end, its try of the second server included. `DOCS.md` and the header of
+`places.c` therefore read as before this ticket.
+
+**Repository checks**
+
+- `python3 tools/check.py`: every step PASS (build, render 17 pictures, budgets, mock test, touch 70
+  of 70, YAML, editor script, rules, tickets).
+- `python3 tools/test_touch.py --valgrind`: 5 of 5 cases passed.
+- The two new cases, `python3 tools/test_touch.py "open detail" "under a detail"`: both PASS. With
+  `places.c` and `ui_places.c` of commit 7eed183 both FAIL (the second at `500 gone 25 km`: the tap
+  had changed the radius).
+
+**Scratch harness** (outside the repository, may be lost at a reboot):
+`/tmp/claude-1000/s/536907438815/scratchpad/places/` with `run.py` and `srv/server.py`. A
+`python:3.13-alpine` container with `--network none` serves the map server (`places_server` option),
+`de.wikipedia.org` over HTTPS with a throwaway certificate, and `tools/mock_ha.py`; the app runs in
+the same network namespace under the scripted finger, with `PTDL_TEST_POSITION=49.41,8.69`. Nothing
+can reach the internet. The scripts of the scenarios and their delays are in `run.py`.
+
+Repeat, old code against new (the tag `pi-touch-display-light:build` is shared: build new last):
+
+```
+S=/tmp/claude-1000/s/536907438815/scratchpad/places; O=$(mktemp -d)
+git archive 7eed183 pi_touch_display_light tools | tar -x -C $O
+docker build -q --target build -t pi-touch-display-light:build $O/pi_touch_display_light
+docker build -q -t ptdl-t0088:old $O/tools/check/touch
+docker build -q --target build -t pi-touch-display-light:build pi_touch_display_light
+docker build -q -t ptdl-t0088:new tools/check/touch
+python3 $S/run.py $PWD ptdl-t0088:old queue      # also: radius, scroll, replaced [--valgrind]
+python3 $S/run.py $PWD ptdl-t0088:new queue
+```
+
+| Scenario | Old code | New code |
+|---|---|---|
+| `queue`: Food, Camping, Culture tapped while Sights runs (4 s), then each looked at | exit 1, `failed at "13400 see Place food"`; the server got 2 requests (sights, culture) | exit 0; 4 requests (sights, culture, food, camping), a list for each |
+| `radius`: radius tapped while Sights loads | exit 1; one request (`around 11000 m`) | exit 0; a second request (`around 26000 m`) after the first, its list shown |
+| `scroll`: detail with a long article, dragged up and back down | exit 1, the text does not move | exit 0; "Back" scrolls out of view and returns; `out/scroll/before.png` and `after.png` looked at |
+| `replaced --valgrind`: a loading article closed by "Back"; then a loading article replaced by a place without one (`PTDL_DEMO_DETAIL=1`, its job waiting behind a slow places request), then answered | exit 99; invalid reads and writes, the first write in `places_wiki_text` (`ui_places.c:182`) on a label freed by `places_open` | exit 0; no valgrind error, no definite leak |
+
+For criterion 1: the body, the rows and the "Supplies" and "Repair" categories under the detail are
+tapped in the first new case, the radius in the second. The first row of categories lies under
+"Back" itself.
+
+**Not verified:** the real display and finger (see Functional test), the real Overpass and Wikipedia
+servers (none was contacted), the path where a thread cannot be started.
+
+**Sent only while looked at** (same harness, `run.py` scenarios `away-tab`, `away-off`, `away-wiki`;
+"before" is commit 3ff785c, which sent waiting requests in any case). Server times in seconds.
+
+```
+S=/tmp/claude-1000/s/536907438815/scratchpad/places; O=$(mktemp -d)
+git archive 3ff785c pi_touch_display_light tools | tar -x -C $O
+docker build -q --target build -t pi-touch-display-light:build $O/pi_touch_display_light
+docker build -q -t ptdl-t0088:first $O/tools/check/touch
+docker build -q --target build -t pi-touch-display-light:build pi_touch_display_light
+docker build -q -t ptdl-t0088:new tools/check/touch
+for s in away-tab away-off away-wiki; do for v in first new; do python3 $S/run.py $PWD ptdl-t0088:$v $s; done; done
+python3 $S/run.py $PWD ptdl-t0088:new queue      # visible throughout
+```
+
+- (a) `queue`, widget visible throughout: exit 0, requests at 0.4 (sights), 4.4 (culture), 5.4 (food)
+  and 6.4 (camping), a list for each. `radius`, `scroll` and `replaced --valgrind` also still exit 0,
+  valgrind without an error or a definite leak.
+- (b) `away-tab` and `away-off`: Food and Camping tapped, then the other tab or the display off before
+  the first answer (5 s), back after about 12 s. Before: camping at 5.4 and food at 6.4, while away.
+  New: nothing after the first request until return; camping (the shown category) at 15.4 (`away-tab`)
+  and 14.4 (`away-off`) without a tap; food only when tapped, at 17.5; `gone Loading places` both times.
+- `away-wiki`: an article waiting behind a radius request, then the other tab. Before: Wikipedia asked
+  at 7.8, while away. New: asked at 15.4, after return, the detail shows the text without a tap.
+
+**Not verified** for this rule: the real display's switching off (the finger's `off` only sets
+`ptdl_screen_off`), and a layout with two places widgets.
+
+**Seen on the way, from the code, not tried, not changed** (worth a ticket): with two places widgets,
+both details share `pl_item`. If a detail is open in one and a place is opened in the other, the
+first one's article is filled from the second one's place when an answer arrives.
+
 ## Functional test
 
 - [ ] On the display: open the details of a place, tap and drag on the text: it scrolls, nothing else opens, and the radius does not change
 - [ ] Tap three categories one after the other: each shows its list in the end
+- [ ] Tap the radius while a category says "Loading places ...": the list that appears is for the new radius
+- [ ] Tap two categories and change the tab at once, or let the display go off; come back: the shown category gets its list without a tap
 
 ## Log
 
@@ -86,5 +180,11 @@ synchronous one; if that cannot be made, say so.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0088
+- 2027-01-01 ticket-builder: functional test pending -> pending
+- 2027-01-01 ticket-builder: in_progress -> review. detail takes its touches; no stale label pointers; waiting places jobs are kept; radius change while loading is sent
+- 2027-01-01 ticket-builder: review -> in_progress. planner: a waiting request is only sent while a places widget is looked at
+- 2027-01-01 ticket-builder: decided by the planner: the promise in DOCS.md stays ("Requests are made only while the widget is visible and the display is on"). Privacy ranks above getting every tapped list without a second look, so a waiting category or article is started only while a places widget is looked at, and otherwise set back so that the next look asks again.
+- 2027-01-01 ticket-builder: in_progress -> review. waiting requests are sent only while a places widget is looked at
+- 2027-01-01 wolkstein: finished ticket/T-0088 at 51d0dee51bb14378cf1b14b8654a84d528e7ad7b
 
 ## Result

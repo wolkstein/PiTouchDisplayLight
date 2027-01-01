@@ -79,8 +79,7 @@ static struct {
     char err[80];
     char server[64];
 } wk = {.mu = PTHREAD_MUTEX_INITIALIZER};
-static job_t next_job;
-static bool has_next;
+static int latest;          /* the category asked for last */
 
 /* ---------- geometry ---------- */
 
@@ -383,14 +382,36 @@ static void * worker(void * arg)
     return NULL;
 }
 
-static void start(const job_t * j)
+/* One request at a time. What waits is not stored on the side: it is whatever is still loading, so
+ * nothing can get lost. The article comes first, then the category asked for last, then the others.
+ * Nothing is sent while no places widget is being looked at: what waits then goes back to "not asked
+ * yet", and the widget asks again by itself when it is looked at. */
+static void start_next(void)
 {
+    pthread_mutex_lock(&wk.mu);
+    bool busy = wk.busy;                /* only the main loop sets and clears it */
+    pthread_mutex_unlock(&wk.mu);
+    if(busy) return;
+    if(!ptdl_ui_places_seen()) {
+        if(wiki.state == PTDL_PL_LOADING) wiki.state = PTDL_PL_NONE;
+        for(int i = 0; i < PTDL_PL_CATS; i++) if(cats[i].state == PTDL_PL_LOADING) cats[i].state = PTDL_PL_NONE;
+        return;
+    }
+    job_t j = {0};
+    int cat = latest;
+    for(int i = 0; i < PTDL_PL_CATS && cats[cat].state != PTDL_PL_LOADING; i++) cat = i;
+    if(wiki.state == PTDL_PL_LOADING) { j.wiki = 1; put(j.tag, sizeof j.tag, wiki.tag); }
+    else if(cats[cat].state == PTDL_PL_LOADING) {
+        const ptdl_places_t * c = &cats[cat];
+        j.cat = cat; j.lat = c->lat; j.lon = c->lon; j.radius_km = c->radius_km;
+    }
+    else return;
     if(!curl_ready) { curl_global_init(CURL_GLOBAL_DEFAULT); curl_ready = true; }
     pthread_mutex_lock(&wk.mu);
-    bool busy = wk.busy;
-    if(!busy) { wk.busy = true; wk.done = false; wk.job = *j; }
+    wk.busy = true;
+    wk.done = false;
+    wk.job = j;
     pthread_mutex_unlock(&wk.mu);
-    if(busy) { next_job = *j; has_next = true; return; }      /* one request at a time; the latest one waits */
     pthread_t th;
     pthread_attr_t at;
     pthread_attr_init(&at);
@@ -466,14 +487,14 @@ void ptdl_places_request(int cat, double lat, double lon, int radius_km)
     c->t_try = time(NULL);
     if(demo) { demo_fill(cat, lat, lon, radius_km); ptdl_ui_places_changed(cat); return; }
     c->state = PTDL_PL_LOADING;
-    job_t j = {.wiki = 0, .cat = cat, .lat = lat, .lon = lon, .radius_km = radius_km};
-    start(&j);
+    latest = cat;
+    start_next();
 }
 
 /* The introduction of the article a place names ("de:Title"); NULL while there is none (yet) */
 const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
 {
-    if(strcmp(wiki.tag, tag_)) {
+    if(strcmp(wiki.tag, tag_) || wiki.state == PTDL_PL_NONE) {     /* NONE: it waited while nobody looked */
         put(wiki.tag, sizeof wiki.tag, tag_);
         free(wiki.text);
         wiki.text = NULL;
@@ -484,9 +505,7 @@ const char * ptdl_places_wiki(const char * tag_, ptdl_pl_state_t * state)
         }
         else {
             wiki.state = PTDL_PL_LOADING;
-            job_t j = {.wiki = 1};
-            put(j.tag, sizeof j.tag, tag_);
-            start(&j);
+            start_next();
         }
     }
     *state = wiki.state;
@@ -541,5 +560,5 @@ void ptdl_places_poll(void)
         }
         if(current) ptdl_ui_places_changed(j.cat);
     }
-    if(has_next) { has_next = false; start(&next_job); }
+    start_next();
 }

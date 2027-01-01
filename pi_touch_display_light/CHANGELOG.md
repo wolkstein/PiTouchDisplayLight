@@ -9,6 +9,10 @@
   restart the price was the one before the last tap.
 - A display that could not be switched on again stayed dark and took no touch until a restart of the app:
   now the switch-on is tried again, once a second.
+- Places: while the details of a place are open, a touch no longer reaches the list and the buttons under
+  them, and dragging the text scrolls it.
+- Places: a category or a Wikipedia text no longer stays on "Loading ..." when several were asked for while
+  a request was under way, and another radius chosen while loading is now asked for.
 
 ## 0.7.5
 

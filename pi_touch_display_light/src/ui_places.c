@@ -24,6 +24,11 @@ static bool places_pos(const ptdl_widget_t * w, double * lat, double * lon)
     return e && e->known && ptdl_entity_attr_num(e, "latitude", lat) && ptdl_entity_attr_num(e, "longitude", lon);
 }
 
+static bool places_seen(const ptdl_widget_t * w)
+{
+    return !ptdl_screen_off && w->tab == ptdl_ui_active_tab();
+}
+
 static void fmt_dist(char * out, size_t len, double km)
 {
     if(km < 1) snprintf(out, len, "%d m", (int)(km * 100 + 0.5) * 10);
@@ -138,13 +143,14 @@ static void places_check(ptdl_widget_t * w, bool user)
     double lat, lon;
     time_t now = time(NULL);
     int radius = pl_radius[pl_cat];
-    if(p->state == PTDL_PL_LOADING || !places_pos(w, &lat, &lon)) return;
+    /* While it loads, only another radius asks again: places.c sends that once the running request has ended */
+    if((p->state == PTDL_PL_LOADING && p->radius_km == radius) || !places_pos(w, &lat, &lon)) return;
     double moved = p->state == PTDL_PL_NONE ? 0 : ptdl_geo_km(p->lat, p->lon, lat, lon), far = radius * 0.15 < 1 ? 1 : radius * 0.15;
     bool stale = p->state != PTDL_PL_OK || p->radius_km != radius || moved > far || now - p->t > 86400;
     if(!stale) return;
     if(user) { if(p->state == PTDL_PL_ERROR && p->radius_km == radius && now - p->t_try < 5) return; }
     else {
-        if(ptdl_screen_off || w->tab != ptdl_ui_active_tab()) return;
+        if(!places_seen(w)) return;
         if(p->state != PTDL_PL_NONE && now - p->t_try < 600) return;
     }
     ptdl_places_request(pl_cat, lat, lon, radius);
@@ -179,7 +185,7 @@ static void places_wiki_text(ptdl_widget_t * w)
     ptdl_pl_state_t st;
     const char * txt = ptdl_places_wiki(pl_item.wiki, &st);
     bool de = ptdl_info.german;
-    lv_label_set_text(u->wiki, st == PTDL_PL_LOADING ? (de ? "Lade Wikipedia ..." : "Loading Wikipedia ...") : txt ? txt : (de ? "Kein Wikipedia-Text verfügbar." : "No Wikipedia text available."));
+    lv_label_set_text(u->wiki, st == PTDL_PL_LOADING || st == PTDL_PL_NONE ? (de ? "Lade Wikipedia ..." : "Loading Wikipedia ...") : txt ? txt : (de ? "Kein Wikipedia-Text verfügbar." : "No Wikipedia text available."));
     lv_label_set_text(u->wiki_by, txt ? (de ? "Text: Wikipedia, Lizenz CC BY-SA" : "Text: Wikipedia, licence CC BY-SA") : "");
 }
 
@@ -209,9 +215,10 @@ static void places_open(ptdl_widget_t * w)
     char buf[160], dist[24];
     double lat, lon;
     if(u->detail) lv_obj_delete(u->detail);
+    u->wiki = u->wiki_by = NULL;        /* a place without an article sets none */
     lv_obj_t * d = u->detail = box(u->base.card, inner, lv_obj_get_content_height(u->base.card), COL_CARD, 0);
     lv_obj_set_pos(d, 0, 0);
-    lv_obj_add_flag(d, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(d, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);    /* or a touch reaches what lies under it */
     lv_obj_set_scroll_dir(d, LV_DIR_VER);
     lv_obj_set_flex_flow(d, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(d, 12, 0);
@@ -311,7 +318,20 @@ static void places_update(ptdl_widget_t * w, const ptdl_entity_t * e)
 
 static void places_tick(ptdl_widget_t * w, const struct tm * tm)
 {
+    places_ui_t * u = w->ui;
     places_check(w, false);
+    /* The article of an open detail that waited while nobody looked is asked for again; otherwise this does nothing */
+    ptdl_pl_state_t st;
+    if(u->wiki && pl_item.wiki[0] && places_seen(w)) ptdl_places_wiki(pl_item.wiki, &st);
+}
+
+bool ptdl_ui_places_seen(void)
+{
+    for(int i = 0; i < ptdl_info.nwidgets; i++) {
+        const ptdl_widget_t * w = &ptdl_info.widgets[i];
+        if(w->type == PTDL_W_PLACES && w->ui && places_seen(w)) return true;
+    }
+    return false;
 }
 
 void ptdl_ui_places_changed(int cat)

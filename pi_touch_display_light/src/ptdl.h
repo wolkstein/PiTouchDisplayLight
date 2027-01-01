@@ -184,6 +184,7 @@ bool ptdl_ui_press(const char * entity_id);      /* snapshot mode: click a switc
 void ptdl_ui_energy_changed(void);
 void ptdl_ui_places_changed(int cat);
 void ptdl_ui_places_wiki_changed(void);
+bool ptdl_ui_places_seen(void);      /* a places widget is on the screen: only then is anything requested */
 void ptdl_test_create(void);
 
 #ifdef PTDL_FINGER                         /* test build only: tools/check/touch/finger.c */
