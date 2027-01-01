@@ -114,7 +114,7 @@ typedef struct {
 } ptdl_energy_t;
 extern ptdl_energy_t ptdl_energy;
 
-/* Places around the current position (places.c) */
+/* Places around the current position (places.c, places_fetch.c) */
 #define PTDL_PL_CATS 7          /* sights, food, camping, supplies, culture, medical help, repair */
 #define PTDL_PL_MAX  60         /* nearest places kept per category */
 typedef struct {

@@ -192,7 +192,7 @@ A seed is a file in `tools/check/fuzz/corpus/TARGET/`, written by hand, with inv
 position only. Add one for every new form of input a parser learns to read.
 
 A target is `tools/check/fuzz/NAME.c` and is found by its name, which is the name of the source file it tests. It includes
-that file, so that it reaches static functions and can put a stand-in in the place of a socket (`peer.h`), a file, a
+that file (and its parts `NAME_*.c`), so that it reaches static functions and can put a stand-in in the place of a socket (`peer.h`), a file, a
 thread or the clock; `common.c` has the log. It starts every input from the same state, so that an input always
 does the same. Then make sure that it tests something: put a fault into a copy of the app and see it found.
 

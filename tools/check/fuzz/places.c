@@ -4,7 +4,7 @@
  * begins with '!' comes with the HTTP status 504, and after the last one requests fail. During an answer to the first
  * search that begins with '~' another radius is tapped, so the request is broken off.
  *
- * Only the public functions are used, so a part of places.c in a file of its own needs one more #include here. */
+ * Only the public functions are used, so the two files of the app are simply included, one after the other. */
 #include "fuzz.h"
 #include <curl/curl.h>
 #include <pthread.h>
@@ -20,6 +20,7 @@ static int run_now(pthread_t * th, const pthread_attr_t * at, void * (*start)(vo
 
 #define pthread_create(th, at, start, arg) run_now(th, at, start, arg)
 #include "src/places.c"
+#include "src/places_fetch.c"
 #undef curl_easy_setopt
 #undef curl_easy_getinfo
 

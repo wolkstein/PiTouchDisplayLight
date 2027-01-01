@@ -2,7 +2,7 @@
 id: T-0101
 title: Split places.c: it is over the limit of 600 lines
 type: chore
-state: in_progress
+state: review
 tier: standard
 review: independent
 created: 2027-01-01
@@ -83,16 +83,16 @@ Rules for this ticket:
 
 ## Acceptance criteria
 
-- [ ] `places.c` and `places_fetch.c` are each under 600 lines; `python3 tools/check.py` passes
+- [x] `places.c` and `places_fetch.c` are each under 600 lines; `python3 tools/check.py` passes
       without `WARN rules` for them
-- [ ] `places_fetch.c` names neither `wk` nor `cats` nor `wiki`
-- [ ] `git diff main...` shows moved code: no changed condition, format string or constant in the
+- [x] `places_fetch.c` names neither `wk` nor `cats` nor `wiki`
+- [x] `git diff main...` shows moved code: no changed condition, format string or constant in the
       moved functions (say in the Log where a body had to change and why)
-- [ ] `python3 tools/check.py sanitize` passes
-- [ ] `python3 tools/check.py fuzz 120 places` passes, and the number of inputs per second is in
+- [x] `python3 tools/check.py sanitize` passes
+- [x] `python3 tools/check.py fuzz 120 places` passes, and the number of inputs per second is in
       the range of a run on `main` before the change (name both numbers)
-- [ ] The touch cases for places pass (part of `check.py`)
-- [ ] `architecture.md` matches the files
+- [x] The touch cases for places pass (part of `check.py`)
+- [x] `architecture.md` matches the files
 
 ## Verification
 
@@ -103,12 +103,42 @@ same time: they share docker image names (T-0107).
 
 Not verifiable without the device and real servers: nothing new; the behaviour is the one of 0.7.7.
 
+Run by the builder in the working tree on 2027-01-01, one at a time, whole output to a file:
+
+- `python3 tools/check.py`: every step PASS, no `WARN rules`, exit 0; touch 71 of 71 cases; executable
+  899 of 1010 KiB, peak memory 13824 of 16000 KiB.
+- `python3 tools/check.py sanitize`: build, 17 pictures and 71 of 71 touch cases PASS, exit 0.
+- `python3 tools/check.py fuzz 120 places`: PASS before the change (sources equal to `main`) with 1315029
+  inputs (10959 per second), PASS after it with 1275983 (10633 per second), 3 % fewer.
+- `python3 tools/check.py render` before and after: 17 pictures, `diff -r` finds no difference.
+- Lines of the old `places.c` compared with the three new files: the only lines without a counterpart are the
+  head comment, the two signatures that lost `static` (`put`, `by_rank`), the three `flag(...)` questions
+  and the assignments to `wk` at the end of the map search.
+- Fuzz target: its dictionary has the same 309 entries, except that the include line `"ptdl.h"` is now
+  `"places_fetch.h"`. Coverage over the seeds (`/fuzz/places -runs=0 -print_coverage=1`) shows
+  `places_fetch_map` (with `parse_places` inlined), `add`, `by_rank`, `http` and `places_fetch_article` run.
+
+Not verified: no display, no Home Assistant, no request to a real server.
+
 ## Log
 
+- 2027-01-01 ticket-builder: split done. `places.c` 337 lines, `places_fetch.c` 358, `places_fetch.h` 38;
+  `ui_places.c` has 400 of 600. Function bodies that changed, all for the hand-over: `on_progress` asks
+  `places_stop()` instead of `flag(&wk.stop)`; the map search is now `places_fetch_map()`, which asks
+  `places_shown()` and `places_stop()` and fills a `places_result_t` instead of locking `wk`; the article
+  is now `places_fetch_article()`, which returns the text and copies `err` out. `fetch_places()` and
+  `fetch_wiki()` in `places.c` call them and write `wk` under the mutex as before. `flag()` moved from the
+  helpers to the worker section.
+- 2027-01-01 ticket-builder: beyond what the ticket names, forced by the line of the split: `by_rank` is
+  also used by `demo_fill`, so it is declared in the header like `put`; `NSERVERS` sizes `wk.note`, so it is
+  in the header. The dictionary of the fuzz target was built from `src/places.c` alone and would have lost
+  the parsers' words and `json.dict`; `tools/check/fuzz/Dockerfile` now also reads `NAME_*.c`.
 - 2027-01-01 planner-fable: planned. The maintainer wants the split before the search for the failed
   searches goes on (T-0108).
 - 2027-01-01 planner-fable: draft written when T-0098 took the file over the limit.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0101
+- 2027-01-01 ticket-builder: in_progress -> review. places.c split into places.c and places_fetch.c; check, sanitize, fuzz places pass
+- 2027-01-01 wolkstein: finished ticket/T-0101 at f60c6d2f78f5bd855287f60f037a7c50384dc766
 
 ## Result

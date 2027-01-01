@@ -23,7 +23,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 | `.github/workflows/codeql.yaml` | CodeQL on the C code, the editor's script and `tools/`, see [building.md](building.md) |
 | `tools/mock_ha.py`, `tools/test_app.py` | Mock Home Assistant and the test that runs the app against it, see [building.md](building.md) |
 | `tools/check.py`, `tools/check/` | The one check command, its layouts and test container, `editor.js`, which types into the editor without a browser, and `sanitize/`, the build with AddressSanitizer and UndefinedBehaviorSanitizer of `check.py sanitize`, see [building.md](building.md) |
-| `tools/fuzz.py`, `tools/check/fuzz/` | Random input for the parsers (`check.py fuzz`): one target for each of `ws.c`, `ha.c`, `config.c`, `web.c` and `places.c`, which includes that file with stand-ins for what is around it, and its seeds, see [building.md](building.md) |
+| `tools/fuzz.py`, `tools/check/fuzz/` | Random input for the parsers (`check.py fuzz`): one target for each of `ws.c`, `ha.c`, `config.c`, `web.c` and `places.c` (the last with `places_fetch.c`), which includes that file with stand-ins for what is around it, and its seeds, see [building.md](building.md) |
 | `tools/test_touch.py`, `tools/check/touch/` | The scripted finger: the test that runs the cases (`cases.json`) on small panels (`switches.json`, `trip.json`, `places.json`), and the test build with `finger.c`, see below |
 | `.github/workflows/check.yaml` | Runs `tools/check.py`, and beside it `tools/check.py sanitize`, on changes to the app, the tools, `PROJECT.md` or this file |
 | `.github/workflows/fuzz.yaml` | Runs `tools/check.py fuzz`: short on a push that touches the app's sources, long once a week |
@@ -37,7 +37,7 @@ limit of lines (`tools/check/budgets.json`) is a reason for a ticket that splits
 One process, one main loop, cooperative: everything is polled from `main.c`, nothing blocks.
 Two helper threads exist, each for one blocking job, and both hand their result to the main
 loop through a mutex-protected struct: connecting to Home Assistant (`ha.c`) and HTTP requests
-for the places widget (`places.c`). Only the main loop touches LVGL and the entity table.
+for the places widget (`places.c`, whose thread makes the requests with `places_fetch.c`). Only the main loop touches LVGL and the entity table.
 
 | File | Lines | Responsibility |
 |---|---|---|
@@ -51,7 +51,8 @@ for the places widget (`places.c`). Only the main loop touches LVGL and the enti
 | `ui_common.h` | 50 | What the `ui*.c` files share: `wui_t` (the card of a widget), `wdef_t` (the record that describes a widget type), colours, sizes, fonts, helper prototypes. Private to them |
 | `ui_<name>.c`, `ui_<name>.h` | 25 to 364 | One module per widget; see below |
 | `integrations/<name>/` | 205 | Widgets for one device, see below |
-| `places.c` | 660 | Places from OpenStreetMap (Overpass) and Wikipedia introductions, via libcurl |
+| `places.c` | 337 | Places: the lists of the categories and the article, the worker thread and what it hands to the main loop, the requests that wait, the geometry, the demo data |
+| `places_fetch.c`, `places_fetch.h` | 358, 38 | The requests to OpenStreetMap (Overpass, the built-in servers are named here) and Wikipedia via libcurl, and the reading of the answers. The header is private to the two files |
 | `test.c` | 160 | The hardware test screen |
 | `png_out.c` | 75 | PNG writer for snapshots |
 | `lv_conf.h` | 45 | LVGL configuration |
@@ -172,8 +173,9 @@ To add one, follow the steps above with these differences:
   is shown may change a category, and an error stays for its waiting time even when the list at hand would do:
   clearing it sooner also ends the wait, and the search that failed is sent again too often.
 - The worker of `places.c` is told through flags in `wk`, under its mutex: `shown`, and `stop` for a request no
-  category waits for any more. `stop` is read in libcurl's transfer callback, which comes once a second when no
-  data moves. What is asked for next is never stored: it is the category that is still loading.
+  category waits for any more. `places_fetch.c` does not see `wk`: it asks `places_shown()` and `places_stop()`,
+  and returns what it found for `places.c` to write into `wk`. `stop` is read in libcurl's transfer callback,
+  which comes once a second when no data moves. What is asked for next is never stored: it is the category that is still loading.
 - A version bump touches four places: `config.yaml`, `PTDL_VERSION` in `ptdl.h`, `CHANGELOG.md`
   and the "State" heading of [PROJECT.md](../PROJECT.md); the `rules` step of `tools/check.py`
   fails when they disagree. The image workflow tags the image with the version from `config.yaml`.
