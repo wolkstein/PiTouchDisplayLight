@@ -114,7 +114,7 @@ Not verified: the device, a real Home Assistant, the workflow on GitHub.
 ## Functional test
 
 - [ ] On the display after the update: the widgets with data from Home Assistant (values, forecast, energy, trip meter) show what they showed before
-- [ ] After the push: the run "Fuzzing" on GitHub ends green with all five targets
+- [x] After the push: the run "Fuzzing" on GitHub ends green with all five targets
 
 ## Log
 
@@ -136,6 +136,7 @@ Not verified: the device, a real Home Assistant, the workflow on GitHub.
   run of F1, the ten-minute runs, the sanitize mode. `ha.c` is at its limit of 600 lines. What the
   builder found beside the ticket is T-0105. Accepted.
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 2. Log of the run on GitHub: config, ha, places, web and ws PASS, 5 targets in 123 s
 
 ## Result
 

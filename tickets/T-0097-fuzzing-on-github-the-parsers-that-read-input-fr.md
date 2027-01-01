@@ -156,7 +156,7 @@ has 1.7.19 and musl.
 ## Functional test
 
 - [x] After the push: the fuzz job ends green on GitHub within its time limit
-- [ ] After the push: the run is called Fuzzing; its log shows config, ha and places as SKIP, ws and web as PASS
+- [x] After the push: the run is called Fuzzing; its log shows config, ha and places as SKIP, ws and web as PASS
 - [ ] After the first weekly run: it ended green, or its kept input is handed to the planner
 
 ## Log
@@ -185,6 +185,7 @@ has 1.7.19 and musl.
   with three of five targets left out, which T-0102 ends.
 - 2027-01-01 planner-fable: review -> done
 - 2027-01-01 planner-fable: functional test, ticked item(s) 1. read by the planner from the public API after the maintainer's push of a257102: workflow Fuzzing success, job fuzz 202 s of its 45 min
+- 2027-01-01 maintainer: functional test, ticked item(s) 2. Overtaken by T-0102: the log shows all five targets as PASS, none as SKIP
 
 ## Result
 
