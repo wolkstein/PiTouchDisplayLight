@@ -2,7 +2,7 @@
 id: T-0101
 title: Split places.c: it is over the limit of 600 lines
 type: chore
-state: ready
+state: in_progress
 tier: standard
 review: independent
 created: 2027-01-01
@@ -109,5 +109,6 @@ Not verifiable without the device and real servers: nothing new; the behaviour i
   searches goes on (T-0108).
 - 2027-01-01 planner-fable: draft written when T-0098 took the file over the limit.
 - 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0101
 
 ## Result
