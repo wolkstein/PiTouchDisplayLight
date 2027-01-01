@@ -79,5 +79,20 @@ _To be written with the plan._
   kill is decided by the kernel of the host, which the Core container does not change. Not
   ruled out: that Core, the largest process by far (410 MB), needs more memory since the update
   and so brings the bursts about more often. To compare: its memory use over some days.
+- 2027-01-01 planner-fable: step 3 tried with the maintainer's approval and not done: from the
+  SSH app `/sys/kernel/mm/lru_gen/min_ttl_ms` cannot be written (`Read-only file system`); the
+  value is still 4. The app's container has `/sys` read-only, which is its protection and is not
+  worked around. It needs a shell of the host itself, which is the maintainer's to open.
+- 2027-01-01 planner-fable: where `numa=fake=4` comes from. It is not in `cmdline.txt`: in
+  `/proc/cmdline` it stands among the entries the Raspberry Pi firmware puts in front
+  (`numa_policy=interleave`, `numa=fake=4`, `iommu_dma_numa_policy=interleave`), before the part
+  from `cmdline.txt` (from `zram.enabled=1` on). So it is a default of Raspberry Pi, not a
+  decision of the Home Assistant OS maintainers. Its origin, as far as it could be read: a kernel
+  patch "NUMA emulation for arm64" of June 2024 by an Igalia engineer, made for speed on the
+  Pi 5 (claimed up to 6 % single-core and 18 % multi-core in Geekbench 6). It fixes no fault, so
+  switching it off should bring back none; it costs that gain. Nothing found that speaks of
+  devices with 1 GB, of out-of-memory kills or of `kswapd` in connection with it; the patch
+  discussion itself could not be read. An entry `numa=fake=1` at the end of `cmdline.txt` should
+  override the firmware's; not tried.
 
 ## Result
