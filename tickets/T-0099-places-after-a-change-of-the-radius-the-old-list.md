@@ -2,7 +2,7 @@
 id: T-0099
 title: Places: after a change of the radius the old list stays; defaults off the steps
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: independent
 created: 2027-01-01
@@ -108,5 +108,6 @@ maintainer could not say whether it read "Loading places ...".
 - 2027-01-01 planner-fable: planned. Independent review, because it changes when the position is sent.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0099
 
 ## Result
