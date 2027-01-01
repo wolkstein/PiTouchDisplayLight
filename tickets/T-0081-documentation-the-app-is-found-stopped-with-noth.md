@@ -2,7 +2,7 @@
 id: T-0081
 title: Documentation: the app is found stopped with nothing in its log, and a net for it
 type: docs
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -99,16 +99,29 @@ actions:
 
 ## Acceptance criteria
 
-- [ ] `DOCS.md` has the new case with its signs, the explanation and the automation, and claims no cause for the kernel's kills
-- [ ] The YAML in `DOCS.md` is valid and is the one of this ticket
-- [ ] `docs/PROJECT.md` no longer calls the restarts unexplained
-- [ ] The version is 0.7.5 in every place, with a changelog entry
-- [ ] `python3 tools/check.py` passes
+- [x] `DOCS.md` has the new case with its signs, the explanation and the automation, and claims no cause for the kernel's kills
+- [x] The YAML in `DOCS.md` is valid and is the one of this ticket
+- [x] `docs/PROJECT.md` no longer calls the restarts unexplained
+- [x] The version is 0.7.5 in every place, with a changelog entry
+- [x] `python3 tools/check.py` passes
 
 ## Verification
 
 Read the new part as a user who has never seen the fault. Run the check. Say what could not be
 verified.
+
+Done on 1 January 2027 by the builder:
+
+- `python3 tools/check.py`: every step PASS (build, render, budgets, mock test, touch 66 of 66, YAML
+  files, editor script, rules, tickets).
+- The YAML block in `DOCS.md`, without its list indentation, is identical to the one of this ticket
+  (compared by script) and parses.
+- The new part was read as a user would read it.
+
+Not verified, no Home Assistant here: how the "Documentation" tab shows the part (the YAML block is
+inside a numbered list), the menu path to the disabled sensor, the way to create an automation and
+switch it to YAML, and that the automation works as pasted from this page (T-0080 records one try of
+the net on the maintainer's device).
 
 ## Functional test
 
@@ -120,5 +133,13 @@ verified.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0081
+- 2027-01-01 ticket-builder: in_progress -> review. DOCS.md has the third case and the net; version 0.7.5
+- 2027-01-01 planner-fable: review. One paragraph of the new part corrected by the planner, whose
+  ticket had it wrong: a restart of the Supervisor alone does not leave the app stopped; it stays
+  stopped when the Supervisor is ended between the watchdog's removal of the old container and
+  the start of the new one (T-0015, correction of the same day). Otherwise accepted: the part
+  states no cause for the kernel's kills, the YAML is the one that was tried on the device (with
+  the English id of the sensor), and the README names the new case.
+- 2027-01-01 wolkstein: finished ticket/T-0081 at 56b9bc40b4802245bceb783d400670537f70cec0
 
 ## Result

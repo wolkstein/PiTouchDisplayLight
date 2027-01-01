@@ -40,7 +40,7 @@ Further rules that follow from what the app is for:
 - **Usable with a finger, readable at a glance**, in a vehicle: large targets, no hidden
   gestures, destructive actions need a long press.
 
-## State (version 0.7.4, 31 December 2026)
+## State (version 0.7.5, 1 January 2027)
 
 Working and confirmed on the device: DRM output and touch, connection to Home Assistant with
 live entity updates, weather with forecast, gauge, bar, value, switch and push buttons, footer
@@ -52,7 +52,8 @@ Built, not yet confirmed on the device: `aferiy_p280`, the first widget made for
 
 Open, see `tools/tickets.py list`:
 
-- Restarts without a closing log line are not explained (T-0015).
+- Restarts without a closing log line are explained (T-0015): the host's out-of-memory killer ends
+  the app and at times the Supervisor; what can be done outside the app is in T-0080.
 - `python3 tools/check.py` builds the app and checks what can be checked without the device.
 - Several things were only verified locally, not on the device; `python3 tools/tickets.py list --tests` shows which.
 

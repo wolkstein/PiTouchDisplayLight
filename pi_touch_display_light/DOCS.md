@@ -100,7 +100,7 @@ record in its data folder and prints it under `Earlier runs:`, oldest first, abo
 
 ## When something does not work
 
-Both cases show in the app log (the "Log" tab of the app page).
+Start with the app log (the "Log" tab of the app page).
 
 ### No display found
 
@@ -127,6 +127,74 @@ Goodix-TS 11-005d: probe with driver Goodix-TS failed with error -121
 shows the kernel log. Restart the whole system (reboot the host, or switch the power off and on).
 Restarting the app, or only Home Assistant, does not help: the kernel does not try again. The app
 looks for the touch device only when it starts.
+
+### The app is stopped, its log has no closing line
+
+The app is found stopped although its watchdog is switched on, and its log does not say why. This
+was seen on one device, a Raspberry Pi 5 with 1 GB of RAM running Home Assistant OS 18.5.
+
+The signs:
+
+- The app log ends with an `Alive:` line or any other ordinary one. There is no `Stopped by signal`.
+- After the next start, the record under `Earlier runs:` (see "Reading the log") shows a `start` line
+  for that run with no `stop` line after it.
+- The Supervisor log says `App Pi Touch Display Light exited with non-zero exit code 137`.
+- The kernel log of the host (`ha host logs --identifier kernel`) has lines
+  `Out of memory: Killed process ...` at that time.
+
+What happened: the kernel of the host killed several processes at once (its out-of-memory killer),
+among them the first process of the app's container. The app cannot catch this kind of kill, so it
+writes no closing line. The app's own memory was small and steady (10.9 MB); it was not the cause.
+Why the kernel killed processes there is not known yet.
+
+The watchdog reacts at once (`Watchdog found app Pi Touch Display Light is failed, restarting...`)
+and normally has the app back within a minute. But the same burst of kills can end the Supervisor
+as well. When that happens after the watchdog has removed the old container and before it has started
+the new one, the Supervisor that comes back (`Detected Supervisor restart`) finds nothing to restart,
+and the app stays stopped. This was so in two of five bursts.
+
+An automation in Home Assistant can start the app again. It does not remove the cause.
+
+1. Enable the sensor that says whether the app runs. It belongs to the integration "Home Assistant
+   Supervisor" and is disabled by default: Settings > Devices & services > Home Assistant Supervisor
+   > the device "Pi Touch Display Light" > the disabled entities. In an English Home Assistant it is
+   called "Running" and its id is `binary_sensor.pi_touch_display_light_running`. In another
+   language the id differs: take the id shown there.
+2. Create a new automation, switch its editor to YAML and paste this. Put your sensor's id in all
+   places if it differs.
+
+   ```yaml
+   alias: Start the touch panel when it is not running
+   mode: single
+   triggers:
+     - trigger: state
+       entity_id: binary_sensor.pi_touch_display_light_running
+       to: "off"
+       for: "00:02:00"
+     - trigger: homeassistant
+       event: start
+     - trigger: time_pattern
+       minutes: "/10"
+   conditions:
+     - condition: state
+       entity_id: binary_sensor.pi_touch_display_light_running
+       state: "off"
+   actions:
+     - action: hassio.addon_start
+       data:
+         addon: 75012f75_pi_touch_display_light
+   ```
+
+3. Check the value of `addon`. It is the app's slug: the "Hostname" shown on the app's page, with
+   underscores in place of the dashes. `75012f75_pi_touch_display_light` is the one for this
+   repository; a fork has another one.
+4. Save the automation.
+
+The two minutes leave the watchdog its turn. The trigger every ten minutes is there in case the
+sensor misses a change while the Supervisor restarts. The sensor is refreshed only every few
+minutes, so the panel can be away for some minutes.
+
+An app you stop on purpose is started again within ten minutes: switch the automation off first.
 
 ## Widgets
 

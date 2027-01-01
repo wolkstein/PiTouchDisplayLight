@@ -68,7 +68,7 @@ of Home Assistant before the app was started.
 
 Other apps that use the same display (an X11 kiosk, for example) must be stopped.
 
-No picture, or a picture but no touch? See
+No picture, a picture but no touch, or the app found stopped? See
 [When something does not work](pi_touch_display_light/DOCS.md#when-something-does-not-work).
 
 ## How this project is built

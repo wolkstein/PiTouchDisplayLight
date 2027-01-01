@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.5
+
+- The documentation describes what to do when the app is found stopped without a closing line in its
+  log, with an automation that starts it again. No change to the app itself.
+
 ## 0.7.4
 
 - AFERIY P280 power bank: the Out bar is as long as the two input bars, not the whole width of the card.
