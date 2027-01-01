@@ -1,0 +1,110 @@
+---
+id: T-0108
+title: Places: a failed search says too little in the log to find its cause
+type: bug
+state: ready
+tier: standard
+review: planner
+created: 2027-01-01
+updated: 2027-01-01
+depends: []
+context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, tools/check/fuzz/left_out.json]
+commits: []
+functional_test: pending
+---
+
+## Goal
+
+When a search of the places widget fails, the app log must say enough to find out why: which
+category and radius, which server, and what that server answered. Today it does not, and a
+failure seen twice on the device on 2027-01-01 (version 0.7.7) cannot be explained from the log.
+This ticket makes the program tell more. It does not try a fix: the cause is not known.
+
+## Context
+
+Seen in the app log of 0.7.7 on the device (lines about the display only, nothing private in them):
+
+```
+20:16:09 Places: request for category 2 within 50 km broken off, no longer needed
+20:16:21 Places: the map server did not answer (unexpected answer)
+...
+20:23:11 Places: request for category 4 within 50 km broken off, no longer needed
+20:23:14 Places: request for category 4 within 25 km broken off, no longer needed
+20:23:15 Places: the map server did not answer (unexpected answer)
+```
+
+The display then showed the general text that the map service cannot be reached. In between, a
+search after a break-off did succeed (20:21:42 broken off, 20:22:12 60 results), so a break-off
+is not always followed by a failure.
+
+How the code works today (`places.c`, the loop over the servers in the worker, about line 354):
+
+- `http()` returns the HTTP status, or 0 with a libcurl text in `err`.
+- Status 200 with a body `parse_places()` accepts: success.
+- A body with a `remark` of Overpass: `note[i]` keeps it for the log, `err` is "no full answer".
+- Anything else with a status: `err` is "unexpected answer" for 200, else "HTTP <status>".
+- `err` is overwritten by each server, so only the last server's reason reaches the log line
+  "Places: the map server did not answer (%s)" written in `ptdl_places_tick()`. That line names
+  neither category nor radius nor server.
+
+So "unexpected answer" means: the last server asked sent status 200 with a body that is neither
+a list nor a remark. What the body was, and what the server before it said, is lost.
+
+Guesses, none shown by evidence, recorded so they are not mistaken for findings:
+
+- A public server answers a new request with a page of its own (busy, too many requests) while
+  the request broken off just before still holds its slot there.
+- The second failure came one second after a break-off: too fast for a search, which fits an
+  answer that is not from the search at all.
+
+A privacy rule applies: the request carries the position, and a server may repeat parts of a
+request in an error page. Nothing of the position may reach the log, since log lines are copied
+into tickets and public issues.
+
+## Scope
+
+In `places.c` only:
+
+- Keep the reason of every server asked, not just the last one, and log one line per server that
+  failed, in the manner of the existing "no full answer from <host>: ..." lines: host, then the
+  reason (libcurl text, "HTTP <status>", or for status 200 without list and remark: the length of
+  the body, its content type, and the first 80 characters of the body).
+- In those 80 characters every digit is replaced by `#` and every control character or byte
+  outside printable ASCII by a space, so no coordinate and no broken text reaches the log.
+- The closing line names category and radius:
+  "Places: no list for category %d within %d km (%s)".
+  The line for a skipped second server gets category and radius the same way.
+- The same for Wikipedia is not part of this ticket.
+
+Not part of it: any change to when requests are sent, broken off or repeated, and the texts on
+the display. `places.c` is over the size limit already (T-0101 splits it); add as little as the
+job needs and do not move code.
+
+## Acceptance criteria
+
+- [ ] A failed search logs one line per server that failed, with the host and the reason
+- [ ] For status 200 without list and remark the line has length, content type and the cleaned
+      first 80 characters of the body
+- [ ] No digit of a body reaches the log; shown with a test body that contains a coordinate
+- [ ] The closing line names category and radius
+- [ ] The fuzz target for places still builds and runs (`python3 tools/check.py fuzz 20 places`)
+- [ ] `CHANGELOG.md` line and version bump, since a user reads the log
+- [ ] `python3 tools/check.py` passes
+
+## Verification
+
+With a local stand-in server, named to the app by its option for a map server of one's own
+(`ptdl_info.places_server` in the code; `DOCS.md` names the option), that
+answers 200 with an HTML page containing "49.41,8.69", then with one answering 503, then with one
+that closes the connection: the log lines are as described and contain no digit of the body.
+
+## Functional test
+
+- [ ] On the display: when a search fails again, the log names the server and what it answered; hand the lines to the planner
+
+## Log
+
+- 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: functional test none -> pending
+
+## Result
