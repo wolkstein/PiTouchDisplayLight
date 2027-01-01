@@ -2,14 +2,14 @@
 id: T-0084
 title: The remaining widgets take their texts from their dictionaries
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0083]
 context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/places_fetch.c, pi_touch_display_light/src/places_fetch.h, pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c]
-commits: []
+commits: [19eda16]
 functional_test: pending
 ---
 
@@ -111,5 +111,32 @@ the same command with `-w` finds nothing.
 - 2027-01-01 planner-fable: blocked -> in_progress
 - 2027-01-01 planner-fable: in_progress -> review
 - 2027-01-01 wolkstein: finished ticket/T-0084 at 1bde2d4861019cb4efb0134d1041e6e02fa7a328
+- 2027-01-01 planner-fable: review -> done
+
+## Review
+
+By the planner, who did not build it: accept.
+
+- The builder set the ticket to blocked because the search of the first criterion also matched
+  `wide ?` in `ui_trip.c`: the planner's mistake in the criterion, reworded. The builder was right
+  not to rename a variable of another ticket's file.
+- Read: the changes to `places_fetch.c`, `config.c`, `ptdl.h`, `ui_energy.c`, `ui_switch.c`, the
+  fuzz target, and the heads of the two places dictionaries. The kinds of places keep their numbers
+  (one enum for the tags and the texts, 57 rows); the request, the rounding and the conditions of
+  `places_fetch.c` are untouched; the name tag is built from the language's code.
+- Run by the planner in the working tree: `python3 tools/check.py` exit 0, all nine steps PASS
+  (17 pictures, touch 71 of 71, executable 906 of 1010 KiB).
+- The builder's: pictures before and after identical (17 of the check, 122 states in both languages
+  with a mock and a local map server, 20 with demo data), the comparison of the string literals,
+  the sanitizer run, `check.py fuzz 60 places`.
+- Accepted as it is: the map thread reads the language once per text where it read it once per
+  answer; a change of the language during a parse could mix two languages in one list until the
+  next search. The language changes only when a layout is saved.
+- Not verified: the device; four texts no picture shows are in the functional test.
+- Noted by the builder, not followed: `PTDL_DEMO_DETAIL=1` does not open the details when the list
+  comes from a server and not from demo data; the same before this ticket.
 
 ## Result
+
+No case distinction between the languages is left in the code: eight headers of texts, one per
+widget and one for the common part. Goes out with T-0083 as 0.7.9.
