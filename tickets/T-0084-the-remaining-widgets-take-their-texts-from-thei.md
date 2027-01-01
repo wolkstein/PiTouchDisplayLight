@@ -8,7 +8,7 @@ review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0083]
-context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c]
+context: [docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui_weather.c, pi_touch_display_light/src/ui_energy.c, pi_touch_display_light/src/ui_switch.c, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/places_fetch.c, pi_touch_display_light/src/places_fetch.h, pi_touch_display_light/src/integrations/aferiy_p280/ui_aferiy_p280.c]
 commits: []
 functional_test: pending
 ---
@@ -25,6 +25,10 @@ case distinction between the two languages is left in the code.
   `docs/development/architecture.md` first, and `ui_trip.c` with `ui_trip_text.h` as the model.
 - What is left, counted on 1 January 2027 (lines that name `german` or `de ?`): `ui_places.c` 27,
   `places.c` 13, `ui_aferiy_p280.c` 10, `ui_energy.c` 5, `ui_weather.c` 3, `ui_switch.c` 1.
+- Since T-0101 the texts named here for `places.c` are mostly in `places_fetch.c` (the table
+  `kinds`, `ptdl_place_kind`, `fill_info`, the choice of the name by language); count again with
+  the `grep` of the acceptance criteria, the numbers above are from before 0.7.7. Both files use
+  the one dictionary `places_text.h`.
 - `places.c` is not a widget: it makes texts for the places widget (the kinds of places in
   `ptdl_place_kind`, what a place offers, such as "water" or "fee") and chooses the name of a
   place by language (`name:de`, `name:en` of OpenStreetMap). Its texts go into a dictionary of
@@ -38,11 +42,11 @@ case distinction between the two languages is left in the code.
 ## Scope
 
 1. A dictionary and the conversion for: `ui_weather`, `ui_energy`, `ui_switch`, `ui_places`,
-   `places.c`, and `integrations/aferiy_p280` (its header in its own folder).
+   `places.c` with `places_fetch.c`, and `integrations/aferiy_p280` (its header in its own folder).
 2. Remove what T-0083 left in these files only to keep them building.
 3. `docs/development/architecture.md`: the new files and line counts.
-4. No new version: this goes out with 0.7.8 of T-0083 if that is not pushed yet; otherwise 0.7.9
-   with a changelog line like that of 0.7.8. Say in the report which it was.
+4. No new version: this goes out with 0.7.9 of T-0083 if that is not pushed yet; otherwise 0.7.10
+   with a changelog line like that of 0.7.9. Say in the report which it was.
 
 ## Acceptance criteria
 
@@ -50,6 +54,8 @@ case distinction between the two languages is left in the code.
 - [ ] No text in two languages stands outside a `*_text.h` header
 - [ ] All rendered pictures are identical to those before the change, pixel for pixel
 - [ ] `python3 tools/check.py` passes
+
+- [ ] `python3 tools/check.py fuzz 60 places` passes (the fuzz target includes the places files)
 
 ## Verification
 

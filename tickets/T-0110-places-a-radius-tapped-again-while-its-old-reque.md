@@ -79,7 +79,7 @@ public server that asks for restraint.
 4. A touch case or a stand-in run shows: break off a request, ask the same again, the stand-in
    answers with the page twice and then with a list: the widget shows "Loading places ..." all the
    time and then the list.
-5. `CHANGELOG.md` and version 0.7.9, `DOCS.md` if it describes what the widget does when the
+5. `CHANGELOG.md` and the next free version (0.7.10 if the dictionaries went out as 0.7.9), `DOCS.md` if it describes what the widget does when the
    service does not answer, `architecture.md` where it describes the worker.
 
 Not part of it: the wait of half a second after a tap, the texts on the display, tiles (T-0109).

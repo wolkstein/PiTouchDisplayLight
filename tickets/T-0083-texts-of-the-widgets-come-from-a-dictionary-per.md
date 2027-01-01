@@ -94,7 +94,7 @@ as the model. T-0084 converts the rest.
      `*_text.h` header, or a widget without its dictionary, is a finding.
    - `CONTRIBUTING.md` (or the document for developers it points to): one sentence that
      translations of a widget are a welcome contribution, with the link to "To add a language".
-6. Version 0.7.8 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
+6. Version 0.7.9 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
    dictionaries, which prepares further languages; nothing on the panel changes.
 
 Not in scope: a third language, the editor, the log, `DOCS.md`.
@@ -116,7 +116,7 @@ taking one German text out in a scratch copy.
 
 ## Functional test
 
-- [ ] With 0.7.8 the panel shows the same texts as before, in German: date, weekdays, the trip meter
+- [ ] With 0.7.9 the panel shows the same texts as before, in German: date, weekdays, the trip meter
 
 ## Log
 
@@ -128,5 +128,9 @@ taking one German text out in a scratch copy.
   0.7.6); this ticket follows them and is version 0.7.7.
 - 2027-01-01 planner-fable: on the maintainer's question, the rule for new widgets and for further
   languages is written into the documents that agents and contributors read (scope 5).
+
+- 2027-01-01 planner-fable: 0.7.7 and 0.7.8 went to the places widget (T-0098 to T-0108); this ticket
+  is version 0.7.9. Since it was written `places.c` was split (T-0101): `places_fetch.c` is one more
+  file that must keep building (scope 4).
 
 ## Result
