@@ -270,7 +270,7 @@ radius, the status reads "Nothing found": the position still counts as the one t
 
 - [x] On the display: a category with fewer than 60 places at 25 km: tap the radius to 50 and on to 2: at once only places within 2 km are listed
 - [x] Tap on to 5 and 10 km: the list grows at once, without "Loading places ..."
-- [ ] A category that starts at 5 km or 10 km: the button comes back to that value after going round all steps
+- [x] A category that starts at 5 km or 10 km: the button comes back to that value after going round all steps
 - [ ] In Sights in a dense place the status reads "60 places, complete up to ..." or "60 places, there are more"
 - [ ] After a drive farther than the radius: a tap on the category searches at the new place, and without a tap the panel does so by itself within about ten minutes while the widget is shown
 
@@ -306,6 +306,7 @@ radius, the status reads "Nothing found": the position still counts as the one t
 - 2027-01-01 wolkstein: finished ticket/T-0099 at ccb04b7aa1f1a20ecac64b2bb8887330a8701362
 - 2027-01-01 planner-fable: review -> done
 - 2027-01-01 maintainer: functional test, ticked item(s) 1, 2. 0.7.7 on the display, category Camping (52 places within 25 km): the list followed every radius at once; the log shows one request for 25 km and none for the smaller steps
+- 2027-01-01 maintainer: functional test, ticked item(s) 3. 0.7.7 on the display: the button goes 50, 2, 5, 10, 25, 50, so the start values 5 and 10 km come back
 
 ## Review
 
