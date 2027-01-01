@@ -2,14 +2,14 @@
 id: T-0101
 title: Split places.c: it is over the limit of 600 lines
 type: chore
-state: review
+state: done
 tier: standard
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ptdl.h, tools/check/fuzz/places.c]
-commits: []
+commits: [6b7b290]
 ---
 
 ## Goal
@@ -140,5 +140,29 @@ Not verified: no display, no Home Assistant, no request to a real server.
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0101
 - 2027-01-01 ticket-builder: in_progress -> review. places.c split into places.c and places_fetch.c; check, sanitize, fuzz places pass
 - 2027-01-01 wolkstein: finished ticket/T-0101 at f60c6d2f78f5bd855287f60f037a7c50384dc766
+- 2027-01-01 planner-fable: review -> done
+
+## Review
+
+Independent, by the reviewer agent; the planner decided: accept.
+
+- Compared by script with `places.c` on `main`: the moved functions and everything that stayed are
+  identical apart from `static` dropped on `put` and `by_rank`; three bodies changed for the
+  hand-over only (`on_progress`, the map search, the article). Loop over the servers, the question
+  "shown" before a second server, the rounding, the request and what Wikipedia gets: unchanged.
+- The result struct is filled on every path; all fields and `done` reach `wk` in one critical
+  section as before; no new shared data; no leak or double free found by reading.
+- The fuzz dictionary has the same 309 entries; the seeds reach the parsers.
+- Run by the reviewer in the working tree: `check.py` exit 0 without WARN (17 pictures, touch 71 of
+  71), `check.py sanitize` exit 0, `check.py fuzz 120 places` exit 0 (1382949 inputs).
+- The planner read the hand-over and the server loop in the branch and found the same.
+- Remarks, not blocking: the privacy rules stand only in the head of `places.c` while the sending
+  code is now in `places_fetch.c` (a pointer goes in with T-0108, which edits that file next);
+  `put`, `by_rank` and `job_t` are general names in a header; one long line in a head comment.
+- Not verified by anyone: the device, real servers, a thread sanitizer run; that the pictures equal
+  those of `main` is the builder's statement.
 
 ## Result
+
+`places.c` has 337 lines, the new `places_fetch.c` 358 and `places_fetch.h` 38. `check.py` passes
+without `WARN rules`. Nothing a user can notice changed, so there is no new version.
