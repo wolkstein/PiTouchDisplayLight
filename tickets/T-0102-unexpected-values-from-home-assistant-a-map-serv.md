@@ -2,14 +2,14 @@
 id: T-0102
 title: Unexpected values from Home Assistant or a map server: a crash and undefined steps
 type: bug
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0097, T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ha.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/places.c, tickets/T-0097-fuzzing-on-github-the-parsers-that-read-input-fr.md]
-commits: []
+commits: [94ad628]
 functional_test: pending
 ---
 
@@ -125,5 +125,23 @@ Not verified: the device, a real Home Assistant, the workflow on GitHub.
 - 2027-01-01 ticket-builder: functional test pending -> pending
 - 2027-01-01 ticket-builder: in_progress -> review. F1 to F8, local_midnight and '1 place' fixed; seeds added, no fuzz target left out
 - 2027-01-01 wolkstein: finished ticket/T-0102 at 74cc71fc1c7cce80f9855822c3a0a7da45046d1a
+- 2027-01-01 planner-fable: reviewed. Read the whole code change. Beyond the ticket and right to have:
+  `ui_trip.c` (a running meter without a known start no longer counts from 1970), the range check
+  of the panel's own position in `places_pos`, and the touch case that waited for "1 places". Two
+  changes of behaviour, accepted: a forecast entry without a time is left out instead of shown at
+  1970, and an offset without a colon makes a time invalid. In the working tree: `python3
+  tools/check.py` exit 0 (touch 71 of 71, `WARN rules` for `places.c`, 660 lines) and `python3
+  tools/check.py fuzz` exit 0 with all five targets (config 387,782, ha 609,714, places 506,762,
+  web 874,989, ws 703,424 inputs in 60 s each). Not repeated by the planner: the replays, the mock
+  run of F1, the ten-minute runs, the sanitize mode. `ha.c` is at its limit of 600 lines. What the
+  builder found beside the ticket is T-0105. Accepted.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+All eight findings of the fuzzing are closed, each replayed before and after: an entity update
+whose `a` or `c` is not an object is ignored and said once in the log (it ended the app with
+SIGSEGV before); times from Home Assistant and from the trip file are taken only inside a range
+up to the year 10000, fields of a date only inside theirs; a place or a panel position that is no
+position is not used. The three targets left out run again, and ten minutes each found nothing.
+"1 place" / "1 Ort". Not seen: a real Home Assistant, the real display, the run on GitHub.
