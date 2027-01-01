@@ -66,6 +66,8 @@ Each with where it is and how sure the reader was. None was reproduced.
   by a second reader. Unchecked: whether `actions/checkout@v4` in the workflows is out of date
   (see T-0100).
 
+- From T-0083: a wide trip meter whose source has no unit shows its price with a slash at the
+  end ("41,9 ct/"); seen in a scratch layout in demo mode, the same before that ticket.
 - From T-0108: the host of a map server is logged as everything between `://` and the next `/`
   (`places_fetch.c`, also in `places.c` for the success line). A server of one's own given as
   `http://user:password@host/...` is so logged with its credentials.

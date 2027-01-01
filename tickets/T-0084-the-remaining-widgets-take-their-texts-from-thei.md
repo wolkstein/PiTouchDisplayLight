@@ -35,6 +35,11 @@ case distinction between the two languages is left in the code.
   its own, `places_text.h`. The tag suffix comes from the language's code in the table of
   `config.c`, not from a case distinction. `ptdl_place_kind(int kind, bool german)` loses its
   second argument.
+- As T-0083 left it: the files of this ticket test `ptdl_info.lang == PTDL_LANG_DE`; the common
+  helper for the decimal comma is `localize_decimal()` in `ui.c`; words that are the same in all
+  languages today but are words (units such as "min") are rows too, so that a `printf` format with
+  numbers stays a literal the compiler checks; the fuzz target `tools/check/fuzz/places.c` sets the
+  language and calls `ptdl_place_kind`, so it changes with it.
 - `ui_places.c` has its own copy of the decimal-comma loop; it uses the common helper.
 - The weather widget's condition table holds a text per condition in both languages; it becomes
   rows of the dictionary.

@@ -2,14 +2,14 @@
 id: T-0083
 title: Texts of the widgets come from a dictionary per widget: the mechanism and a first widget
 type: feature
-state: review
+state: done
 tier: standard
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0099]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md, docs/development/reviewer.md, CONTRIBUTING.md]
-commits: []
+commits: [1769bc5]
 functional_test: pending
 ---
 
@@ -161,5 +161,26 @@ app options reach it through the layout they are copied into.
 - 2027-01-01 ticket-builder: functional test pending -> pending
 - 2027-01-01 ticket-builder: in_progress -> review. dictionaries in ui_text.h and ui_trip_text.h, ptdl_tr and the table of languages in config.c, D-028, 0.7.9; pictures unchanged
 - 2027-01-01 wolkstein: finished ticket/T-0083 at fd395d76f0544987fc983b5cb0139dc65cae63df
+- 2027-01-01 planner-fable: review -> done
+
+## Review
+
+By the planner, who did not build it: accept.
+
+- Read: the mechanism in `ptdl.h` and `config.c`, `ui.c`, both dictionaries and the whole change to
+  `ui_trip.c`. Every text that left the code is in its dictionary with the same wording; the
+  indexes into `ui_text` follow `tm_wday`, `tm_mon` and `ptdl_ha_state_t`; the two format rows take
+  the same arguments in both languages. The other files got only the changed test of the language.
+- Run by the planner in the working tree: `python3 tools/check.py` exit 0, all nine steps PASS
+  (17 pictures, touch 71 of 71).
+- The builder's: the pictures before and after are the same files (17 of the check, 18 more in
+  German for the trip meter and the date), the fallback to English tried in a scratch copy, the
+  sanitizer run and `check.py fuzz 20` with all five targets.
+- Not verified: the device (functional test).
+- Noticed by the builder, older than this ticket: a wide trip meter whose source has no unit shows
+  the price as "41,9 ct/". Noted in T-0091.
 
 ## Result
+
+The mechanism is there (D-028), with `ui_text.h` for the common part and `ui_trip_text.h` as the
+model. The other widgets still test the language in the code; T-0084 converts them. Version 0.7.9.
