@@ -287,8 +287,21 @@ Supervisor log for the same seconds:
 
 The same sequence stands at 12:29 on 31 December (exit code 137, watchdog, `Closing Supervisor`
 one second later, `Detected Supervisor restart`); the app stayed off until it was started by hand
-at 13:47. At 00:40, 06:23 and 19:03 the Supervisor survived and the watchdog brought the app back
+at 13:47. At 00:40 and 06:23 the Supervisor survived and the watchdog brought the app back
 within a minute, which is why those kills were not noticed.
+
+Corrected the same day after reading all five bursts line by line: at 19:03 the Supervisor was
+ended as well (`19:03:52 Closing Supervisor`), but before it had noticed the app. The Supervisor
+that came back found the container ended with code 137 and its watchdog restarted the app
+(`19:04:13 exited with non-zero exit code 137`, `19:04:14 Detected Supervisor restart`,
+`19:04:23 Watchdog found app ... is failed, restarting...`). So a restart of the Supervisor alone
+does not leave the app stopped. It stays stopped when the Supervisor is ended after its watchdog
+has removed the container (`Cleaning ...`) and before it has started the new one: the Supervisor
+that comes back then finds no failed container. That is the order at 12:29 and at 00:57.
+
+The kernel's lists of kills are incomplete (`systemd-journald: Missed N kernel messages` in each
+burst); at 00:40 and 12:29 no kill of a `docker-init` is in the log although the app ended with
+code 137.
 
 What this shows:
 
@@ -298,9 +311,9 @@ What this shows:
 - **Not a real shortage:** at the moment of the kills 570 MB of page cache could have been given
   up and 1.5 GB of swap were free, and the app saw 305 MB available three minutes before.
 - **Why the watchdog seems to do nothing:** it does act, within a second. But the same burst
-  also ends the Supervisor. The watchdog has then already removed the container; the Supervisor
-  that comes back takes this for a restart of itself and starts no apps (`Core.start()`, as read
-  on 28 December). This is the case of 13:46 and of 16:42 on 28 December as well, as far as their
+  can end the Supervisor. When the watchdog has then already removed the container, the
+  Supervisor that comes back finds nothing that failed and starts nothing (and `Core.start()`, as
+  read on 28 December, starts no apps after a restart of the Supervisor). This is the case of 13:46 and of 16:42 on 28 December as well, as far as their
   lines go.
 - **Not an idle timeout:** nothing stops the app after inactivity. The Supervisor has no
   `Stopping` line for it that is not part of the watchdog's restart.
