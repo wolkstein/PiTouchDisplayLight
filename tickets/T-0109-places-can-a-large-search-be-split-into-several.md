@@ -49,6 +49,18 @@ and a ticket to build it if it holds.
   radius (100 km is sixteen times the area of 25 km); a category keeps at most 60 places
   (`PTDL_PL_MAX`), so a larger radius only adds something where places are sparse (Camping,
   Culture) and not for Food in a town; what "complete up to" means while tiles are missing.
+- A further idea of the maintainer: keep the tiles in a file, so that a large radius can be
+  fetched slowly, tile by tile, and survives a restart; the servers then see fewer requests.
+  `/data` of the app is writable and kept (the layout, the trips and the record of starts live
+  there). To be settled here: how long a tile is valid (map data changes slowly: days rather
+  than minutes); how much is kept and when the oldest goes, with a fixed upper size; few and
+  whole writes for the sake of the SD card (write to a new file, then rename); what happens
+  after a drive, when tiles of the place before are of no use. Two rules stand against a naive
+  version and must be kept: nothing is sent while no places widget is shown, so tiles are
+  fetched slowly only while it is; and a file of tiles says where the vehicle was. It does not
+  leave the device by itself, but `/data` is part of a Home Assistant backup, so `DOCS.md` must
+  say so and the user must be able to switch the keeping off (as for the position sent to the
+  map servers).
 - T-0108 comes first: without its log lines a failed part cannot be told from a refused one.
 
 ## Scope
