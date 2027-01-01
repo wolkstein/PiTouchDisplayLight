@@ -66,6 +66,14 @@ Each with where it is and how sure the reader was. None was reproduced.
   by a second reader. Unchecked: whether `actions/checkout@v4` in the workflows is out of date
   (see T-0100).
 
+- From T-0099: taps on the radius more than half a second apart can start and break off about one
+  request a second, where before a new radius waited for the running one; whether a public server
+  minds is not known. After a move the rows of a list keep their old distances until the list is
+  redrawn (so on `main` too); redrawing at once would show "Position changed, tap to search" as
+  `DOCS.md` suggests but resets the scroll position. With less than "the same place" of a move and
+  every place outside the radius the panel still says "Nothing found". After a failed search
+  elsewhere the error stays for its waiting time although the kept list would do.
+
 **Trip meter**
 - The reading of the source is stored only at start, reset and a change of the price. If the
   source starts again from 0 while the app is down, what the running trip had counted is lost.

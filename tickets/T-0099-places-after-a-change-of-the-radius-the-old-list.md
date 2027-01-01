@@ -2,14 +2,14 @@
 id: T-0099
 title: Places: after a change of the radius the old list stays; defaults off the steps
 type: bug
-state: review
+state: done
 tier: complex
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0098]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [27a2ebb]
 functional_test: pending
 ---
 
@@ -304,5 +304,39 @@ radius, the status reads "Nothing found": the position still counts as the one t
 - 2027-01-01 wolkstein: checks on the final sources: tools/check.py passes (WARN rules: places.c 659 lines), tools/check.py sanitize passes.
 - 2027-01-01 wolkstein: CORRECTION of the entry before: the run of tools/check.py it speaks of FAILED, 70 of 71 touch cases; it was logged as passed without reading the result. Which case failed is not known, its name was cut off by 'tail'. The next full run on the same sources passed (71 of 71). Not reproduced since: 8 rounds of all cases and 8 of the places cases on an idle machine, 3 rounds of all with every core busy (main: 3 as well). Cause open: it is not shown whether this change, a case or the machine was the reason.
 - 2027-01-01 wolkstein: finished ticket/T-0099 at ccb04b7aa1f1a20ecac64b2bb8887330a8701362
+- 2027-01-01 planner-fable: review -> done
+
+## Review
+
+Independent, by the reviewer agent in two rounds; the planner decided.
+
+- Round 1: returned. Shown by runs: the branch that takes the kept list also ran without a tap, for
+  a widget not shown and for an error at the same radius, which cleared the error and brought the
+  ten minutes back where T-0098 has an hour (a wavering position: 4 failing searches where `main`
+  sends 1; two widgets: the error text gone and 3 repeats). Second: "Nothing found" where nothing
+  was searched, after a move farther than the radius. Confirmed in that round: nothing is sent
+  unless shown (three cases the builder had not run), break-off against completion (12 scenarios,
+  sanitizer build), no race in 24 scenarios with a ThreadSanitizer build, the rule "complete up
+  to" by reading.
+- Round 2: accept. Requests compared with `main` in seven scenarios, never more; `t_try` in
+  `ptdl_places_use` delays nothing `main` would send sooner; the early return for a widget not
+  shown leaves nothing undone. One functional test item did not fit how the panel behaves with
+  one widget (a list with rows is not redrawn after a move) and was reworded by the planner.
+- The planner read both rounds of the code change and ran `python3 tools/check.py` twice in the
+  working tree on the final sources: all steps pass, touch 71 of 71, `WARN rules` for the length
+  of `places.c` (T-0101). The builder's first full run on those sources had failed one touch case
+  whose name was lost; not reproduced in 2 runs of the planner, 6 of the reviewer and 15 of the
+  builder; cause open, see T-0104.
+- Not checked by anyone: the real display, a real map server (so also whether a server keeps
+  working on a request that was broken off), two places widgets on one tab, breaking off during a
+  hanging name lookup.
 
 ## Result
+
+Each category keeps its last list, the position it was fetched for and the distance up to which
+it is complete. A radius inside that distance is answered from the list at once and without a
+request; otherwise the panel shows only the places inside the chosen radius while it loads. A
+request no longer needed is broken off within about a second, and a request for a tapped radius
+goes out half a second after the last tap. Defaults 5 and 10 km instead of 3 and 15. New status
+texts for a cut list, for a list at the server's limit and for a list left empty by a move.
+`places.c` has 659 lines and is split by T-0101.
