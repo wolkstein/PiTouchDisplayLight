@@ -2,14 +2,14 @@
 id: T-0086
 title: Trip meter: a price changed by a tap is saved one tap late
 type: bug
-state: review
+state: done
 tier: small
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0085]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/ui_trip.c]
-commits: []
+commits: [e60cd2a]
 functional_test: pending
 ---
 
@@ -40,7 +40,7 @@ A line under 0.7.6 in `CHANGELOG.md`; no new version (0.7.6 is not released).
 ## Acceptance criteria
 
 - [x] After one tap on + and a reload of the layout the panel shows the price the tap made
-- [ ] A held button still changes in steps of 1 ct and is saved once at the end
+- [x] A held button still changes in steps of 1 ct and is saved once at the end
 - [x] `python3 tools/check.py` passes
 
 ## Verification
@@ -73,5 +73,17 @@ maintainer check below covers the file after a restart on the device.
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0086
 - 2027-01-01 builder-small: in_progress -> review. Save the price after each tap; touch cases for reload after a tap and after a hold
 - 2027-01-01 wolkstein: finished ticket/T-0086 at 7ab2ce397d64f5596536b90d575fdfbc561a9ec6
+- 2027-01-01 planner-fable: reviewed. The change is one line: `trip_price` saves after a change by a
+  tap. The path of a held button is untouched (steps on `LONG_PRESSED_REPEAT`, one save on
+  `RELEASED`), which is why the second criterion is ticked by reading; the new case shows that a
+  held price survives a reload. `python3 tools/check.py` in the working tree: all nine steps PASS,
+  touch 68 of 68. Accepted. A tap now saves twice (on release and after the change): harmless,
+  left. Noted by the builder and left: a hold that is still running when the display goes off
+  is not saved on its release.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+A price set by a tap is saved right after the change. Shown by the touch test: the new case
+failed before the change (2.0 ct after the reload) and passes after it. The test looks at the
+panel after a reload, not at the file; the restart is the maintainer's functional test.
