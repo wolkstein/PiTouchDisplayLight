@@ -40,6 +40,15 @@ and a ticket to build it if it holds.
   break-off get more states; a part that fails leaves a list that is complete only in places.
 - The server's time limit in the request (`[timeout:25]`) and the transfer's limit of 45 s are
   two more knobs; whether a longer limit alone is enough belongs to the measurements.
+- Follow-up of the maintainer the same day: with some geometry the ring can be cut into tiles
+  that are asked one after the other and added to the list; radii beyond 50 km could then be
+  built the same way. To be worked out here: a fixed grid of boxes around the rounded position
+  (so a tile asked once never has to be asked again while the position holds), a ring being the
+  tiles that touch it and are not there yet, and the device cutting the result to the distance.
+  Limits to name with it: the area and so the number of requests grow with the square of the
+  radius (100 km is sixteen times the area of 25 km); a category keeps at most 60 places
+  (`PTDL_PL_MAX`), so a larger radius only adds something where places are sparse (Camping,
+  Culture) and not for Food in a town; what "complete up to" means while tiles are missing.
 - T-0108 comes first: without its log lines a failed part cannot be told from a refused one.
 
 ## Scope
