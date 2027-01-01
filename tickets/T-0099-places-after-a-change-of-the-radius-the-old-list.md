@@ -55,7 +55,8 @@ has must show at once.
 
 To be settled with the maintainer before this becomes ready:
 
-1. The defaults move to steps of the button. Proposed: 3 km becomes 5, 15 km becomes 10.
+1. The defaults move to steps of the button: 3 km becomes 5, 15 km becomes 10 (decided by the
+   maintainer on 2027-01-01).
 2. A smaller radius is answered at once from the list that is there when that list is complete
    for it; no request is sent.
 3. While a list for another radius loads, the panel does not show places outside the chosen
@@ -81,5 +82,6 @@ _To be written with the plan._
 ## Log
 
 - 2027-01-01 planner-fable: draft written from the maintainer's report and the app's log.
+- 2027-01-01 planner-fable: the maintainer agreed to the defaults 5 km and 10 km.
 
 ## Result
