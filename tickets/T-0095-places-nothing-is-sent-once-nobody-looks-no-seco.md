@@ -2,14 +2,14 @@
 id: T-0095
 title: Places: nothing is sent once the widget is not shown (second map server, closed detail)
 type: bug
-state: review
+state: done
 tier: standard
 review: independent
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0089]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/building.md, pi_touch_display_light/src/places.c, pi_touch_display_light/src/ui_places.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/DOCS.md]
-commits: []
+commits: [6f911a6]
 ---
 
 ## Goal
@@ -138,6 +138,26 @@ mode never waits.
 
 _None: the paths need a map server that does not answer._
 
+## Review
+
+Independent review by the `ticket-reviewer` agent on 2027-01-01 of the first commit, with the ticket
+and the change and without the planner's opinion. Verdict: accept. It ran `python3 tools/check.py`
+(all PASS, touch 70 of 70), repeated the builder's eight runs old against new and confirmed his
+table, and added three runs of its own that pass: a list that is there stays when a request is
+skipped; a panel rebuilt while another tab is open; two categories waiting. It found the shared
+data under the mutex throughout, nothing that loads for ever and no loop.
+
+Its findings and what the planner decided:
+
+1. Low: a skipped request is asked again at every return to the widget, not after ten minutes as
+   `DOCS.md` said. That is what the ticket asks for; the text was made exact (second commit).
+2. Low: the new sentence in `DOCS.md` promised more than the code does. Reworded (second commit).
+3. Nit: line counts in `architecture.md`. Corrected (second commit).
+
+What remains, named by the reviewer and now said in `DOCS.md`: a try that has passed the check
+sends the position even if the tab changes in the seconds after; and the flag the worker reads is
+up to one pass of the main loop old. The planner read both commits and accepts the ticket.
+
 ## Log
 
 - 2027-01-01 planner-fable: written from findings 1 and 2 of the independent review of T-0088, taken
@@ -151,5 +171,14 @@ _None: the paths need a map server that does not answer._
 - 2027-01-01 ticket-builder: three text points from the independent review (the DOCS.md bullet on when requests are made, the line counts in architecture.md, this line); no code change.
 - 2027-01-01 ticket-builder: in_progress -> review. text points from the independent review
 - 2027-01-01 wolkstein: finished ticket/T-0095 at aa3ad3eee6ad3dadf66cb8d461062aad4fed01a7
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+The worker asks a further map server only while a places widget is shown (a flag set by the main
+loop under the worker's mutex); a request left undone is asked again when the widget is shown,
+without an error and without losing the list that was there. A waiting article is sent only while
+its detail is open and shown. Shown with two local map servers and a local Wikipedia without
+network, old code against new, by the builder and again by the reviewer (harness outside the
+repository, `/home/wolke/ptdl-harness/places-t0095/`). No case in the repository covers it. Not
+tried: the real servers and the real display.
