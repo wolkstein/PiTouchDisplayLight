@@ -2,7 +2,7 @@
 id: T-0103
 title: Places: the radius button shows that a list is loading
 type: feature
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -70,5 +70,6 @@ Pictures of the button in the three states, and the run that made them.
 - 2027-01-01 planner-fable: planned with the maintainer's decision: the bar, no lock.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0103
 
 ## Result
