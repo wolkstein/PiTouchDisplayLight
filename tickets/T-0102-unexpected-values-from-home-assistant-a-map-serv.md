@@ -2,7 +2,7 @@
 id: T-0102
 title: Unexpected values from Home Assistant or a map server: a crash and undefined steps
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -82,5 +82,6 @@ The replays, the mock run for F1, and the fuzz runs with their times.
 - 2027-01-01 planner-fable: written from the findings of T-0097.
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 planner-fable: draft -> ready
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0102
 
 ## Result
