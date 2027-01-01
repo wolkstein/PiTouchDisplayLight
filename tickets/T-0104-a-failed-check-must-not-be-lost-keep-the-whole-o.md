@@ -54,5 +54,8 @@ _To be written with the plan._
   machine sometimes changes between two networks on its own. The touch cases run their containers
   with the host's network and talk to a mock on the machine itself; whether a change of the
   network can disturb that under WSL is not shown. A guess, recorded as one.
+- 2027-01-01 planner-fable: more from the maintainer: the machine is on a wired network too, and he has
+  seen short drop-outs of connections inside WSL at such changes before. That makes the guess
+  more likely and still does not show it.
 
 ## Result
