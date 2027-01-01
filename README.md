@@ -5,6 +5,15 @@ the display attached to the Home Assistant host: [LVGL](https://lvgl.io) on DRM/
 evdev. No X11, no Wayland, no browser. It is meant for hosts with little RAM, such as a Raspberry
 Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
+## Best Use Case: Campervans, RVs, Boats & Off-Grid Setups
+
+This add-on was specifically built for mobile and off-grid environments where space, vibration, and power consumption matter most:
+
+* **Clean All-in-One Mounting:** Because the Raspberry Pi screws directly onto the back of the *Raspberry Pi Touch Display 2*, you get a compact, vibration-proof unit with minimal mounting depth—ideal for flush-mounting into camper furniture or walls without extra brackets or loose cables.
+* **Single Power Consumer:** No need for a separate tablet, extra ESP32 displays, or additional 12V/24V converters. Both your Home Assistant server and the control panel run off a single power source.
+* **Configurable Screen Timeout (True Backlight Off):** To save precious battery power off-grid and prevent light pollution in the sleeping area at night, the display turns off completely after a configurable idle time, leaving only the Pi running in the background until touched again.
+* **Road-Safe Controls:** Configurable hold-to-activate buttons (with a visual progress bar) prevent accidental switching while driving on bumpy roads.
+
 ## Features
 
 - Tabs with configurable widgets: weather with forecast, energy, gauge, bar, value, switch, resettable trip meter,
