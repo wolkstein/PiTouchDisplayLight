@@ -68,4 +68,8 @@ sets the pictures on the page; the maintainer looks at it after the push.
 - 2027-01-02 planner-fable: ready -> in_progress
 - 2027-01-02 planner-fable: in_progress -> review
 
+- 2027-01-02 planner-fable: on the maintainer's wish the part names inside the STEP files are English
+  too: "Frame" and "Bezel" in place of "Rahmen" and "Blende" (line 17 of each file, the `PRODUCT`
+  entry; nothing of the geometry is touched). Not verified: opening the files in a CAD program.
+
 ## Result
