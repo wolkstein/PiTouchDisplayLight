@@ -33,6 +33,11 @@ itself.
 - The rules must stand once. Two files that say the same drift apart.
 - The hooks, skills and agents of `.claude/` have no counterpart in other tools; there the rules
   hold only as far as the model follows the text. That is to be said plainly.
+- The maintainer's thought: `tools/claude/` (agents, skills) can be read by any tool, so `AGENTS.md`
+  could tell other tools to read it at the start. To be weighed with the plan: those files are
+  short and mostly point to `docs/development/`; what they add is the split into roles (planner,
+  builder per tier, reviewer) and the steps of starting and ending a session. Naming the roles
+  and their documents directly in `AGENTS.md` may do the same with less reading.
 
 ## Scope
 
