@@ -10,7 +10,7 @@ updated: 2027-01-01
 depends: []
 context: [pi_touch_display_light/DOCS.md, pi_touch_display_light/CHANGELOG.md, docs/PROJECT.md, docs/development/building.md]
 commits: [a724379]
-functional_test: pending
+functional_test: confirmed
 ---
 
 ## Goal
@@ -125,7 +125,7 @@ the net on the maintainer's device).
 
 ## Functional test
 
-- [ ] The new part of the documentation is shown in the "Documentation" tab of the app in Home Assistant and can be followed step by step
+- [x] The new part of the documentation is shown in the "Documentation" tab of the app in Home Assistant and can be followed step by step
 
 ## Log
 
@@ -142,6 +142,8 @@ the net on the maintainer's device).
   the English id of the sensor), and the README names the new case.
 - 2027-01-01 wolkstein: finished ticket/T-0081 at 56b9bc40b4802245bceb783d400670537f70cec0
 - 2027-01-01 planner-fable: review -> done
+- 2027-01-01 maintainer: functional test, ticked item(s) 1. Read in the Documentation tab with 0.7.5: the part is shown and readable, the YAML as a grey block. The steps were not followed by hand, because the automation already exists on the device. Noted: the view offers no button to copy a code block; the frontend of Home Assistant has none for Markdown (its source read on 1 Jan 2027).
+- 2027-01-01 maintainer: functional test pending -> confirmed
 
 ## Result
 
