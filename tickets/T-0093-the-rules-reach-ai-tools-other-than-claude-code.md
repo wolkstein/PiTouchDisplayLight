@@ -38,6 +38,11 @@ itself.
   short and mostly point to `docs/development/`; what they add is the split into roles (planner,
   builder per tier, reviewer) and the steps of starting and ending a session. Naming the roles
   and their documents directly in `AGENTS.md` may do the same with less reading.
+- Decided by the maintainer on 2027-01-01: the workflow in Claude Code has priority and loses
+  nothing by this. Other tools are served as far as that costs Claude Code nothing: no rule is
+  weakened, no hook, skill or agent is dropped or made more general for their sake. If
+  `CLAUDE.md` pointing to `AGENTS.md` turns out to work less reliably in Claude Code than today,
+  the rules stay in `CLAUDE.md` and `AGENTS.md` points there.
 
 ## Scope
 
@@ -63,5 +68,6 @@ _None yet._
 
 - 2027-01-01 planner-fable: draft written from the maintainer's try with another tool.
 - 2027-01-01 planner-fable: the maintainer prefers `CLAUDE.md` pointing to `AGENTS.md`.
+- 2027-01-01 planner-fable: the maintainer decided that nothing is given up in the Claude Code workflow.
 
 ## Result
