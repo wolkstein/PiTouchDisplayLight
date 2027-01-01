@@ -45,6 +45,9 @@ eight are closed, and the three fuzz targets that were left out because of them 
   ticket is in).
 - Seen by the builder of T-0099: the status of the places list reads "1 places" for one place
   (`places_status` in `ui_places.c`); since T-0099 small radii answer at once and show it more often.
+- F8 is still there after T-0099 (replayed by the builder of T-0097: `places.c:110` then). The same
+  kind of comparison is in `places_render` of `ui_places.c` (`if(km > pl_radius[pl_cat]) continue;`),
+  which a NaN passes too. The fuzz target `places` is already adapted to T-0099.
 - T-0099 changed two signatures the fuzz target `places` may use: `parse_places` (`float * full_km`
   instead of `bool * truncated`) and `ptdl_places_request` (one more `bool wait`).
 

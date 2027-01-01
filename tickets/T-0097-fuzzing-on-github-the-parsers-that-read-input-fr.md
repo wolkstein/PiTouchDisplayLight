@@ -2,14 +2,14 @@
 id: T-0097
 title: Fuzzing on GitHub: the parsers that read input from outside
 type: feature
-state: review
+state: done
 tier: complex
 review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0096]
 context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ws.c, pi_touch_display_light/src/web.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/CMakeLists.txt, .github/workflows/check.yaml]
-commits: []
+commits: [58dc41a]
 functional_test: pending
 ---
 
@@ -175,5 +175,22 @@ has 1.7.19 and musl.
 - 2027-01-01 ticket-builder-complex: functional test pending -> pending
 - 2027-01-01 ticket-builder-complex: main merged (T-0098, T-0099); the target places follows the changed functions and reaches the new code, F8 is still there; all checks run again, see Verification
 - 2027-01-01 wolkstein: finished ticket/T-0097 at 1bef6e63195b22bb61f96fdd2ea2d834f5fb4f99
+- 2027-01-01 planner-fable: reviewed. Read the workflow, the change to `tools/check.py` and the list of
+  targets left out; the harness sources were not read line by line. After the builder had brought
+  the branch up to `main` (T-0099 changed what the `places` target uses), in the working tree:
+  `python3 tools/check.py fuzz` exit 0 (`web` 1,327,921 and `ws` 973,933 inputs in 60 s; `config`, `ha`
+  and `places` skipped as listed) and `python3 tools/check.py` exit 0 (touch 71 of 71, `WARN rules`
+  for `places.c`). Not repeated by the planner: the faults put in on purpose, the replays of F1
+  to F8, the crash of F1 against a mock, the ten-minute runs. The findings go to T-0102. Accepted
+  with three of five targets left out, which T-0102 ends.
+- 2027-01-01 planner-fable: review -> done
 
 ## Result
+
+Five libFuzzer targets under `tools/check/fuzz/` (WebSocket frames, Home Assistant messages, the
+configuration and trip files, the editor's HTTP server, the map and Wikipedia answers), each
+including its source file with stand-ins for sockets, files, threads, the clock and libcurl;
+`python3 tools/check.py fuzz` and the workflow `fuzz.yaml`. The first runs found eight faults in
+the app (F1 to F8 in the Verification, one of them a crash on a message from Home Assistant);
+they are not fixed here but in T-0102, and until then `config`, `ha` and `places` are left out on
+GitHub. Nothing under `pi_touch_display_light/` changed. Not seen yet: the run on GitHub.
