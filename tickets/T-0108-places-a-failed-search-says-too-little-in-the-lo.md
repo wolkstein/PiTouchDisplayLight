@@ -2,7 +2,7 @@
 id: T-0108
 title: Places: a failed search says too little in the log to find its cause
 type: bug
-state: ready
+state: in_progress
 tier: standard
 review: planner
 created: 2027-01-01
@@ -113,5 +113,6 @@ that closes the connection: the log lines are as described and contain no digit 
 
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
+- 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0108
 
 ## Result
