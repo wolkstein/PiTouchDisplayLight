@@ -8,7 +8,7 @@ review: planner
 created: 2027-01-01
 updated: 2027-01-01
 depends: [T-0089]
-context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md]
+context: [docs/PROJECT.md, docs/development/architecture.md, docs/development/decisions.md, docs/development/building.md, pi_touch_display_light/src/ptdl.h, pi_touch_display_light/src/ui_common.h, pi_touch_display_light/src/ui.c, pi_touch_display_light/src/ui_trip.c, pi_touch_display_light/src/config.c, pi_touch_display_light/src/integrations/README.md, docs/development/reviewer.md, CONTRIBUTING.md]
 commits: []
 functional_test: pending
 ---
@@ -79,6 +79,21 @@ as the model. T-0084 converts the rest.
 5. `docs/development/decisions.md`: D-028. `docs/development/architecture.md`: the files, "The
    widgets" (a rule on texts, and the step in "To add a widget"), the line counts.
    `src/integrations/README.md`: one rule on the dictionary.
+   These documents are what a later planner, builder or contributor reads, so the rule must stand
+   there and not only in this ticket:
+   - `architecture.md`, "To add a widget": a new widget brings its `ui_<name>_text.h`, with every
+     text it shows that does not come from the configuration; English is always filled in and is
+     what a language without an entry shows.
+   - `architecture.md`, a short part "To add a language": one entry in the enum and in the table of
+     languages, the value in `config.yaml` and the editor, then texts widget by widget. A language
+     may be given for one widget only; nobody has to translate all widgets at once. Further
+     languages are welcome.
+   - `src/integrations/README.md`: the same for an integration widget, whose dictionary lies in
+     its own folder.
+   - `docs/development/reviewer.md`: under "Project rules", a text in two languages outside a
+     `*_text.h` header, or a widget without its dictionary, is a finding.
+   - `CONTRIBUTING.md` (or the document for developers it points to): one sentence that
+     translations of a widget are a welcome contribution, with the link to "To add a language".
 6. Version 0.7.7 in the four places, and in `CHANGELOG.md`: the texts of the panel come from
    dictionaries, which prepares further languages; nothing on the panel changes.
 
@@ -111,5 +126,7 @@ taking one German text out in a scratch copy.
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 planner-fable: the faults found by T-0082 are built first (T-0085 to T-0089, version
   0.7.6); this ticket follows them and is version 0.7.7.
+- 2027-01-01 planner-fable: on the maintainer's question, the rule for new widgets and for further
+  languages is written into the documents that agents and contributors read (scope 5).
 
 ## Result
