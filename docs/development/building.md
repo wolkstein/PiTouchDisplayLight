@@ -93,6 +93,44 @@ A green check does not replace looking at what you changed.
 views (the four tabs of the English layout, the card of the power bank widget) and commit the
 pictures with that change. The full check neither writes nor compares them.
 
+## Check with the sanitizers
+
+```
+python3 tools/check.py sanitize
+```
+
+Run it before the review of a ticket that changes C code. It is not part of `python3 tools/check.py`;
+GitHub runs it as a job of its own beside that one.
+
+It builds the image `pi-touch-display-light:sanitize` (`tools/check/sanitize/Dockerfile`): the app with
+the scripted finger and LVGL, compiled with AddressSanitizer, its leak detection, and
+UndefinedBehaviorSanitizer (also `float-cast-overflow`). It is on Debian, not Alpine, because the
+sanitizers need glibc; the sources, LVGL and the fonts are those of the app's own build stage. With that
+build it draws every picture of the step `render` and runs every case of `tools/test_touch.py`. It does
+not compare pictures and holds nothing against the budgets. The mock test and the editor API are not run
+with it.
+
+Any report ends the app at once with an exit code that is not 0, so the picture or the case fails and the
+whole log of the app is printed. The renders stop at the first picture that fails; the cases all run.
+
+### Reading a report
+
+- `ERROR: AddressSanitizer: heap-buffer-overflow` (or `stack-`, `global-buffer-overflow`,
+  `heap-use-after-free`): the first stack below it is the wrong access, its top line in our sources the
+  place to look at. `freed by thread ...` and `previously allocated by thread ...` say who freed and who
+  allocated the memory. The shadow bytes at the end can be skipped.
+- `file.c:LINE:COL: runtime error: ...`: undefined behaviour, such as a NaN cast to `int`, a signed
+  overflow or a misaligned or null pointer. The stack follows.
+- `ERROR: LeakSanitizer: detected memory leaks`: printed when the app ends, with the stack of each
+  allocation that nothing points to any more.
+
+To repeat one report, run the case (`python3 tools/test_touch.py --image pi-touch-display-light:sanitize
+--verbose "name of the case"`), or for a picture run the image as under "Render a single picture" with the
+layout and the `env` of the case.
+
+A fault in our code is fixed, not suppressed. A report inside LVGL, cJSON or libcurl that the app does not
+cause gets a suppression with the reason beside it.
+
 ## Build
 
 ```
@@ -171,7 +209,8 @@ The finger exists only in a test build, the image `pi-touch-display-light:touch`
 `tools/check/touch/Dockerfile` compiles the app again with `-DPTDL_FINGER=<path of finger.c>`. Without that
 option nothing of it is in the executable. `tools/test_touch.py` runs the cases, eight at a time at most
 (`--jobs N`); run directly it also builds the app's part (`--no-build` leaves that out), and has
-`--list`, `--verbose` (the app log) and `--out DIR` (for `shot`).
+`--list`, `--verbose` (the app log), `--out DIR` (for `shot`) and `--image NAME` (run another image with the
+finger as it is, see "Check with the sanitizers").
 
 ### The script
 

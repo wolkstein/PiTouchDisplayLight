@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Moves a scripted finger over the panel and checks which service calls arrive.
 
-    python3 tools/test_touch.py [--no-build] [--valgrind] [--jobs N] [--out DIR] [--verbose] [--list] [CASE ...]
+    python3 tools/test_touch.py [--no-build] [--image NAME] [--valgrind] [--jobs N] [--out DIR] [--verbose] [--list] [CASE ...]
 
 Runs a test build of the app, which has the finger of tools/check/touch/finger.c, against the mock Home
 Assistant. The cases are in tools/check/touch/cases.json, the panels they touch beside it; both are
 described in docs/development/building.md. A CASE is a part of a name; without one all cases run, with
---valgrind those marked for it. Exit code 0 only when all pass.
+--valgrind those marked for it. --image runs another image with the finger as it is, such as the sanitizer build
+of `tools/check.py sanitize`. Exit code 0 only when all pass.
 
 Needs Docker on Linux (the containers use the host network). Standard library only.
 """
@@ -106,7 +107,7 @@ def act(server, line):
     return None
 
 
-def run_case(case, number, valgrind, out):
+def run_case(case, number, image, valgrind, out):
     """Runs one case; returns the list of problems, the app log and the seconds it took."""
     started, problems, log = time.monotonic(), [], []
     server = mock_ha.start()
@@ -124,7 +125,7 @@ def run_case(case, number, valgrind, out):
         cmd = (["docker", "run", "--rm", "--name", name, "--user", f"{os.getuid()}:{os.getgid()}",
                 "--network", "none" if case.get("demo") else "host"] +
                [arg for key, value in env.items() for arg in ("-e", f"{key}={value}")] +
-               ["-v", f"{options}:/options.json:ro"] + (["-v", f"{os.path.abspath(out)}:/out"] if out else []) + [IMAGE] +
+               ["-v", f"{options}:/options.json:ro"] + (["-v", f"{os.path.abspath(out)}:/out"] if out else []) + [image] +
                (VALGRIND if valgrind else []) +
                ["pi-touch-display-light", "--snapshot", "/tmp/panel.png", "--options", "/options.json"] +
                (["--demo"] if case.get("demo") else []))
@@ -170,6 +171,7 @@ def build(everything):
 def main():
     parser = argparse.ArgumentParser(description="Test what a touch does with a scripted finger")
     parser.add_argument("--no-build", action="store_true", help=f"take {BUILD_IMAGE} as it is")
+    parser.add_argument("--image", help="run this image as it is instead of the test build; builds nothing")
     parser.add_argument("--valgrind", action="store_true", help="run under valgrind; without CASE those marked for it")
     parser.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="cases at the same time (%(default)s)")
     parser.add_argument("--out", metavar="DIR", help="an existing folder for the pictures of the operation `shot`")
@@ -189,14 +191,15 @@ def main():
             for case in chosen:
                 print(case["name"] + ("  [valgrind]" if case.get("valgrind") else ""))
             return 0
-        build(not args.no_build)
+        if not args.image:
+            build(not args.no_build)
     except Invalid as e:
         print(f"FAIL  {e}")
         return 1
 
     failed = 0
     with concurrent.futures.ThreadPoolExecutor(max(1, args.jobs)) as pool:
-        runs = [pool.submit(run_case, case, i, args.valgrind, args.out) for i, case in enumerate(chosen)]
+        runs = [pool.submit(run_case, case, i, args.image or IMAGE, args.valgrind, args.out) for i, case in enumerate(chosen)]
         for case, running in zip(chosen, runs):
             problems, log, seconds = running.result()
             failed += bool(problems)

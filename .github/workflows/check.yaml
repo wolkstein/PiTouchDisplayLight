@@ -1,4 +1,4 @@
-# Builds the app for the runner (amd64, a test build, not the release image) and checks it.
+# Builds the app for the runner (amd64, test builds, not the release image) and checks it.
 name: Check app
 
 on:
@@ -22,3 +22,12 @@ jobs:
           fetch-depth: 0      # tools/tickets.py check reads the history
       - name: Check
         run: python3 tools/check.py
+
+  # The renders and the scripted finger with AddressSanitizer and UndefinedBehaviorSanitizer, beside the job above
+  sanitize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check with the sanitizers
+        run: python3 tools/check.py sanitize

@@ -27,7 +27,8 @@ findings and what was decided about each finding.
    - **Evidence.** For a bug fix: does the ticket show the cause, or is the fix a guess? A
      guess is a finding unless the ticket says so and stays open.
    - **Verification.** Is it honest and sufficient? Run `python3 tools/check.py` (for a change to
-     tickets or documentation only, `python3 tools/tickets.py check` is enough) and repeat the
+     tickets or documentation only, `python3 tools/tickets.py check` is enough), for a change to C
+     code also `python3 tools/check.py sanitize`, and repeat the
      other checks you can repeat (see [building.md](building.md)). Name what only the maintainer can check on the device: each
      such check is an item under `## Functional test` with `functional_test: pending`, concrete enough
      to be tried without reading the code. A missing one is a finding, and so is an item ticked

@@ -2,7 +2,7 @@
 id: T-0092
 title: The app is checked with a sanitizer build on GitHub (memory faults, undefined behaviour)
 type: feature
-state: in_progress
+state: review
 tier: standard
 review: planner
 created: 2027-01-01
@@ -74,16 +74,43 @@ an undefined cast then fails the check at the moment it happens, with file and l
 
 ## Acceptance criteria
 
-- [ ] `python3 tools/check.py sanitize` runs all layouts, render cases and touch cases with the sanitizer build and ends with PASS, or the ticket is stopped with the reports it found
-- [ ] A fault put into a scratch copy of the app on purpose (a write past a buffer, a use of a freed label, a cast of NaN to int) each fails the mode with a report that names file and line; none of these is in the commit
-- [ ] The time of the mode on this machine is written down; the job on GitHub has a limit that fits it
-- [ ] The plain `python3 tools/check.py` passes and takes no longer than before
-- [ ] Nothing under `pi_touch_display_light/` is changed
+- [x] `python3 tools/check.py sanitize` runs all layouts, render cases and touch cases with the sanitizer build and ends with PASS, or the ticket is stopped with the reports it found
+- [x] A fault put into a scratch copy of the app on purpose (a write past a buffer, a use of a freed label, a cast of NaN to int) each fails the mode with a report that names file and line; none of these is in the commit
+- [x] The time of the mode on this machine is written down; the job on GitHub has a limit that fits it
+- [x] The plain `python3 tools/check.py` passes and takes no longer than before
+- [x] Nothing under `pi_touch_display_light/` is changed
 
 ## Verification
 
-The runs above with their output. The job on GitHub can be seen only after the maintainer's push:
-say so, and what to look at.
+Built: `tools/check/sanitize/Dockerfile` (`debian:trixie-slim`, gcc 14, LVGL instrumented too, libfaketime
+so that the renders see the clock of `step_render`), the mode `sanitize` of `tools/check.py`, `--image` of
+`tools/test_touch.py`, the job `sanitize` in `check.yaml`, the documents. No suppression file: nothing was
+reported, in our code or in a library.
+
+- `python3 tools/check.py sanitize`, from the working tree, exit code 0:
+  `PASS  sanitizer build`, `PASS  render, sanitized (17 pictures)`,
+  `PASS  touch, sanitized (70 of 70 cases passed in 68 s)`. No sanitizer report.
+- Instrumented: `nm` finds `__asan_report*` and `__ubsan_handle_*` references in `liblvgl.a` (917 and 665)
+  and `__ubsan_handle_float_cast_overflow_abort` among those of the executable.
+- Faults, one per scratch copy, none in the commit; each ends the mode with exit code 1:
+  - write past a buffer (`ui_value.c`): `AddressSanitizer: heap-buffer-overflow /src/src/ui_value.c:25 in value_update`
+  - use of a freed label (`ui_value.c`): `heap-use-after-free` in `lv_label.c:1452`, with
+    `value_update /src/src/ui_value.c:25` in the stacks of the use, the free and the allocation
+  - NaN cast to int (`ui_bar.c`): `/src/src/ui_bar.c:50:5: runtime error: nan is outside the range of representable values of type 'int'`
+    (the renders fail; the touch cases pass, as no touch panel has a bar widget)
+  - a leak (`ui_value.c`, to see that leak detection works in the container): `LeakSanitizer: detected memory leaks`,
+    `value_update /src/src/ui_value.c:25`
+- Times on this machine (12 cores, WSL): the whole mode 85 s with cached images; without cache the app's
+  build stage 107 s and the sanitizer image 146 s; its compile alone on 4 cores 57 s; the touch cases 68 to
+  77 s with 8 at a time, 130 s with 4 at a time. The job has a limit of 20 minutes, as the other one.
+- `python3 tools/check.py`: all steps PASS, 127 s and 114 s in two runs; the script of HEAD on an export of
+  HEAD, run between them, 182 s. The plain run does not build or run the new mode.
+- `git diff main --stat` names nothing under `pi_touch_display_light/`.
+
+Not verified: the job on GitHub, seen only after a push. To look at: under "Check app" the job `sanitize`
+beside `check`, its result and its duration. The mock test and the editor API (`web.c`) are not run by the
+mode, and `places.c` only with demo data, as the ticket's scope says renders and touch cases. The wrap of
+the clock and faults of logic are not found by this.
 
 ## Functional test
 
@@ -98,5 +125,7 @@ say so, and what to look at.
 - 2027-01-01 planner-fable: draft -> ready
 - 2027-01-01 wolkstein: functional test none -> pending
 - 2027-01-01 wolkstein: ready -> in_progress. Branch ticket/T-0092
+- 2027-01-01 ticket-builder: in_progress -> review. sanitizer build and mode check.py sanitize; no report found
+- 2027-01-01 wolkstein: finished ticket/T-0092 at b075cf51289803872dfaa78d31cb6231060add05
 
 ## Result

@@ -5,15 +5,19 @@
     python3 tools/check.py [--quick] render DIR
     python3 tools/check.py [--quick] pictures
     python3 tools/check.py [--quick] touch [--valgrind] [CASE ...]
+    python3 tools/check.py [--quick] sanitize
 
 One PASS, WARN or FAIL line per step, exit code 0 only when none fails. `render` only writes the pictures
 of all layouts in tools/check/layouts and of the cases in tools/check/cases.json to DIR, with the
 clock fixed, so that two runs of the same code give byte-identical files. `pictures` writes the
 pictures of the README to docs/images. `touch` only runs the scripted finger (tools/test_touch.py).
+`sanitize` draws the same pictures and runs all cases of the finger with a build that has AddressSanitizer and
+UndefinedBehaviorSanitizer (tools/check/sanitize); it is not part of the full run.
 The limits for program size and memory use are in
 tools/check/budgets.json, as are those for the length of files; raising one is a decision of the
 planner (docs/development/workflow.md).
---quick uses the app image as it is, if there is one, and leaves the step touch out of a full run.
+--quick uses the app image as it is, if there is one, and leaves the step touch out of a full run. With
+`sanitize` it uses the build stage of the app as it is.
 
 Needs Docker on Linux. Standard library only.
 """
@@ -35,6 +39,7 @@ CHECK = os.path.join(ROOT, "tools", "check")
 APP_IMAGE = "pi-touch-display-light:dev"            # also named in check/Dockerfile and test_app.py
 CHECK_IMAGE = "pi-touch-display-light:check"
 BUILD_IMAGE = "pi-touch-display-light:build"        # the build stage of the app's Dockerfile
+SANITIZE_IMAGE = "pi-touch-display-light:sanitize"
 CONFIG_C = os.path.join(APP, "src", "config.c")     # names the widget types
 CASES = os.path.join(CHECK, "cases.json")           # states that a layout alone does not show
 CASE_KEYS = {"name", "layout", "tab", "size", "env", "trips"}
@@ -127,6 +132,14 @@ def check_warnings():
         raise Failed("\n".join(["compiler warnings in the app's sources:"] + warnings))
 
 
+def build_sanitize(quick):
+    """The sanitizer build, on top of the build stage of the app's Dockerfile, which holds LVGL and the sources."""
+    if not quick or subprocess.run(["docker", "image", "inspect", BUILD_IMAGE], capture_output=True).returncode != 0:
+        run(["docker", "build", "-q", "--target", "build", "-t", BUILD_IMAGE, APP])
+    run(["docker", "build", "-q", "-t", SANITIZE_IMAGE, "-f", os.path.join(CHECK, "sanitize", "Dockerfile"), CHECK],
+        1200)
+
+
 def read_picture(path):
     """(width, height) and the pixel rows, each led by its filter byte, of a picture the app wrote."""
     with open(path, "rb") as f:
@@ -206,7 +219,7 @@ def load_cases(layouts):
     return cases
 
 
-def render_tab(layout, tab, out_dir, name, case, tmp):
+def render_tab(layout, tab, out_dir, name, case, tmp, image):
     """Writes out_dir/name from one tab of a layout, in the state a case asks for; returns the
     app log."""
     path = os.path.join(out_dir, name)
@@ -225,7 +238,7 @@ def render_tab(layout, tab, out_dir, name, case, tmp):
         env += ["-e", "PTDL_TRIP_FILE=/trips.json"]
     # --network none: demo data only, and the places widget must never ask a real server
     log = docker_run(["--network", "none", "--user", f"{os.getuid()}:{os.getgid()}"] + FAKE_ENV + env + mounts +
-                     ["-v", f"{layout}:/layout.json:ro", "-v", f"{out_dir}:/out", CHECK_IMAGE,
+                     ["-v", f"{layout}:/layout.json:ro", "-v", f"{out_dir}:/out", image,
                       "pi-touch-display-light", "--snapshot", f"/out/{name}", "--options", "/layout.json",
                       "--demo", "--tab", str(tab)] + args)
     log = re.sub(r"^\d\d:\d\d:\d\d ", "", log, flags=re.M)      # the app's lines start with the time
@@ -241,15 +254,15 @@ def same_file(a, b):
         return f.read() == g.read()
 
 
-def render(out_dir):
-    """One picture per tab of every layout, then those of the cases; returns for each the peak
-    memory in KiB the app reported (None when it did not)."""
+def render(out_dir, image=CHECK_IMAGE):
+    """One picture per tab of every layout, then those of the cases, drawn by the app in `image`; returns for each
+    the peak memory in KiB the app reported (None when it did not)."""
     out_dir = os.path.abspath(out_dir)
     os.makedirs(out_dir, exist_ok=True)
     layouts = load_layouts()
     check_widget_types(layouts)
     cases = load_cases(layouts)
-    seen = docker_run(FAKE_ENV + [CHECK_IMAGE, "date", "+%s"]).strip()
+    seen = docker_run(FAKE_ENV + [image, "date", "+%s"]).strip()
     if seen != str(FAKE_EPOCH):
         raise Failed(f"the clock is not fixed: the test container says {seen}, expected {FAKE_EPOCH}")
     peaks = {}
@@ -263,7 +276,7 @@ def render(out_dir):
                 name = f"{case['name']}-tab{tab}.png" if every_tab else f"{case['name']}.png"
                 if name in peaks:
                     raise Failed(f"two pictures would be named {name}")
-                log = render_tab(layout, tab, out_dir, name, case, tmp)
+                log = render_tab(layout, tab, out_dir, name, case, tmp, image)
                 peak = re.search(r"^Peak memory: (\d+) kB$", log, re.M)
                 peaks[name] = int(peak.group(1)) if peak else None
                 if not every_tab:
@@ -307,6 +320,11 @@ def step_render():
     with tempfile.TemporaryDirectory() as tmp:
         PEAKS.update(render(tmp))
     return f"{len(PEAKS)} pictures"
+
+
+def step_render_sanitize():
+    with tempfile.TemporaryDirectory() as tmp:
+        return f"{len(render(tmp, SANITIZE_IMAGE))} pictures"
 
 
 def image_sizes():
@@ -364,6 +382,10 @@ TEST_TOUCH = [sys.executable, os.path.join(ROOT, "tools", "test_touch.py"), "--n
 
 def step_touch():
     return run(TEST_TOUCH).splitlines()[-1]         # "N of N cases passed in S s"
+
+
+def step_touch_sanitize():
+    return run(TEST_TOUCH + ["--image", SANITIZE_IMAGE], 900).splitlines()[-1]
 
 
 def step_yaml():
@@ -487,8 +509,16 @@ def main():
     touch = sub.add_parser("touch", help="only run the cases of the scripted finger")
     touch.add_argument("--valgrind", action="store_true", help="under valgrind; without CASE those marked for it")
     touch.add_argument("case", nargs="*", help="part of the name of a case")
+    sub.add_parser("sanitize", help="only run the renders and the scripted finger with the sanitizer build")
     args = parser.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
+
+    if args.mode == "sanitize":                     # needs none of the app's images but its build stage
+        if not report("sanitizer build", lambda: build_sanitize(args.quick)):
+            return 1
+        passed = [report(name, step) for name, step in (("render, sanitized", step_render_sanitize),
+                                                        ("touch, sanitized", step_touch_sanitize))]
+        return 0 if all(passed) else 1
 
     built = report("build", lambda: build(args.quick))
     if args.mode == "render":
