@@ -2,14 +2,14 @@
 id: T-0113
 title: README: the part on the best use case, polished
 type: docs
-state: review
+state: done
 tier: small
 review: planner
 created: 2027-01-02
 updated: 2027-01-02
 depends: []
 context: [README.md, docs/PROJECT.md]
-commits: []
+commits: [939d45f]
 ---
 
 ## Goal
@@ -43,6 +43,14 @@ maintainer reads the text: it is his, and the planner wrote the new one.
 - 2027-01-02 planner-fable: draft -> ready
 - 2027-01-02 planner-fable: ready -> in_progress
 - 2027-01-02 planner-fable: in_progress -> review
+- 2027-01-02 wolkstein: review -> done
+
+## Review
+
+By the maintainer on 2027-01-02, whose text it was: he read the old and the new text side by side and
+accepted the new one. The heading, which he wrote, stays and carries the words its readers search with.
 
 ## Result
 
+The part reads like the rest of the README, claims only what the project can show, and has one more
+point: no kiosk browser.
