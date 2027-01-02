@@ -7,12 +7,21 @@ Pi 5 with 1 GB and the Raspberry Pi Touch Display 2.
 
 ## Best Use Case: Campervans, RVs, Boats & Off-Grid Setups
 
-This add-on was specifically built for mobile and off-grid environments where space, vibration, and power consumption matter most:
+This app was built for mobile and off-grid installations, where space, vibration and power consumption
+matter most:
 
-* **Clean All-in-One Mounting:** Because the Raspberry Pi screws directly onto the back of the *Raspberry Pi Touch Display 2*, you get a compact, vibration-proof unit with minimal mounting depth—ideal for flush-mounting into camper furniture or walls without extra brackets or loose cables.
-* **Single Power Consumer:** No need for a separate tablet, extra ESP32 displays, or additional 12V/24V converters. Both your Home Assistant server and the control panel run off a single power source.
-* **Configurable Screen Timeout (True Backlight Off):** To save precious battery power off-grid and prevent light pollution in the sleeping area at night, the display turns off completely after a configurable idle time, leaving only the Pi running in the background until touched again.
-* **Road-Safe Controls:** Configurable hold-to-activate buttons (with a visual progress bar) prevent accidental switching while driving on bumpy roads.
+- **One compact unit.** The Raspberry Pi is screwed onto the back of the *Raspberry Pi Touch Display 2*,
+  so computer and display are one part of little depth. It can be set flush into furniture or a wall,
+  without brackets and without loose cables between the two.
+- **One power consumer.** No tablet, no separate display with a microcontroller of its own, no second
+  power supply: the Home Assistant server and its control panel are the same device on one supply.
+- **No kiosk browser.** The app draws the panel itself and takes about 10 MB of RAM. A browser kiosk
+  on the same Raspberry Pi with 1 GB had failed for lack of memory; that is why this app exists.
+- **The display really goes off.** After an idle time you choose, the display is switched off, not
+  dimmed: it saves battery power (on the maintainer's unit about 6 W become 3 W) and nothing lights
+  the sleeping area at night. A touch brings it back and does nothing else.
+- **Safe on the road.** A switch can ask for a hold of up to 5 seconds, with a bar that shows the
+  progress, so that a bump in the road or a sleeve does not switch anything.
 
 ### Built into a panel
 
