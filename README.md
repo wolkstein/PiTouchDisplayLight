@@ -144,6 +144,9 @@ terms of the GNU General Public License as published by the Free Software Founda
 version 3 of the License, or (at your option) any later version. It is distributed in the hope
 that it will be useful, but without any warranty. See [LICENSE](LICENSE).
 
+The mount in `docs/stepfiles/` and its pictures are the maintainer's own designs and come under the
+same licence.
+
 ## Licences of bundled files
 
 The image contains the fonts DejaVu Sans (Bitstream Vera licence) and Material Design Icons

@@ -79,4 +79,7 @@ sets the pictures on the page; the maintainer looks at it after the push.
   measures (cutout, screws, flange, bezel) in a small table. Not verified: a print measured against
   the two check lengths.
 
+- 2027-01-02 planner-fable: the maintainer says he made all the files himself from his own FreeCAD
+  drawings, so they come under the project's licence; the README says so under "Licence".
+
 ## Result
