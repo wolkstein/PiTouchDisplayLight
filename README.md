@@ -144,8 +144,8 @@ terms of the GNU General Public License as published by the Free Software Founda
 version 3 of the License, or (at your option) any later version. It is distributed in the hope
 that it will be useful, but without any warranty. See [LICENSE](LICENSE).
 
-The mount in `docs/stepfiles/` and its pictures are the maintainer's own designs and come under the
-same licence.
+The mount in `docs/stepfiles/` is the maintainer's own design and comes under the same licence. Its
+pictures also show the Raspberry Pi and the display, drawn from the models Raspberry Pi publishes.
 
 ## Licences of bundled files
 
