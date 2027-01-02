@@ -2,14 +2,14 @@
 id: T-0112
 title: README: pictures of the flush mount and the STEP files of frame and bezel
 type: docs
-state: review
+state: done
 tier: small
 review: planner
 created: 2027-01-02
 updated: 2027-01-02
 depends: []
 context: [README.md, docs/PROJECT.md]
-commits: []
+commits: [c280644, 578ecbe, 385b952, 3f104bb, f5e3ba2]
 ---
 
 ## Goal
@@ -81,5 +81,18 @@ sets the pictures on the page; the maintainer looks at it after the push.
 
 - 2027-01-02 planner-fable: the maintainer says he made all the files himself from his own FreeCAD
   drawings, so they come under the project's licence; the README says so under "Licence".
+- 2027-01-02 wolkstein: review -> done
+
+## Review
+
+By the maintainer on 2027-01-02, since the planner built it: he followed the part as it grew (file
+names, the part names inside the STEP files, the template, the licence) and accepted it. He says
+that the frame and the bezel are his own FreeCAD drawings, and that the Raspberry Pi and the display
+in the pictures are the models Raspberry Pi publishes, loaded into his drawing; the README says both.
 
 ## Result
+
+The README has a part "Built into a panel" with four pictures, the two STEP files, a drilling and
+sawing template and the measures of the cutout. Not verified: the page as GitHub sets it, a print of
+the template measured against its check lengths, the STEP files opened after their part names were
+changed.
