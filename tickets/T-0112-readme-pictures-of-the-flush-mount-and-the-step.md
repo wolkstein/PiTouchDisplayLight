@@ -72,4 +72,11 @@ sets the pictures on the page; the maintainer looks at it after the push.
   too: "Frame" and "Bezel" in place of "Rahmen" and "Blende" (line 17 of each file, the `PRODUCT`
   entry; nothing of the geometry is touched). Not verified: opening the files in a CAD program.
 
+- 2027-01-02 planner-fable: the maintainer added a drilling and sawing template as a PDF, first in
+  German, then in English; the German one was deleted on his word before anything was committed.
+  The planner read the English one: one A4 page, no metadata, no private name. It lies beside the
+  STEP files as `van-display-drilling-and-sawing-template.pdf`; the README links it and gives its
+  measures (cutout, screws, flange, bezel) in a small table. Not verified: a print measured against
+  the two check lengths.
+
 ## Result

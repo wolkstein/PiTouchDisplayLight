@@ -31,6 +31,15 @@ of the cutout. Nothing else is needed: no tablet, no second computer, no browser
 
 The two parts are here as STEP files, to take as they are or to adapt:
 [frame](docs/stepfiles/van-display-frame.step) and [bezel](docs/stepfiles/van-display-bezel.step).
+For the cutout there is a [drilling and sawing template](docs/stepfiles/van-display-drilling-and-sawing-template.pdf)
+to print at actual size; it carries two check lengths of 100 mm to measure before sawing.
+
+| | |
+|---|---|
+| Cutout | 129.2 x 198.3 mm, corner radius 12.5 mm |
+| Fastening | 4 wood screws of 3.5 mm, hole pattern 140.24 x 120 mm |
+| Screw flange of the frame | 151.2 x 220.3 mm |
+| Bezel, outside | 155.6 x 224.7 mm |
 
 ## Features
 
